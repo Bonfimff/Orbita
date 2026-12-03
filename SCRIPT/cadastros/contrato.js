@@ -56,7 +56,7 @@
     el('contrato-especificacoes').value = c ? (c.especificacoes || '') : '';
     el('btn-salvar-contrato').textContent = c ? 'Atualizar contrato' : 'Salvar contrato';
     feedback('');
-    document.dispatchEvent(new CustomEvent('orbita:contrato-selecionado', { detail: { id: editandoId } }));
+    document.dispatchEvent(new CustomEvent('kernel:contrato-selecionado', { detail: { id: editandoId } }));
     montarArquivos();
   }
 

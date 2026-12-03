@@ -152,7 +152,7 @@
       else contextoBase(null);
     });
 
-    document.addEventListener('orbita:registro-selecionado', (evento) => {
+    document.addEventListener('kernel:registro-selecionado', (evento) => {
       const detalhe = evento.detail || {};
       if (detalhe.tipo === 'base') contextoBase(detalhe.id);
       else if (detalhe.tipo === 'regiao') contextoRegiao(detalhe.id);

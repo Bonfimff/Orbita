@@ -317,6 +317,45 @@
     }
   }
 
+  // Limites da licença e tudo que está associado ao contrato.
+  function usoContratoHtml(uso) {
+    if (!uso) return '';
+    const n = (v) => (v === null || v === undefined ? null : Number(v).toLocaleString('pt-BR'));
+    const b = uso.bases || {};
+    const l = uso.licenca || {};
+    let barra = '';
+    if (b.limite) {
+      const pct = Math.min(100, b.percentual || 0);
+      const nivel = pct >= 100 ? 'cheio' : pct >= 80 ? 'alerta' : 'ok';
+      barra = `<div class="contrato-uso-barra ${nivel}"><span style="width:${pct}%"></span></div>`;
+    }
+    const cartao = (rotulo, valor, extra) => (valor === null ? '' :
+      `<div class="contrato-uso-item"><small>${rotulo}</small><strong>${valor}</strong>${extra ? `<em>${extra}</em>` : ''}</div>`);
+    const basesTexto = b.limite ? `${n(b.usadas)} / ${n(b.limite)}` : n(b.usadas);
+    const basesExtra = b.limite
+      ? `${n(b.disponiveis)} vaga(s) livre(s)` + (b.compartilhadas ? ` · ${n(b.compartilhadas)} compartilhada(s)` : '')
+      : '';
+    const licencaExtra = l.empresa
+      ? `${escapeHtml(l.empresa)}` + (l.validade ? ` · válida até ${new Date(l.validade + 'T00:00:00').toLocaleDateString('pt-BR')}` : '') + (l.ativa === false ? ' · INATIVA' : '')
+      : 'Sem licença';
+    return `<div class="contrato-uso">
+        <div class="contrato-uso-bases">
+          <div class="contrato-uso-topo"><small>Bases do contrato</small><strong>${basesTexto}</strong></div>
+          ${barra}<em>${basesExtra}</em>
+        </div>
+        <div class="contrato-uso-grade">
+          ${cartao('Contratos na licença', l.max_contratos ? `${n(l.contratos_usados)} / ${n(l.max_contratos)}` : n(l.contratos_usados), licencaExtra)}
+          ${cartao('Funcionários', n(uso.funcionarios))}
+          ${cartao('Usuários com acesso', n(uso.usuarios && uso.usuarios.total))}
+          ${cartao('Equipes', n(uso.equipes))}
+          ${cartao('Equipamentos', n(uso.equipamentos))}
+          ${cartao('Veículos', n(uso.veiculos))}
+          ${cartao('Produtos em estoque', n(uso.produtos_estoque))}
+          ${cartao('O.S. abertas', n(uso.os_abertas), uso.os_total !== null ? `${n(uso.os_total)} no total` : '')}
+        </div>
+      </div>`;
+  }
+
   // Ficha de consulta: dados e arquivos, sem precisar entrar na edição.
   let contratoFichaId = null;
   async function abrirFichaContrato(id) {
@@ -328,7 +367,7 @@
     document.getElementById('contrato-ficha-arquivos').innerHTML = '';
     fundo.hidden = false;
     if (window.travarRolagemFundo) window.travarRolagemFundo(true);
-    document.dispatchEvent(new CustomEvent('orbita:contrato-selecionado', { detail: { id } }));
+    document.dispatchEvent(new CustomEvent('kernel:contrato-selecionado', { detail: { id } }));
     try {
       const [rc, ra] = await Promise.all([
         fetch(window.apiUrl(`/contratos/${id}`), { headers: authHeaders() }).then(r => r.json()),
@@ -341,7 +380,8 @@
       document.getElementById('contrato-ficha-sub').textContent = c.cnpj ? 'CNPJ ' + c.cnpj : '';
       const item = (r, v) => (v ? `<div><dt>${r}</dt><dd>${v}</dd></div>` : '');
       document.getElementById('contrato-ficha-info').innerHTML =
-        item('Usuários com acesso', escapeHtml((c.usuarios || []).map(u => u.usuario).join(', '))) +
+        usoContratoHtml(c.uso) +
+        item('Usuários com acesso', escapeHtml(((c.uso && c.uso.usuarios.nomes) || (c.usuarios || []).map(u => u.usuario)).join(', '))) +
         item('Especificações', escapeHtml(c.especificacoes || '').replace(/\n/g, '<br>'));
       const alvo = document.getElementById('contrato-ficha-arquivos');
       if (ra.status === 'ok' && window.Explorador) {
@@ -366,7 +406,7 @@
     fundo.hidden = true;
     contratoFichaId = null;
     if (window.travarRolagemFundo) window.travarRolagemFundo(false);
-    document.dispatchEvent(new CustomEvent('orbita:contrato-selecionado', { detail: { id: null } }));
+    document.dispatchEvent(new CustomEvent('kernel:contrato-selecionado', { detail: { id: null } }));
   }
 
   async function excluirContrato(id) {

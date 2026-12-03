@@ -172,6 +172,32 @@
 
 .cad-campo-checkbox .cad-ajuda { flex-basis: 100%; padding-left: 27px; }
 
+.cad-checklist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding: 8px 10px;
+  border: 1px solid var(--cor-borda, #d0d5dd);
+  border-radius: 8px;
+}
+
+.cad-checklist-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  color: var(--cor-texto);
+  cursor: pointer;
+}
+
+.cad-checklist-item input {
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--cor-primaria);
+}
+
 .cad-ajuda {
   font-size: 11px;
   color: #94a3b8;

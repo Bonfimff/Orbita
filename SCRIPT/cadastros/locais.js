@@ -27,10 +27,11 @@
       { nome: 'regiao_id', rotulo: 'Região', tipo: 'select',
         opcoes: regioes.map((r) => ({ valor: r.id, texto: r.nome })),
         vazio: regioes.length ? 'Sem região' : 'Cadastre uma região primeiro' },
-      { nome: 'contrato_id', rotulo: 'Contrato', tipo: 'select',
+      { nome: 'contratos_ids', rotulo: 'Contratos', tipo: 'checklist', obrigatorio: true,
+        numerico: true, largo: true,
         opcoes: contratos.map((c) => ({ valor: c.id, texto: c.nome })),
-        vazio: 'Sem contrato (visível para todos)',
-        ajuda: 'Define quem enxerga esta base nos relatórios.' },
+        vazio: 'Cadastre um contrato primeiro.',
+        ajuda: 'Toda base precisa de pelo menos um contrato. A base conta no limite de bases de cada contrato marcado e só aparece para quem tem acesso a um deles.' },
       { nome: 'link_localizacao', rotulo: 'Link do mapa', max: 512, largo: true },
       { nome: 'latitude', rotulo: 'Latitude', tipo: 'number' },
       { nome: 'longitude', rotulo: 'Longitude', tipo: 'number' },
@@ -51,7 +52,11 @@
         + (i.nome ? '<br><small>' + escapar(i.nome) + '</small>' : '') },
     { titulo: 'Endereço', valor: (i) => escapar(i.endereco || '-') },
     { titulo: 'Região', valor: (i) => escapar(i.regiao || '-') },
-    { titulo: 'Contrato', valor: (i) => escapar(i.contrato || '-') },
+    { titulo: 'Contratos', valor: (i) => {
+      const nomes = (i.contratos_ids || [])
+        .map((id) => (contratos.find((c) => c.id === id) || {}).nome).filter(Boolean);
+      return escapar(nomes.length ? nomes.join(', ') : (i.contrato || '-'));
+    } },
     { titulo: 'Chamados', numerica: true,
       valor: (i) => api.numero(i.total_ocorrencias || 0) },
     { titulo: 'Último', valor: (i) => api.dataCurta(i.ultima_ocorrencia) },

@@ -114,10 +114,14 @@
     try {
       const d = await CP.buscar('/contexto/contrato/' + id);
       const blocos = [{ tipo: 'titulo', texto: 'Contrato selecionado' }];
-      if (d.bases_vinculadas !== null) blocos.push({ tipo: 'kpi', rotulo: 'Bases vinculadas', valor: numero(d.bases_vinculadas) });
+      if (d.bases_vinculadas !== null) blocos.push({ tipo: 'kpi', rotulo: 'Bases (limite)', valor: numero(d.bases_vinculadas) + (d.bases_limite ? ' / ' + numero(d.bases_limite) : '') });
+      if (d.funcionarios !== null && d.funcionarios !== undefined) blocos.push({ tipo: 'kpi', rotulo: 'Funcionários', valor: numero(d.funcionarios) });
       if (d.usuarios_autorizados !== null) blocos.push({ tipo: 'kpi', rotulo: 'Usuários autorizados', valor: numero(d.usuarios_autorizados) });
       if (d.equipamentos !== null && d.equipamentos !== undefined) blocos.push({ tipo: 'kpi', rotulo: 'Equipamentos', valor: numero(d.equipamentos) });
       if (d.os_periodo_30d !== null) blocos.push({ tipo: 'kpi', rotulo: 'O.S. (30 dias)', valor: numero(d.os_periodo_30d) });
+      if (d.bases_limite && d.bases_vinculadas >= d.bases_limite) {
+        blocos.push({ tipo: 'alerta', texto: 'Limite de bases do contrato atingido' });
+      }
       if (d.bases_sem_regiao) {
         blocos.push({ tipo: 'separador' });
         blocos.push({ tipo: 'titulo', texto: 'Atenção' });
@@ -150,7 +154,7 @@
       else contextoUsuarios();
     });
 
-    document.addEventListener('orbita:contrato-selecionado', (evento) => {
+    document.addEventListener('kernel:contrato-selecionado', (evento) => {
       contextoContrato(evento.detail && evento.detail.id);
     });
   }

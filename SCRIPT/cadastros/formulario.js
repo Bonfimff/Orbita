@@ -31,7 +31,7 @@
     contextoAtual = null;
     registroAtual = null;
     if (tipoContexto) {
-      document.dispatchEvent(new CustomEvent('orbita:registro-selecionado',
+      document.dispatchEvent(new CustomEvent('kernel:registro-selecionado',
         { detail: { tipo: tipoContexto, id: null } }));
     }
   }
@@ -54,6 +54,14 @@
       controle = '<select id="' + id + '"' + (campo.obrigatorio ? ' required' : '') + '>'
         + '<option value="">' + escapar(campo.vazio || 'Selecione...') + '</option>'
         + opcoes + '</select>';
+    } else if (campo.tipo === 'checklist') {
+      // Varias opcoes marcaveis; valor = lista de valores marcados.
+      const marcados = (Array.isArray(valor) ? valor : []).map(String);
+      const itens = (campo.opcoes || []).map((o) =>
+        '<label class="cad-checklist-item"><input type="checkbox" data-valor="' + escapar(o.valor) + '"'
+        + (marcados.includes(String(o.valor)) ? ' checked' : '') + '> <span>' + escapar(o.texto) + '</span></label>').join('');
+      controle = '<div id="' + id + '" class="cad-checklist" role="group">'
+        + (itens || '<small>' + escapar(campo.vazio || 'Nenhuma opção disponível.') + '</small>') + '</div>';
     } else if (campo.tipo === 'textarea') {
       controle = '<textarea id="' + id + '" rows="3" maxlength="' + (campo.max || 500) + '">'
         + escapar(valor ?? '') + '</textarea>';
@@ -82,6 +90,9 @@
       if (!controle) return;
       if (campo.tipo === 'checkbox') {
         dados[campo.nome] = controle.checked ? 1 : 0;
+      } else if (campo.tipo === 'checklist') {
+        dados[campo.nome] = Array.from(controle.querySelectorAll('input[type="checkbox"]:checked'))
+          .map((c) => (campo.numerico ? Number(c.dataset.valor) : c.dataset.valor));
       } else if (campo.tipo === 'number') {
         dados[campo.nome] = controle.value === '' ? null : Number(controle.value);
       } else {
@@ -95,6 +106,12 @@
     for (const campo of campos) {
       if (!campo.obrigatorio) continue;
       const controle = elemento('cf-' + campo.nome);
+      if (controle && campo.tipo === 'checklist') {
+        if (!controle.querySelector('input[type="checkbox"]:checked')) {
+          return 'Marque pelo menos uma opção em "' + campo.rotulo + '".';
+        }
+        continue;
+      }
       if (controle && !String(controle.value || '').trim()) {
         controle.focus();
         return 'Preencha o campo "' + campo.rotulo + '".';
@@ -127,7 +144,7 @@
     contextoAtual = contexto;
     registroAtual = registro || null;
     if (contexto.tipoContexto) {
-      document.dispatchEvent(new CustomEvent('orbita:registro-selecionado',
+      document.dispatchEvent(new CustomEvent('kernel:registro-selecionado',
         { detail: { tipo: contexto.tipoContexto, id: registro ? registro.id : null } }));
     }
 
