@@ -1,0 +1,335 @@
+//======================================================================================================
+// FICHA DA BASE (compartilhada: Gestão › Consulta › Bases e O.S. › Consulta › Bases)
+//
+// Uma base tem três coisas diferentes, cada uma numa aba:
+//   Dados        - endereço, contratos, coordenadas, chamados.
+//   Equipamentos - os equipamentos ligados à base (equipamentos.base_id = código
+//                  da base). Mostrados no gerenciador de arquivos: na raiz cada
+//                  equipamento é uma pasta; abrir a pasta mostra os documentos
+//                  DAQUELE equipamento (No-break e Controlador ficam separados).
+//   Materiais    - a lista de materiais instalados na base, sem documentos:
+//                  os utilizados nas O.S. da base (com número e data) e os
+//                  lançados à mão no cadastro da base (sem O.S.).
+//
+// Uso: FichaBase.abrir(base, { acoes: [{ rotulo, href | aoClicar, perigo, permissao }] })
+//   base: { codigo, nome, endereco, complemento, contratos: [nomes], latitude,
+//           longitude, link, observacao, materiais: [{nome, quantidade, unidade}],
+//           ativo, chamados, ultimaOcorrencia }
+//======================================================================================================
+(function () {
+  'use strict';
+
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const auth = () => ({ Authorization: 'Bearer ' + localStorage.getItem('token') });
+  const pode = (chave, acao) => typeof window.temPermissao !== 'function' || window.temPermissao(chave, acao);
+
+  let janela = null;
+  let base = null;
+  let equipamentos = [];
+  let todosEquipamentos = null;
+  let sequencia = 0;   // descarta respostas de uma base que já foi fechada/trocada
+
+  async function pedir(metodo, caminho, corpo) {
+    const resp = await fetch(window.apiUrl(caminho), {
+      method: metodo,
+      headers: Object.assign(corpo ? { 'Content-Type': 'application/json' } : {}, auth()),
+      body: corpo ? JSON.stringify(corpo) : undefined,
+    });
+    const dados = await resp.json().catch(() => ({}));
+    if (!resp.ok || dados.status === 'erro') throw new Error(dados.mensagem || 'Não foi possível concluir.');
+    return dados;
+  }
+
+  //---------------------------------------------------------------- janela
+  function criarJanela() {
+    if (janela) return janela;
+    janela = document.createElement('div');
+    janela.className = 'bf-fundo';
+    janela.hidden = true;
+    janela.innerHTML = `
+      <div class="bf-janela" role="dialog" aria-modal="true" aria-labelledby="bf-titulo">
+        <header class="bf-topo">
+          <div class="bf-cabecalho">
+            <h3 id="bf-titulo" class="bf-titulo"></h3>
+            <small class="bf-sub"></small>
+          </div>
+          <div class="bf-acoes"></div>
+          <button type="button" class="bf-fechar" data-bf-fechar aria-label="Fechar">&times;</button>
+        </header>
+        <div class="bf-abas" role="tablist">
+          <button type="button" class="bf-aba" data-bf-aba="dados" role="tab">Dados</button>
+          <button type="button" class="bf-aba" data-bf-aba="equipamentos" role="tab">Equipamentos <span class="bf-n" data-bf-n="equipamentos"></span></button>
+          <button type="button" class="bf-aba" data-bf-aba="materiais" role="tab">Materiais <span class="bf-n" data-bf-n="materiais"></span></button>
+        </div>
+        <section class="bf-painel" data-bf-painel="dados"><dl class="bf-info"></dl></section>
+        <section class="bf-painel" data-bf-painel="equipamentos">
+          <div class="bf-associar" hidden>
+            <input type="search" class="bf-associar-campo" list="bf-associar-opcoes" placeholder="Associar equipamento: código, série ou patrimônio" autocomplete="off" aria-label="Equipamento para associar">
+            <datalist id="bf-associar-opcoes"></datalist>
+            <button type="button" class="bf-btn" data-bf-associar>Associar</button>
+          </div>
+          <small class="bf-msg" hidden></small>
+          <div class="bf-explorador"></div>
+          <div class="bf-equip-rodape"></div>
+        </section>
+        <section class="bf-painel" data-bf-painel="materiais"><div class="bf-materiais"></div></section>
+      </div>`;
+    document.body.appendChild(janela);
+
+    janela.addEventListener('click', (e) => {
+      if (e.target === janela || e.target.closest('[data-bf-fechar]')) return fechar();
+      const aba = e.target.closest('[data-bf-aba]');
+      if (aba) return mostrarAba(aba.dataset.bfAba);
+      if (e.target.closest('[data-bf-associar]')) return associar();
+      const equip = e.target.closest('[data-bf-equip]');
+      if (equip) return abrirEquipamento(Number(equip.dataset.bfEquip));
+      const os = e.target.closest('[data-bf-os]');
+      if (os) { fechar(); return window.abrirFichaOS(Number(os.dataset.bfOs)); }
+      const ficha = e.target.closest('[data-bf-ficha-equip]');
+      if (ficha) {
+        // Ficha completa (composição, O.S., histórico) fica na tela de O.S.
+        fechar();
+        window.location.href = 'ordens.html#equipamento-' + ficha.dataset.bfFichaEquip;
+      }
+    });
+    janela.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && e.target.closest('[data-bf-equip]')) {
+        e.preventDefault();
+        abrirEquipamento(Number(e.target.closest('[data-bf-equip]').dataset.bfEquip));
+      }
+      if (e.key === 'Enter' && e.target.classList.contains('bf-associar-campo')) { e.preventDefault(); associar(); }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && janela && !janela.hidden && !document.querySelector('.exp-menu')) fechar();
+    });
+    return janela;
+  }
+
+  const q = (seletor) => janela.querySelector(seletor);
+
+  function mostrarAba(nome) {
+    janela.querySelectorAll('[data-bf-aba]').forEach((b) => {
+      b.classList.toggle('ativa', b.dataset.bfAba === nome);
+      b.setAttribute('aria-selected', b.dataset.bfAba === nome);
+    });
+    janela.querySelectorAll('[data-bf-painel]').forEach((p) => { p.hidden = p.dataset.bfPainel !== nome; });
+  }
+
+  function linkMapa(b) {
+    if (b.latitude != null && b.longitude != null && b.latitude !== '' && b.longitude !== '') {
+      return 'https://www.google.com/maps?q=' + b.latitude + ',' + b.longitude;
+    }
+    return b.link || '';
+  }
+
+  //---------------------------------------------------------------- abrir
+  function abrir(dados, opcoes) {
+    criarJanela();
+    base = dados;
+    sequencia += 1;
+    opcoes = opcoes || {};
+
+    q('.bf-titulo').textContent = base.codigo + (base.nome ? ' · ' + base.nome : '');
+    q('.bf-sub').textContent = base.ativo === false || base.ativo === 0 ? 'Inativa' : 'Ativa';
+
+    // Ações que a tela pediu (Editar, Excluir...).
+    const acoes = q('.bf-acoes');
+    acoes.innerHTML = '';
+    (opcoes.acoes || []).forEach((acao) => {
+      if (acao.permissao && !acao.permissao.split(/\s+/).some((par) => pode(...par.split(':')))) return;
+      const el = document.createElement(acao.href ? 'a' : 'button');
+      el.className = 'bf-btn' + (acao.perigo ? ' bf-perigo' : '');
+      el.textContent = acao.rotulo;
+      if (acao.href) el.href = acao.href;
+      else { el.type = 'button'; el.addEventListener('click', () => acao.aoClicar(base)); }
+      acoes.appendChild(el);
+    });
+
+    const item = (rotulo, valor) => (valor ? `<div><dt>${rotulo}</dt><dd>${esc(valor)}</dd></div>` : '');
+    // Localização no mesmo padrão das tabelas do site (link azul "Abrir mapa").
+    const mapa = linkMapa(base);
+    q('.bf-info').innerHTML =
+      item('Endereço', [base.endereco, base.complemento].filter(Boolean).join(' - ')) +
+      (mapa ? `<div><dt>Localização</dt><dd><a class="link-mapa" href="${esc(mapa)}" target="_blank" rel="noopener">Abrir mapa</a></dd></div>` : '') +
+      item('Região', base.regiao) +
+      item('Contratos', (base.contratos || []).join(', ')) +
+      item('Coordenadas', base.latitude != null && base.latitude !== '' ? base.latitude + ', ' + base.longitude : '') +
+      item('Chamados registrados', base.chamados != null ? String(base.chamados) : '') +
+      item('Último chamado', base.ultimaOcorrencia ? new Date(base.ultimaOcorrencia).toLocaleDateString('pt-BR') : '') +
+      item('Observação', base.observacao);
+
+    carregarMateriais();
+
+    q('.bf-associar').hidden = !pode('analise_cadastros', 'editar');
+    q('.bf-associar-campo').value = '';
+    mensagem('');
+    q('[data-bf-n="equipamentos"]').textContent = '';
+    q('.bf-equip-rodape').innerHTML = '';
+    q('.bf-explorador').innerHTML = '<p class="bf-vazio">Carregando...</p>';
+    carregarEquipamentos();
+
+    mostrarAba(opcoes.aba || 'dados');
+    janela.hidden = false;
+    if (window.travarRolagemFundo) window.travarRolagemFundo(true);
+  }
+
+  function fechar() {
+    if (!janela || janela.hidden) return;
+    janela.hidden = true;
+    base = null;
+    sequencia += 1;
+    if (window.travarRolagemFundo) window.travarRolagemFundo(false);
+  }
+
+  //------------------------------------------------------------ materiais
+  const dataBr = (v) => (v ? String(v).slice(8, 10) + '/' + String(v).slice(5, 7) + '/' + String(v).slice(0, 4) : '');
+
+  function tabelaMateriais(linhas) {
+    if (!linhas.length) return '<p class="bf-vazio">Nenhum material registrado nesta base.</p>';
+    // Número da O.S. abre a ficha dela (na tela de O.S. direto; nas outras, pelo link).
+    const nOS = (n) => (/^o\.?s/i.test(String(n || '')) ? esc(n) : 'O.S. ' + esc(n));
+    const origem = (m) => (m.ordem_id
+      ? (typeof window.abrirFichaOS === 'function'
+        ? `<button type="button" class="bf-link" data-bf-os="${m.ordem_id}">${nOS(m.numero_os)}</button>`
+        : `<a class="bf-link" href="ordens.html#os-${m.ordem_id}">${nOS(m.numero_os)}</a>`)
+      : '<span class="bf-manual">Adicionado manualmente, sem O.S.</span>');
+    return '<table class="bf-tabela"><thead><tr><th>Material</th><th>Quantidade</th><th>Origem</th><th>Data</th></tr></thead><tbody>' +
+      linhas.map((m) => `<tr><td>${esc(m.nome)}${m.observacao ? `<small>${esc(m.observacao)}</small>` : ''}</td>
+        <td>${esc(m.quantidade ?? '')} ${esc(m.unidade || '')}</td>
+        <td>${origem(m)}</td>
+        <td>${esc(dataBr(m.data)) || '-'}</td></tr>`).join('') + '</tbody></table>';
+  }
+
+  async function carregarMateriais() {
+    const minha = sequencia;
+    // Enquanto consulta, mostra os lançados à mão que já vieram com a base.
+    const manuaisLocais = (Array.isArray(base.materiais) ? base.materiais : [])
+      .map((m) => ({ nome: m.nome, quantidade: m.quantidade, unidade: m.unidade, observacao: m.observacao, data: m.adicionado_em }));
+    q('[data-bf-n="materiais"]').textContent = manuaisLocais.length || '';
+    q('.bf-materiais').innerHTML = '<p class="bf-vazio">Carregando...</p>';
+    let linhas = manuaisLocais;
+    try {
+      const r = await pedir('GET', '/bases/' + encodeURIComponent(base.codigo) + '/materiais');
+      if (minha !== sequencia) return;
+      linhas = (r.os || []).concat(r.manuais || []);
+    } catch (erro) {
+      if (minha !== sequencia) return;
+    }
+    q('[data-bf-n="materiais"]').textContent = linhas.length || '';
+    q('.bf-materiais').innerHTML = tabelaMateriais(linhas);
+  }
+
+  //--------------------------------------------------------- equipamentos
+  async function carregarEquipamentos() {
+    const minha = sequencia;
+    try {
+      const r = await pedir('GET', '/equipamentos?' + new URLSearchParams({ base_id: base.codigo, limite: 500 }));
+      if (minha !== sequencia) return;
+      equipamentos = (r.dados && r.dados.itens) || [];
+      q('[data-bf-n="equipamentos"]').textContent = equipamentos.length || '';
+      mostrarRaiz();
+      if (!q('.bf-associar').hidden) carregarOpcoesAssociar();
+    } catch (erro) {
+      if (minha === sequencia) q('.bf-explorador').innerHTML = `<p class="bf-vazio">${esc(erro.message)}</p>`;
+    }
+  }
+
+  // Raiz: a base, com uma pasta por equipamento (mesmo visual do gerenciador).
+  function mostrarRaiz() {
+    const icone = (window.Explorador && window.Explorador.iconePasta) ? window.Explorador.iconePasta(false, true) : '';
+    const iconeP = (window.Explorador && window.Explorador.iconePasta) ? window.Explorador.iconePasta(false, false) : '';
+    q('.bf-equip-rodape').innerHTML = '';
+    q('.bf-explorador').innerHTML = `
+      <div class="exp bf-exp-raiz">
+        <div class="exp-barra">
+          <nav class="exp-caminho" aria-label="Local"><span class="exp-seg">${iconeP}${esc(base.codigo)}</span></nav>
+        </div>
+        <div class="exp-area" role="listbox">
+          ${equipamentos.map((e) => `
+            <div class="exp-item" data-bf-equip="${e.id}" role="option" tabindex="0" title="Abrir documentos de ${esc(e.codigo)}">
+              <span class="exp-icone">${icone}</span>
+              <span class="exp-nome">${esc(e.nome || e.codigo)}<small class="bf-equip-cod">${esc(e.codigo)}${e.tipo_nome ? ' · ' + esc(e.tipo_nome) : ''}</small></span>
+            </div>`).join('') || '<div class="exp-vazio">Nenhum equipamento associado a esta base.</div>'}
+        </div>
+        <div class="exp-status"><span class="exp-status-itens">${equipamentos.length} ${equipamentos.length === 1 ? 'equipamento' : 'equipamentos'}</span></div>
+      </div>`;
+  }
+
+  // Dentro do equipamento: o explorador dele, com a base como nível acima.
+  async function abrirEquipamento(id) {
+    const minha = sequencia;
+    const resumo = equipamentos.find((e) => e.id === id);
+    q('.bf-explorador').innerHTML = '<p class="bf-vazio">Carregando documentos...</p>';
+    try {
+      const r = await pedir('GET', '/equipamentos/' + id);
+      if (minha !== sequencia) return;
+      const eq = r.dados || {};
+      const alvo = q('.bf-explorador');
+      alvo.innerHTML = '';
+      // Elemento novo a cada abertura: o explorador liga eventos no elemento.
+      const area = document.createElement('div');
+      alvo.appendChild(area);
+      window.Explorador.montar(area, {
+        base: '/equipamentos/' + id,
+        podeAlterar: !!eq.pode_alterar,
+        dados: eq.explorador || { pastas: [], arquivos: [] },
+        raizNome: eq.nome || eq.codigo || (resumo && resumo.codigo),
+        acima: { rotulo: base.codigo, aoSubir: mostrarRaiz },
+      });
+      q('.bf-equip-rodape').innerHTML = `<span>${esc(eq.codigo)}${eq.tipo_nome ? ' · ' + esc(eq.tipo_nome) : ''}${eq.modelo ? ' · ' + esc(eq.modelo) : ''}</span>
+        <button type="button" class="bf-link" data-bf-ficha-equip="${id}">Ficha completa do equipamento</button>`;
+    } catch (erro) {
+      if (minha === sequencia) q('.bf-explorador').innerHTML = `<p class="bf-vazio">${esc(erro.message)}</p>`;
+    }
+  }
+
+  //------------------------------------------------------------- associar
+  // O equipamento sempre está em alguma base: associar é trazê-lo para esta.
+  function mensagem(texto, tipo) {
+    const m = q('.bf-msg');
+    m.textContent = texto;
+    m.className = 'bf-msg' + (tipo ? ' ' + tipo : '');
+    m.hidden = !texto;
+  }
+
+  async function carregarOpcoesAssociar() {
+    try {
+      if (!todosEquipamentos) {
+        const r = await pedir('GET', '/equipamentos?limite=500');
+        todosEquipamentos = (r.dados && r.dados.itens) || [];
+      }
+      q('#bf-associar-opcoes').innerHTML = todosEquipamentos
+        .filter((e) => base && e.base_id !== base.codigo)
+        .map((e) => `<option value="${esc(e.codigo)}">${esc((e.nome || '') + (e.base_id ? ' — hoje em ' + e.base_id : ''))}</option>`).join('');
+    } catch (erro) { /* sem lista: o campo ainda aceita o código digitado */ }
+  }
+
+  async function associar() {
+    const alvoBase = base;
+    if (!alvoBase) return;
+    const t = q('.bf-associar-campo').value.trim().toLowerCase();
+    const lista = todosEquipamentos || [];
+    const eq = lista.find((e) => String(e.codigo).toLowerCase() === t)
+      || lista.find((e) => [e.numero_serie, e.patrimonio].some((v) => v && String(v).toLowerCase() === t));
+    if (!eq) return mensagem('Escolha um equipamento da lista.', 'erro');
+    if (eq.base_id === alvoBase.codigo) return mensagem('Este equipamento já está nesta base.', 'erro');
+    if (eq.base_id && !confirm('O equipamento ' + eq.codigo + ' está hoje na base ' + eq.base_id +
+        '.\n\nMover para a base ' + alvoBase.codigo + '?')) return;
+    const botao = q('[data-bf-associar]');
+    botao.disabled = true;
+    try {
+      await pedir('PUT', '/equipamentos/' + eq.id, { base_id: alvoBase.codigo });
+      eq.base_id = alvoBase.codigo;
+      q('.bf-associar-campo').value = '';
+      mensagem('Equipamento ' + eq.codigo + ' associado à base ' + alvoBase.codigo + '.', 'ok');
+      carregarEquipamentos();
+    } catch (erro) {
+      mensagem(erro.message, 'erro');
+    } finally {
+      botao.disabled = false;
+    }
+  }
+
+  window.FichaBase = { abrir, fechar };
+})();

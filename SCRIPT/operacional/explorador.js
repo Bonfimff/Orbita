@@ -9,6 +9,9 @@
 // Uso: Explorador.montar(elemento, { base: '/equipamentos/1', podeAlterar, dados })
 //   base: rotas {base}/arquivos, {base}/arquivos/<id>[/copiar], {base}/pastas[/<id>[/copiar]]
 //   dados: { pastas: [...], arquivos: [...] } já carregados (opcional)
+//   acima: { rotulo, aoSubir } (opcional) - um nível acima da raiz, fora deste
+//          explorador (ex.: a base que contém o equipamento). Aparece na trilha
+//          e é para onde "Pasta acima"/Backspace levam quando já se está na raiz.
 //======================================================================================================
 (function () {
   'use strict';
@@ -151,11 +154,12 @@
     function desenhar() {
       const { pastas, arquivos } = filhos(atual);
       const trilha = caminhoDe(atual);
-      caminhoEl.innerHTML = `<button type="button" class="exp-seg" data-ir="raiz">${iconePasta(false, false)}${esc(opcoes.raizNome || 'Arquivos')}</button>` +
+      caminhoEl.innerHTML = (opcoes.acima ? `<button type="button" class="exp-seg" data-subir>${iconePasta(false, false)}${esc(opcoes.acima.rotulo)}</button><span class="exp-sep">›</span>` : '') +
+        `<button type="button" class="exp-seg" data-ir="raiz">${iconePasta(false, false)}${esc(opcoes.raizNome || 'Arquivos')}</button>` +
         trilha.map((p) => `<span class="exp-sep">›</span><button type="button" class="exp-seg" data-ir="${p.id}">${esc(p.nome)}</button>`).join('');
       raiz.querySelector('[data-exp="voltar"]').disabled = !voltar.length;
       raiz.querySelector('[data-exp="avancar"]').disabled = !avancar.length;
-      raiz.querySelector('[data-exp="acima"]').disabled = atual === null;
+      raiz.querySelector('[data-exp="acima"]').disabled = atual === null && !opcoes.acima;
       raiz.querySelector('[data-exp="modo"]').innerHTML = modo === 'icones'
         ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>'
         : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>';
@@ -481,11 +485,13 @@
         if (a === 'voltar' && voltar.length) { avancar.push(atual); ir(voltar.pop(), false); }
         if (a === 'avancar' && avancar.length) { voltar.push(atual); ir(avancar.pop(), false); }
         if (a === 'acima' && atual !== null) ir((pastaPor(atual) || {}).pai_id || 'raiz');
+        else if (a === 'acima' && opcoes.acima) opcoes.acima.aoSubir();
         if (a === 'nova-pasta') novaPasta(atual);
         if (a === 'enviar') entrada.click();
         if (a === 'modo') definirModo(modo === 'icones' ? 'detalhes' : 'icones');
         return;
       }
+      if (e.target.closest('[data-subir]') && opcoes.acima) { opcoes.acima.aoSubir(); return; }
       const seg = e.target.closest('[data-ir]');
       if (seg) ir(seg.dataset.ir === 'raiz' ? 'raiz' : Number(seg.dataset.ir));
     });
@@ -547,6 +553,7 @@
       else if (ctrl && e.key.toLowerCase() === 'x' && podeAlterar) { e.preventDefault(); guardar('recortar', itens); }
       else if (ctrl && e.key.toLowerCase() === 'v' && podeAlterar) { e.preventDefault(); colar(atual); }
       else if ((e.key === 'Backspace' || (e.altKey && e.key === 'ArrowUp')) && atual !== null) { e.preventDefault(); ir((pastaPor(atual) || {}).pai_id || 'raiz'); }
+      else if ((e.key === 'Backspace' || (e.altKey && e.key === 'ArrowUp')) && atual === null && opcoes.acima) { e.preventDefault(); opcoes.acima.aoSubir(); }
       else if (e.altKey && e.key === 'ArrowLeft' && voltar.length) { e.preventDefault(); avancar.push(atual); ir(voltar.pop(), false); }
       else if (e.altKey && e.key === 'ArrowRight' && avancar.length) { e.preventDefault(); voltar.push(atual); ir(avancar.pop(), false); }
       else if (['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
@@ -621,5 +628,5 @@
     };
   }
 
-  window.Explorador = { montar };
+  window.Explorador = { montar, iconePasta };
 })();

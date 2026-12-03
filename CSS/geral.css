@@ -3597,3 +3597,8 @@ html.sem-clima .clima-palco .clima-face.logo { opacity: 1; transform: none; poin
 .ei-area { position: relative; }
 .ei-ocupado { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.65); font-weight: 600; color: #1F2D3D; }
 .ei-ocupado[hidden] { display: none; }
+
+/* Link de localização (Google Maps) - padrão único em tabelas e fichas:
+   O.S., Frota, Gestão e ficha da base. */
+.link-mapa { color: #0b57d0; font-weight: 700; text-decoration: none; }
+.link-mapa:hover { text-decoration: underline; }

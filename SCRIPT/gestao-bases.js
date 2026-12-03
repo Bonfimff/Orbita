@@ -1,6 +1,7 @@
 //======================================================================================================
 // GESTÃO › CONSULTA › BASES DE ATENDIMENTO
-// Lista e ficha das bases. A entrada de dados (nova base / editar) fica em
+// Lista das bases. A ficha (dados, equipamentos com documentos e materiais) é
+// a mesma das O.S. (SCRIPT/base-ficha.js). A entrada de dados fica em
 // Cadastros › Bases de Atendimento: o botão Editar leva para lá (#base-<id>).
 //======================================================================================================
 (function () {
@@ -11,8 +12,6 @@
   let bases = [];
   let carregado = false;
   let temporizador = null;
-  let baseAberta = null;
-  let todosEquipamentos = null;   // para o campo "Associar" (carregado sob demanda)
 
   function escapar(texto) {
     return String(texto == null ? '' : texto).replace(/[&<>"']/g, (c) => (
@@ -36,15 +35,14 @@
     return nomes.length ? nomes.join(', ') : (base.contrato || '-');
   }
 
-  function linkMapa(base) {
-    if (base.latitude != null && base.longitude != null) {
-      return 'https://www.google.com/maps?q=' + base.latitude + ',' + base.longitude;
-    }
-    return base.link_localizacao || '';
+  // Mesmo link de localização das outras tabelas do site (classe .link-mapa).
+  function mapaDe(b) {
+    if (b.latitude != null && b.longitude != null) return 'https://www.google.com/maps?q=' + b.latitude + ',' + b.longitude;
+    return b.link_localizacao || '';
   }
 
   function linhaCarregando(texto) {
-    return '<tr><td colspan="6" style="padding:0.75rem;">' + escapar(texto) + '</td></tr>';
+    return '<tr><td colspan="7" style="padding:0.75rem;">' + escapar(texto) + '</td></tr>';
   }
 
   async function carregar() {
@@ -70,6 +68,7 @@
           <td>${escapar(b.endereco || '-')}</td>
           <td>${escapar(b.regiao || '-')}</td>
           <td>${escapar(nomesContratos(b))}</td>
+          <td>${mapaDe(b) ? `<a class="link-mapa" href="${escapar(mapaDe(b))}" target="_blank" rel="noopener">Abrir mapa</a>` : '-'}</td>
           <td>${Number(b.total_ocorrencias || 0)}</td>
           <td>${b.ativo ? 'Ativa' : 'Inativa'}</td>
         </tr>`).join('');
@@ -78,126 +77,19 @@
     }
   }
 
+  // Ficha da base: componente compartilhado com O.S. (SCRIPT/base-ficha.js).
   function abrirFicha(id) {
-    const base = bases.find((b) => String(b.id) === String(id));
-    if (!base) return;
-    el('base-ficha-titulo').textContent = base.codigo + (base.nome ? ' · ' + base.nome : '');
-    el('base-ficha-sub').textContent = base.ativo ? 'Ativa' : 'Inativa';
-    const item = (rotulo, valor) => (valor ? `<div><dt>${rotulo}</dt><dd>${escapar(valor)}</dd></div>` : '');
-    const ultima = base.ultima_ocorrencia ? new Date(base.ultima_ocorrencia).toLocaleDateString('pt-BR') : '';
-    el('base-ficha-info').innerHTML =
-      item('Endereço', [base.endereco, base.complemento].filter(Boolean).join(' - ')) +
-      item('Região', base.regiao) +
-      item('Contratos', nomesContratos(base)) +
-      item('Coordenadas', base.latitude != null ? base.latitude + ', ' + base.longitude : '') +
-      item('Chamados registrados', String(Number(base.total_ocorrencias || 0))) +
-      item('Último chamado', ultima) +
-      item('Observação', base.observacao);
-    const mapa = linkMapa(base);
-    el('base-ficha-mapa').hidden = !mapa;
-    if (mapa) el('base-ficha-mapa').href = mapa;
-    el('base-ficha-editar').href = 'cadastros.html#base-' + base.id;
-    el('base-ficha').hidden = false;
-    if (window.travarRolagemFundo) window.travarRolagemFundo(true);
-
-    baseAberta = base;
-    el('base-associar-busca').value = '';
-    mensagem('');
-    const podeAssociar = typeof window.temPermissao !== 'function' || window.temPermissao('analise_cadastros', 'editar');
-    el('base-ficha-associar').hidden = !podeAssociar;
-    carregarEquipamentosDaBase(base);
-    if (podeAssociar) carregarOpcoesAssociar();
-  }
-
-  //------------------------------------------------ equipamentos da base
-  // O equipamento guarda a base pelo código (equipamentos.base_id) e sempre
-  // está em alguma base: "associar" aqui é trazê-lo para esta.
-  async function carregarEquipamentosDaBase(base) {
-    const alvo = el('base-ficha-equipamentos');
-    alvo.innerHTML = '<p class="base-equip-vazio">Carregando...</p>';
-    try {
-      const dados = await buscarJson('/equipamentos?' + new URLSearchParams({ base_id: base.codigo, limite: 500 }));
-      if (baseAberta !== base) return;
-      const itens = (dados.dados && dados.dados.itens) || [];
-      if (!itens.length) {
-        alvo.innerHTML = '<p class="base-equip-vazio">Nenhum equipamento associado a esta base.</p>';
-        return;
-      }
-      alvo.innerHTML = '<ul class="base-equip-lista">' + itens.map((e) => `
-        <li>
-          <span><a href="ordens.html#equipamento-${e.id}" title="Abrir equipamento">${escapar(e.codigo)}</a>${e.nome ? ' · ' + escapar(e.nome) : ''}${e.tipo_nome ? ' <small>(' + escapar(e.tipo_nome) + ')</small>' : ''}</span>
-          <small>${escapar(e.status || (e.ativo ? 'Ativo' : 'Inativo'))}</small>
-        </li>`).join('') + '</ul>';
-    } catch (erro) {
-      alvo.innerHTML = '<p class="base-equip-vazio">' + escapar(erro.message) + '</p>';
-    }
-  }
-
-  function mensagem(texto, tipo) {
-    const m = el('base-associar-msg');
-    m.textContent = texto;
-    m.className = 'base-associar-msg' + (tipo ? ' ' + tipo : '');
-    m.hidden = !texto;
-  }
-
-  async function carregarOpcoesAssociar() {
-    try {
-      if (!todosEquipamentos) {
-        const dados = await buscarJson('/equipamentos?limite=500');
-        todosEquipamentos = (dados.dados && dados.dados.itens) || [];
-      }
-      const codigo = baseAberta && baseAberta.codigo;
-      el('base-associar-opcoes').innerHTML = todosEquipamentos
-        .filter((e) => e.base_id !== codigo)
-        .map((e) => '<option value="' + escapar(e.codigo) + '">'
-          + escapar((e.nome || '') + (e.base_id ? ' — hoje em ' + e.base_id : '')) + '</option>').join('');
-    } catch (erro) { /* sem lista: o campo ainda aceita o código digitado */ }
-  }
-
-  function acharEquipamento(texto) {
-    const t = texto.trim().toLowerCase();
-    if (!t || !todosEquipamentos) return null;
-    return todosEquipamentos.find((e) => String(e.codigo).toLowerCase() === t)
-      || todosEquipamentos.find((e) => [e.numero_serie, e.patrimonio].some((v) => v && String(v).toLowerCase() === t))
-      || null;
-  }
-
-  async function associar() {
-    const base = baseAberta;
-    if (!base) return;
-    const equipamento = acharEquipamento(el('base-associar-busca').value);
-    if (!equipamento) { mensagem('Escolha um equipamento da lista.', 'erro'); return; }
-    if (equipamento.base_id === base.codigo) { mensagem('Este equipamento já está nesta base.', 'erro'); return; }
-    if (equipamento.base_id && !confirm('O equipamento ' + equipamento.codigo + ' está hoje na base '
-        + equipamento.base_id + '.\n\nMover para a base ' + base.codigo + '?')) return;
-    const botao = el('base-associar-btn');
-    botao.disabled = true;
-    try {
-      const resposta = await fetch(window.apiUrl('/equipamentos/' + equipamento.id), {
-        method: 'PUT',
-        headers: Object.assign({ 'Content-Type': 'application/json' }, cabecalhos()),
-        body: JSON.stringify({ base_id: base.codigo }),
-      });
-      const dados = await resposta.json().catch(() => ({}));
-      if (!resposta.ok || dados.status === 'erro') throw new Error(dados.mensagem || 'Não foi possível associar.');
-      equipamento.base_id = base.codigo;
-      el('base-associar-busca').value = '';
-      mensagem('Equipamento ' + equipamento.codigo + ' associado à base ' + base.codigo + '.', 'ok');
-      carregarEquipamentosDaBase(base);
-      carregarOpcoesAssociar();
-    } catch (erro) {
-      mensagem(erro.message, 'erro');
-    } finally {
-      botao.disabled = false;
-    }
-  }
-
-  function fecharFicha() {
-    const fundo = el('base-ficha');
-    if (!fundo || fundo.hidden) return;
-    fundo.hidden = true;
-    baseAberta = null;
-    if (window.travarRolagemFundo) window.travarRolagemFundo(false);
+    const b = bases.find((x) => String(x.id) === String(id));
+    if (!b || !window.FichaBase) return;
+    window.FichaBase.abrir({
+      codigo: b.codigo, nome: b.nome, endereco: b.endereco, complemento: b.complemento,
+      regiao: b.regiao, contratos: nomesContratos(b) === '-' ? [] : nomesContratos(b).split(', '),
+      latitude: b.latitude, longitude: b.longitude, link: b.link_localizacao,
+      observacao: b.observacao, materiais: b.materiais, ativo: !!b.ativo,
+      chamados: Number(b.total_ocorrencias || 0), ultimaOcorrencia: b.ultima_ocorrencia,
+    }, {
+      acoes: [{ rotulo: 'Editar', href: 'cadastros.html#base-' + b.id }],
+    });
   }
 
   function carregarUmaVez() {
@@ -220,22 +112,11 @@
     const tbody = document.querySelector('#tabela-bases tbody');
     tbody.addEventListener('click', (e) => {
       const linha = e.target.closest('tr[data-base-id]');
-      if (linha) abrirFicha(linha.dataset.baseId);
+      if (linha && !e.target.closest('a')) abrirFicha(linha.dataset.baseId);
     });
     tbody.addEventListener('keydown', (e) => {
       const linha = e.target.closest('tr[data-base-id]');
       if (linha && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); abrirFicha(linha.dataset.baseId); }
     });
-
-    el('base-associar-btn').addEventListener('click', associar);
-    el('base-associar-busca').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); associar(); }
-    });
-
-    const fundo = el('base-ficha');
-    fundo.addEventListener('click', (e) => {
-      if (e.target === fundo || e.target.closest('[data-fechar-base]')) fecharFicha();
-    });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharFicha(); });
   });
 })();

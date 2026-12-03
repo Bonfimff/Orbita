@@ -1129,7 +1129,8 @@ function adicionarMaterialBase() {
   if (isNaN(quantidade) || quantidade <= 0) { alert('Informe uma quantidade válida.'); return; }
   if (!unidade) { alert('Informe a unidade de medida.'); return; }
 
-  materiaisBasesAdicionados.push({ nome, quantidade, unidade });
+  // Lançado à mão no cadastro da base (sem O.S.): guarda a data do lançamento.
+  materiaisBasesAdicionados.push({ nome, quantidade, unidade, adicionado_em: new Date().toISOString().slice(0, 10) });
   nomeEl.value = '';
   qtdEl.value = '';
   unidadeEl.value = '';
@@ -3718,6 +3719,12 @@ async function carregarTabelaBases() {
   renderTabelaBases();
 }
 
+// Link do Google Maps da base: coordenadas quando houver, senão o link cadastrado.
+function linkMapaBase(b) {
+  if (b.latitude != null && b.longitude != null) return `https://www.google.com/maps?q=${b.latitude},${b.longitude}`;
+  return b.link_localizacao || '';
+}
+
 function renderTabelaBases() {
   const tbody = document.querySelector('#tabela-bases tbody');
   if (!tbody) return;
@@ -3734,30 +3741,45 @@ function renderTabelaBases() {
       <td>${escapeHtml([b.endereco, b.complemento].filter(Boolean).join(' · '))}</td>
       <td>${(b.contratos || []).length ? (b.contratos || []).map(c => `<span class="os-tag">${escapeHtml(c)}</span>`).join(' ') : '<span class="os-texto-suave">Geral</span>'}</td>
       <td>${(b.materiais || []).length}</td>
-      <td>${b.link_localizacao ? `<a href="${escapeHtml(b.link_localizacao)}" target="_blank" rel="noopener">Abrir mapa</a>` : '-'}</td>
+      <td>${linkMapaBase(b) ? `<a class="link-mapa" href="${escapeHtml(linkMapaBase(b))}" target="_blank" rel="noopener">Abrir mapa</a>` : '-'}</td>
     </tr>`).join('');
 }
 
+// Ficha da base: a mesma da Gestão (SCRIPT/base-ficha.js) - Dados,
+// Equipamentos (documentos de cada um no gerenciador de arquivos) e Materiais.
 function abrirDetalheBase(id) {
   const b = basesTabelaCache.find(x => String(x.id) === String(id));
-  if (!b) return;
-  const materiais = (b.materiais || []).length
-    ? '<ul class="os-detalhe-lista">' + b.materiais.map(m => `<li>${escapeHtml(m.nome)} · ${escapeHtml(m.quantidade)} ${escapeHtml(m.unidade || '')}</li>`).join('') + '</ul>'
-    : '';
-  abrirDetalheOS(`Base ${b.id}`, `
-    <div class="os-detalhe-grade">
-      ${linhaDetalheOS('Endereço', escapeHtml(b.endereco))}
-      ${linhaDetalheOS('Complemento', escapeHtml(b.complemento))}
-      ${linhaDetalheOS('Contratos', escapeHtml((b.contratos || []).join(', ') || 'Geral (todos os contratos)'))}
-      ${linhaDetalheOS('Localização', b.link_localizacao ? `<a href="${escapeHtml(b.link_localizacao)}" target="_blank" rel="noopener">Abrir mapa</a>` : '')}
-      ${linhaDetalheOS('Observações', escapeHtml(b.obs))}
-    </div>
-    <h4 class="os-detalhe-subtitulo">Materiais instalados</h4>
-    ${materiais || '<p class="os-texto-suave">Nenhum material registrado.</p>'}
-    <div class="os-detalhe-acoes" data-base-id="${escapeHtml(b.id)}">
-      <button type="button" class="btn-secundario" data-base-acao="editar" data-permissao="os_bases:editar">Editar</button>
-      <button type="button" class="btn-secundario fr-perigo" data-base-acao="excluir" data-permissao="os_bases:excluir">Excluir</button>
-    </div>`);
+  if (!b || !window.FichaBase) return;
+  window.FichaBase.abrir({
+    codigo: b.id, nome: b.nome, endereco: b.endereco, complemento: b.complemento,
+    contratos: b.contratos || [], latitude: b.latitude, longitude: b.longitude,
+    link: b.link_localizacao, observacao: b.obs, materiais: b.materiais || [],
+  }, {
+    acoes: [
+      { rotulo: 'Editar', permissao: 'os_bases:editar', aoClicar: () => {
+        window.FichaBase.fechar();
+        preencherFormularioBase(b);
+        abrirCadastroOS('os-sub-base', 'base-endereco');
+      } },
+      { rotulo: 'Excluir', perigo: true, permissao: 'os_bases:excluir', aoClicar: () => excluirBaseOS(b.id) },
+    ],
+  });
+}
+
+async function excluirBaseOS(id) {
+  if (!confirm(`Excluir a base ${id}?`)) return;
+  try {
+    const resp = await fetch(osApiUrl(`bases/${encodeURIComponent(id)}`), { method: 'DELETE', headers: authHeaders() });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok || data.status !== 'ok') throw new Error(data.mensagem || 'Falha ao excluir base.');
+    window.FichaBase?.fechar();
+    fecharDetalheOS();
+    await carregarTabelaBases();
+    avisoRapidoOS('Base excluída.');
+    renderizarMapaBasesGerenciamento().catch(() => {});
+  } catch (err) {
+    avisoRapidoOS(err.message, 'erro');
+  }
 }
 
 function preencherFormularioBase(b) {

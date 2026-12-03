@@ -76,6 +76,17 @@
     sincronizar();
   }
 
+  // ordens.html#os-<id> (ex.: vindo da ficha da base em Gestão) abre a O.S.
+  function abrirOSPeloEndereco() {
+    const m = (location.hash || '').match(/^#os-(\d+)$/);
+    if (!m || typeof window.abrirFichaOS !== 'function') return;
+    document.querySelector('.tab-btn[data-tab="busca"]')?.click();
+    history.replaceState(null, '', '#busca');
+    window.abrirFichaOS(Number(m[1]));
+  }
+  window.addEventListener('hashchange', abrirOSPeloEndereco);
+
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
   else iniciar();
+  setTimeout(abrirOSPeloEndereco, 500);
 })();
