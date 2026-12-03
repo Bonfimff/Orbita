@@ -64,6 +64,7 @@
       valor: o.value,
       rotulo: (o.label && o.label !== o.value) ? o.label : (o.textContent || '').trim(),
       id: o.dataset.id || '',
+      unidade: o.dataset.unidade || '',
     })).filter((o) => o.valor && !vistos.has(o.valor) && vistos.add(o.valor));
   }
 
@@ -71,22 +72,27 @@
     if (!ativo) return;
     const r = ativo.input.getBoundingClientRect();
     if (r.bottom < 0 || r.top > window.innerHeight) return fechar();
-    painel.style.left = r.left + 'px';
-    painel.style.width = Math.max(r.width, 220) + 'px';
+    // O site aplica zoom no body (escala-tela.js): as medidas da tela vêm
+    // já ampliadas, e a lista (dentro do body) seria ampliada de novo.
+    const z = parseFloat(getComputedStyle(document.body).zoom) || 1;
+    painel.style.left = (r.left / z) + 'px';
+    painel.style.width = (Math.max(r.width, 220) / z) + 'px';
     const abaixo = window.innerHeight - r.bottom;
     if (abaixo < 220 && r.top > abaixo) {
       painel.style.top = '';
-      painel.style.bottom = (window.innerHeight - r.top + 4) + 'px';
+      painel.style.bottom = ((window.innerHeight - r.top + 4) / z) + 'px';
     } else {
       painel.style.bottom = '';
-      painel.style.top = (r.bottom + 4) + 'px';
+      painel.style.top = ((r.bottom + 4) / z) + 'px';
     }
   }
 
   function abrir(input) {
     criarPainel();
-    const termo = normalizar(input.value);
     const todas = opcoesDe(input);
+    // Campo já com um item escolhido: mostra a lista inteira para trocar.
+    let termo = normalizar(input.value);
+    if (termo && todas.some((o) => normalizar(o.valor) === termo)) termo = '';
     const itens = (termo
       ? todas.filter((o) => normalizar(o.valor).includes(termo) || normalizar(o.rotulo).includes(termo))
       : todas).slice(0, MAX);
@@ -123,6 +129,13 @@
     fechar();
     input.dispatchEvent(new Event('input', { bubbles: true }));
     input.dispatchEvent(new Event('change', { bubbles: true }));
+    // data-unidade-alvo="id": preenche a unidade do item escolhido nesse campo.
+    const alvo = input.dataset.unidadeAlvo && document.getElementById(input.dataset.unidadeAlvo);
+    if (alvo && item.unidade) {
+      alvo.value = item.unidade;
+      limparAviso(alvo);
+      alvo.dispatchEvent(new Event('input', { bubbles: true }));
+    }
     if (typeof input._campoItemAoEscolher === 'function') input._campoItemAoEscolher(item);
   }
 
@@ -185,6 +198,10 @@
     input._campoItemAoEscolher = opcoes && opcoes.aoEscolher;
 
     input.addEventListener('focus', () => abrir(input));
+    // Clique num campo que já tem o foco também abre a lista.
+    input.addEventListener('mousedown', () => {
+      if (document.activeElement === input && !(ativo && ativo.input === input)) abrir(input);
+    });
     input.addEventListener('input', (e) => {
       if (!e.isTrusted) return;
       delete input.dataset.itemValor;
@@ -216,8 +233,36 @@
     }
   }
 
+  //------------------------------------------------ unidades de medida
+  // <input data-campo-unidade>: sugere as unidades cadastradas em Parâmetros
+  // (UN, MT, KG...) e só aceita uma delas. Lista carregada uma vez por página.
+  let unidadesPedidas = false;
+  function listaUnidades() {
+    let lista = document.getElementById('campo-item-unidades');
+    if (!lista) {
+      lista = document.createElement('datalist');
+      lista.id = 'campo-item-unidades';
+      document.body.appendChild(lista);
+    }
+    if (!unidadesPedidas && typeof window.apiUrl === 'function') {
+      unidadesPedidas = true;
+      fetch(window.apiUrl('/parametros/unidadeMedida'), {
+        headers: { Authorization: 'Bearer ' + localStorage.getItem('token') },
+      }).then((r) => r.json()).then((d) => {
+        const valores = Array.from(new Set((d.parametros || []).map((p) => String(p.valor || '').trim()).filter(Boolean))).sort();
+        lista.innerHTML = valores.map((v) => `<option value="${esc(v)}"></option>`).join('');
+      }).catch(() => { unidadesPedidas = false; });
+    }
+    return lista;
+  }
+
   function ligarTodos(raiz) {
     (raiz || document).querySelectorAll('input[data-campo-item]').forEach((i) => ligar(i));
+    (raiz || document).querySelectorAll('input[data-campo-unidade]').forEach((i) => {
+      if (i._campoItemLigado) return;
+      i.setAttribute('list', listaUnidades().id);
+      ligar(i);
+    });
   }
 
   window.CampoItem = { ligar, ligarTodos, validar };

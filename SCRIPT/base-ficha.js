@@ -299,13 +299,13 @@
     if (window.CampoItem) window.CampoItem.ligar(campo);
     try {
       if (!itensEstoque) {
-        const r = await pedir('GET', '/produtos/sugestoes-nomes?escopo=1&com_saldo=1');
+        const r = await pedir('GET', '/produtos/sugestoes-nomes?escopo=1');
         itensEstoque = r.nomes || [];
       }
       // A lista continua no <datalist> (o CampoItem lê dele); o id vai no data-id.
       const lista = q('#bf-associar-opcoes');
       lista.innerHTML = itensEstoque.map((p) => `<option value="${esc(p.nome)}" data-id="${esc(p.id)}">${
-        p.disponivel != null ? esc(p.disponivel + ' ' + (p.unidade || '') + ' em estoque') : ''}</option>`).join('');
+        p.disponivel > 0 ? esc(p.disponivel + ' ' + (p.unidade || '') + ' em estoque') : ''}</option>`).join('');
     } catch (erro) {
       mensagem('Não foi possível carregar os itens do estoque.', 'erro');
     }

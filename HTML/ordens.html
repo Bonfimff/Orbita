@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="../CSS/cadastros.css?v=2" />
   <link rel="stylesheet" href="../CSS/explorador.css?v=1" />
   <link rel="stylesheet" href="../CSS/base-ficha.css?v=1" />
-  <link rel="stylesheet" href="../CSS/campo-item.css?v=1" />
+  <link rel="stylesheet" href="../CSS/campo-item.css?v=2" />
   <link rel="icon" href="../IMG/Icone.png" type="image/png">
   <title>Ordens de Serviço</title>
 </head>
@@ -385,9 +385,9 @@
             <div class="os-form-item os-form-full">
               <label for="base-material-nome">Materiais instalados no local</label>
               <div class="bases-material-input-row">
-                <input type="text" id="base-material-nome" list="base-material-sugestoes" data-campo-item placeholder="Selecione material..." autocomplete="off">
+                <input type="text" id="base-material-nome" list="base-material-sugestoes" data-campo-item data-unidade-alvo="base-material-unidade" placeholder="Selecione material..." autocomplete="off">
                 <input type="number" id="base-material-qtd" min="1" placeholder="Qtd">
-                <input type="text" id="base-material-unidade" placeholder="Unidade">
+                <input type="text" id="base-material-unidade" data-campo-unidade autocomplete="off" placeholder="Unidade">
                 <button type="button" id="btn-adicionar-base-material" class="btn-primario btn-sm">Adicionar</button>
               </div>
               <datalist id="base-material-sugestoes"></datalist>
@@ -639,10 +639,10 @@
         <ul class="eqi-materiais" id="eqi-materiais"></ul>
         <form class="eqi-mat-form" id="eqi-mat-form" autocomplete="off" hidden>
           <input type="hidden" id="eqi-mat-id">
-          <input type="text" id="eqi-mat-nome" list="eqi-mat-sugestoes" data-campo-item autocomplete="off" placeholder="Material" maxlength="160" required>
+          <input type="text" id="eqi-mat-nome" list="eqi-mat-sugestoes" data-campo-item data-unidade-alvo="eqi-mat-un" autocomplete="off" placeholder="Material" maxlength="160" required>
           <datalist id="eqi-mat-sugestoes"></datalist>
           <input type="text" id="eqi-mat-qtd" inputmode="decimal" placeholder="Qtd." value="1" required>
-          <input type="text" id="eqi-mat-un" placeholder="Un." maxlength="20">
+          <input type="text" id="eqi-mat-un" data-campo-unidade autocomplete="off" placeholder="Un." maxlength="20">
           <input type="text" id="eqi-mat-obs" placeholder="Observação" maxlength="200">
           <button type="submit" class="btn-primario" id="eqi-mat-salvar">Adicionar</button>
           <button type="button" class="eqi-link" id="eqi-mat-cancelar" hidden>Cancelar</button>
@@ -684,8 +684,8 @@
   <script src="../SCRIPT/mapa-extras.js?v=4"></script>
   <script src="../SCRIPT/operacional/base-equipamentos.js?v=1"></script>
   <script src="../SCRIPT/exportar-tabela.js?v=3"></script>
-  <script src="../SCRIPT/campo-item.js?v=1"></script>
-  <script src="../SCRIPT/ordens.js?v=39"></script>
+  <script src="../SCRIPT/campo-item.js?v=2"></script>
+  <script src="../SCRIPT/ordens.js?v=40"></script>
   <script src="../SCRIPT/relatorios/alertas-dashboard.js?v=6"></script>
   <script src="../SCRIPT/relatorios/analise-os.js?v=2"></script>
   <script src="../SCRIPT/operacional/equipe.js?v=8"></script>
@@ -695,7 +695,7 @@
   <script src="../SCRIPT/cadastros/formulario.js?v=4"></script>
   <script src="../SCRIPT/cadastros/equipamentos.js?v=5"></script>
   <script src="../SCRIPT/operacional/explorador.js?v=8"></script>
-  <script src="../SCRIPT/base-ficha.js?v=2"></script>
+  <script src="../SCRIPT/base-ficha.js?v=3"></script>
   <script src="../SCRIPT/operacional/equipamentos-info.js?v=8"></script>
   <script src="../SCRIPT/ordens-consulta.js?v=2"></script>
 

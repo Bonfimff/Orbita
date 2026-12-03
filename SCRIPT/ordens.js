@@ -551,7 +551,7 @@ async function carregarProdutosParaDespacho() {
       return;
     }
     const itens = Array.isArray(data.nomes) ? data.nomes : [];
-    const opcao = (p, comSaldo) => `<option value="${escapeHtml(p.nome)}" data-id="${escapeHtml(String(p.id))}">${
+    const opcao = (p, comSaldo) => `<option value="${escapeHtml(p.nome)}" data-id="${escapeHtml(String(p.id))}" data-unidade="${escapeHtml(p.unidade || '')}">${
       comSaldo && p.disponivel != null ? escapeHtml(p.disponivel + ' ' + (p.unidade || '') + ' disponível') : ''}</option>`;
     if (datalist) datalist.innerHTML = itens.filter((p) => !(p.disponivel <= 0)).map((p) => opcao(p, true)).join('');
     if (baseDatalist) baseDatalist.innerHTML = itens.map((p) => opcao(p, false)).join('');
