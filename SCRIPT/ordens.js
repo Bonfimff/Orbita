@@ -398,7 +398,7 @@ async function renderizarMapaBasesGerenciamento() {
     const enderecoExibicao = construirEnderecoMapaBase(base) || construirLocalizacaoBase(base);
     const marcador = window.MapaIcones.base([posicao.lat, posicao.lng]).addTo(basesMapaLeafletCamada);
     window.MapaIcones.registrar(basesMapaLeaflet, marcador);
-    const topoBase = `<strong>📍 ${escapeHtml(id)}</strong><br><span>${escapeHtml(enderecoExibicao)}</span>`;
+    const topoBase = `<strong>${escapeHtml(id)}</strong><br><span>${escapeHtml(enderecoExibicao)}</span>`;
     if (window.EquipamentosDaBase) window.EquipamentosDaBase.ligar(marcador, id, topoBase);
     else marcador.bindPopup(`<div style="min-width:180px;">${topoBase}</div>`);
   });
@@ -414,7 +414,7 @@ async function renderizarMapaBasesGerenciamento() {
     window.MapaIcones.registrar(basesMapaLeaflet, marcador);
     marcador.bindPopup(`
       <div style="min-width:180px;">
-        <strong>🚗 ${escapeHtml(veiculo.placa || 'Sem placa')}</strong><br>
+        <strong>${escapeHtml(veiculo.placa || 'Sem placa')}</strong><br>
         ${escapeHtml([veiculo.marca, veiculo.modelo].filter(Boolean).join(' ') || 'Veículo')}<br>
         Situação: ${escapeHtml(situacao)}<br>
         <em style="font-size:11px;color:#888;">${temPosicao ? 'Última posição' : 'Posição estimada'}</em>

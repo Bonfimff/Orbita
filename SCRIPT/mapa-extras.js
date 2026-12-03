@@ -1,11 +1,18 @@
 //======================================================================================================
 // MAPA - recursos comuns a todos os mapas Leaflet do sistema
-//  * Expandir / Voltar: abre o mapa em todo o espaco util abaixo do header
-//    (barra do topo). Expandido, o botao vira "Voltar" (Esc tambem volta).
-//  * Popup de ponto (base ou veiculo): "Copiar link" do Google Maps da
-//    posicao do ponto e "Ver no Google Maps". Marcador com
-//    options.semLinkMaps (posicao estimada) nao ganha os botoes.
-// Carregar logo depois do leaflet.js: o gancho de inicializacao
+//  * Barra no canto superior esquerdo: Expandir/Voltar e Minha localização.
+//    No computador (mouse) os botões +/- de zoom saem - o zoom é pela roda do
+//    mouse; no celular o +/- continua (e a pinça também funciona).
+//  * Expandir: o mapa ocupa todo o espaço útil abaixo do header (barra do
+//    topo). Expandido, o botão vira "Voltar" (Esc também volta).
+//  * Minha localização: pede a permissão ao navegador (KernelLocalizacao) e
+//    centraliza no ponto onde o usuário está.
+//  * Galpões da empresa (GET /galpoes): marcador fixo com ícone próprio em
+//    todo mapa. Galpão não é base - não conta vaga de contrato.
+//  * Popup de ponto (base ou veículo): "Copiar link" do Google Maps da
+//    posição do ponto e "Ver no Google Maps". Marcador com
+//    options.semLinkMaps (posição estimada) não ganha os botões.
+// Carregar logo depois do leaflet.js: o gancho de inicialização
 // (addInitHook) pega todos os mapas criados depois.
 //======================================================================================================
 (function () {
@@ -13,21 +20,31 @@
 
   if (!window.L || !L.Map) return;
 
-  const ICONE_EXPANDIR = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
-  const ICONE_VOLTAR = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>';
+  const svg = (d) => '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="' + d + '"/></svg>';
+  const ICONE_EXPANDIR = svg('M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7');
+  const ICONE_VOLTAR = svg('M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7');
+  const ICONE_LOCALIZAR = svg('M12 2v3M12 19v3M2 12h3M19 12h3M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8');
+  const ehComputador = () => window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
   const estilo = document.createElement('style');
   estilo.textContent = `
-    .mapa-expandir-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px;
-      background: #fff; color: #1F2D3D; border: 0; border-radius: 4px; cursor: pointer;
-      font: 600 12px/1 inherit; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
-    .mapa-expandir-btn:hover { background: #f1f5f9; }
+    .mapa-barra.leaflet-bar a { display: flex; align-items: center; justify-content: center;
+      width: 34px; height: 34px; color: #1F2D3D; cursor: pointer; }
+    .mapa-barra.leaflet-bar a:hover { background: #f1f5f9; }
+    .mapa-barra.leaflet-bar a.carregando { opacity: .5; cursor: progress; }
     .mapa-expandido-camada { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2900;
       background: #e5e7eb; display: flex; }
     .mapa-expandido-camada > .leaflet-container { flex: 1; width: 100% !important;
       height: 100% !important; max-height: none !important; min-height: 0 !important;
       margin: 0 !important; border-radius: 0 !important; }
     body.mapa-expandido-ativo { overflow: hidden; }
+    .mapa-aviso { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 1000;
+      background: #1F2D3D; color: #fff; padding: 8px 12px; border-radius: 8px; font-size: 13px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.3); max-width: 90%; text-align: center; }
+    .mapa-galpao-icone { background: none; border: 0; }
+    .mapa-galpao-icone div { width: 34px; height: 34px; border-radius: 8px; background: #b45309;
+      border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); display: flex;
+      align-items: center; justify-content: center; color: #fff; }
     .mapa-link-acoes { display: flex; gap: 6px; margin-top: 8px; padding-top: 8px;
       border-top: 1px solid #e2e8f0; flex-wrap: nowrap; white-space: nowrap; }
     .mapa-link-acoes button, .mapa-link-acoes a { display: inline-flex; align-items: center; gap: 5px;
@@ -53,13 +70,25 @@
     ativo.mapa.invalidateSize();
   }
 
+  function aviso(mapa, texto) {
+    const el = L.DomUtil.create('div', 'mapa-aviso', mapa.getContainer());
+    el.textContent = texto;
+    setTimeout(() => el.remove(), 4000);
+  }
+
+  function marcarBotaoExpandir(botao, expandido) {
+    botao.innerHTML = expandido ? ICONE_VOLTAR : ICONE_EXPANDIR;
+    botao.title = expandido ? 'Voltar ao tamanho normal (Esc)' : 'Expandir mapa';
+    botao.setAttribute('aria-label', botao.title);
+  }
+
   function expandir(mapa, botao) {
     if (ativo) voltar();
     const el = mapa.getContainer();
     const marcador = document.createComment('mapa-expandir');
     el.parentNode.insertBefore(marcador, el);
 
-    // A camada fica no body: um ancestral com transform/overflow nao recorta o mapa.
+    // A camada fica no body: um ancestral com transform/overflow não recorta o mapa.
     const camada = document.createElement('div');
     camada.className = 'mapa-expandido-camada';
     document.body.appendChild(camada);
@@ -68,8 +97,7 @@
     ativo = { mapa, camada, marcador, botao, rodaOriginal: mapa.scrollWheelZoom.enabled() };
     mapa.scrollWheelZoom.enable();
     document.body.classList.add('mapa-expandido-ativo');
-    botao.innerHTML = ICONE_VOLTAR + '<span>Voltar</span>';
-    botao.title = 'Voltar ao tamanho normal (Esc)';
+    marcarBotaoExpandir(botao, true);
     ajustar();
     setTimeout(ajustar, 60);
   }
@@ -84,25 +112,53 @@
     camada.remove();
     if (!rodaOriginal) mapa.scrollWheelZoom.disable();
     document.body.classList.remove('mapa-expandido-ativo');
-    botao.innerHTML = ICONE_EXPANDIR + '<span>Expandir</span>';
-    botao.title = 'Expandir mapa';
+    marcarBotaoExpandir(botao, false);
     mapa.invalidateSize();
     setTimeout(() => mapa.invalidateSize(), 60);
   }
 
-  const ControleExpandir = L.Control.extend({
-    options: { position: 'topright' },
+  async function irParaMinhaLocalizacao(mapa, botao) {
+    if (!window.KernelLocalizacao) { aviso(mapa, 'Localização indisponível nesta página.'); return; }
+    botao.classList.add('carregando');
+    const pos = await window.KernelLocalizacao.obter({ forcar: true });
+    botao.classList.remove('carregando');
+    if (!pos) {
+      aviso(mapa, window.KernelLocalizacao.negada()
+        ? 'Permita o acesso à localização no navegador (ícone ao lado do endereço) para usar este botão.'
+        : 'Não foi possível obter sua localização agora.');
+      return;
+    }
+    const latlng = L.latLng(pos.lat, pos.lng);
+    if (!mapa._minhaPosicao) {
+      mapa._minhaPosicao = L.circleMarker(latlng, {
+        radius: 8, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1, semLinkMaps: false,
+      }).bindPopup('<strong>Você está aqui</strong>');
+    }
+    mapa._minhaPosicao.setLatLng(latlng).addTo(mapa);
+    mapa.setView(latlng, Math.max(mapa.getZoom(), 15));
+  }
+
+  const ControleBarra = L.Control.extend({
+    options: { position: 'topleft' },
     onAdd(mapa) {
-      const botao = L.DomUtil.create('button', 'mapa-expandir-btn');
-      botao.type = 'button';
-      botao.innerHTML = ICONE_EXPANDIR + '<span>Expandir</span>';
-      botao.title = 'Expandir mapa';
-      L.DomEvent.disableClickPropagation(botao);
-      L.DomEvent.on(botao, 'click', (e) => {
-        L.DomEvent.preventDefault(e);
-        if (ativo && ativo.mapa === mapa) voltar(); else expandir(mapa, botao);
+      const barra = L.DomUtil.create('div', 'leaflet-bar mapa-barra');
+      const criar = (titulo, icone, acao) => {
+        const a = L.DomUtil.create('a', '', barra);
+        a.href = '#';
+        a.setAttribute('role', 'button');
+        a.title = titulo;
+        a.setAttribute('aria-label', titulo);
+        a.innerHTML = icone;
+        L.DomEvent.on(a, 'click', (e) => { L.DomEvent.preventDefault(e); acao(a); });
+        return a;
+      };
+      const botaoExpandir = criar('Expandir mapa', ICONE_EXPANDIR, (a) => {
+        if (ativo && ativo.mapa === mapa) voltar(); else expandir(mapa, a);
       });
-      return botao;
+      marcarBotaoExpandir(botaoExpandir, false);
+      criar('Minha localização', ICONE_LOCALIZAR, (a) => irParaMinhaLocalizacao(mapa, a));
+      L.DomEvent.disableClickPropagation(barra);
+      return barra;
     },
   });
 
@@ -177,10 +233,53 @@
     }
   }
 
+  //---------------------------------------------------------------- galpões
+  const ICONE_GALPAO = L.divIcon({
+    className: 'mapa-galpao-icone',
+    html: '<div><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 21V9l9-5 9 5v12M7 21v-8h10v8M7 17h10"/></svg></div>',
+    iconSize: [34, 34], iconAnchor: [17, 17], popupAnchor: [0, -18],
+  });
+  let galpoesPromessa = null;
+
+  function buscarGalpoes() {
+    if (!galpoesPromessa) {
+      const token = localStorage.getItem('token');
+      if (!token || typeof window.apiUrl !== 'function') return Promise.resolve([]);
+      galpoesPromessa = fetch(window.apiUrl('/galpoes'), { headers: { Authorization: 'Bearer ' + token } })
+        .then((r) => (r.ok ? r.json() : {}))
+        .then((d) => d.galpoes || [])
+        .catch(() => { galpoesPromessa = null; return []; });
+    }
+    return galpoesPromessa;
+  }
+
+  function escaparHtml(t) {
+    return String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function mostrarGalpoes(mapa) {
+    buscarGalpoes().then((galpoes) => {
+      if (!galpoes.length || mapa._galpoes) return;
+      // Camada própria abaixo dos veículos (círculos) e das bases: quem está no galpão fica por cima.
+      if (!mapa.getPane('galpoes')) mapa.createPane('galpoes').style.zIndex = 390;
+      mapa._galpoes = L.layerGroup(galpoes.map((g) => L.marker([g.latitude, g.longitude], {
+        icon: ICONE_GALPAO, pane: 'galpoes', title: g.nome, keyboard: false,
+      }).bindPopup('<strong>' + escaparHtml(g.nome) + '</strong><br>' + escaparHtml(g.endereco)
+        + '<br><em style="font-size:11px;color:#888;">Galpão da empresa</em>', { minWidth: 240, maxWidth: 280 }))).addTo(mapa);
+    });
+  }
+
   L.Map.addInitHook(function () {
+    this.whenReady(() => mostrarGalpoes(this));
     this.on('popupopen', aoAbrirPopup);
     if (this.options.semExpandir) return;
-    this.addControl(new ControleExpandir());
+    // Computador: sem +/-; o zoom fica na roda do mouse.
+    if (ehComputador()) {
+      if (this.zoomControl) this.removeControl(this.zoomControl);
+      this.options.scrollWheelZoom = true;
+      this.whenReady(() => this.scrollWheelZoom.enable());
+    }
+    this.addControl(new ControleBarra());
     this.on('unload', () => { if (ativo && ativo.mapa === this) voltar(); });
   });
 

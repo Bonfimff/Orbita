@@ -3,9 +3,9 @@
 // celular, só a previsão no topo da gaveta do sino)
 // A logo fica a maior parte do tempo; de vez em quando cede o lugar a um
 // cartão com a previsão, desenhada com os ícones feitos da própria logo
-// (IMG/clima/*.svg). Por enquanto os dados são de TESTE: a cada aparição
-// mostra uma condição diferente da lista abaixo. Depois troca-se a função
-// `previsao()` por uma consulta real, sem mexer no resto.
+// (IMG/clima/*.svg). Os dados vêm do nosso servidor (GET /clima), que
+// consulta a Open-Meteo para a posição atual do usuário (KernelLocalizacao,
+// com permissão do navegador). Sem permissão, o servidor usa a cidade padrão.
 //======================================================================================================
 (function () {
   'use strict';
@@ -13,20 +13,49 @@
   const TEMPO_LOGO = 15000;
   const TEMPO_CLIMA = 8000;
 
-  const TESTE = [
-    { icone: 'sol', condicao: 'Ensolarado', temperatura: 31, minima: 22, maxima: 33 },
-    { icone: 'sol-nuvem', condicao: 'Parcialmente nublado', temperatura: 28, minima: 21, maxima: 30 },
-    { icone: 'nuvem', condicao: 'Nublado', temperatura: 25, minima: 20, maxima: 27 },
-    { icone: 'chuva', condicao: 'Chuva', temperatura: 22, minima: 19, maxima: 25 },
-    { icone: 'tempestade', condicao: 'Chuva com trovoadas', temperatura: 23, minima: 19, maxima: 26 },
-    { icone: 'vento', condicao: 'Ventania', temperatura: 24, minima: 19, maxima: 27 },
-  ];
-  let indice = 0;
+  const ICONES = ['sol', 'sol-nuvem', 'nuvem', 'chuva', 'tempestade', 'vento'];
+  const CHAVE_CACHE = 'kernel:clima';
+  const VALIDADE_MS = 30 * 60 * 1000;
+  let emAndamento = null;
 
+  function lerCache() {
+    try { return JSON.parse(localStorage.getItem(CHAVE_CACHE) || 'null'); } catch (e) { return null; }
+  }
+
+  // A consulta vai pelo nosso servidor (GET /clima), que fala com a fonte da
+  // previsão e guarda o resultado para todos. Só a posição arredondada (~1 km) sai daqui.
+  async function buscarPrevisao() {
+    const pos = window.KernelLocalizacao ? await window.KernelLocalizacao.obter() : null;
+    const lat = pos ? Number(pos.lat.toFixed(2)) : null;
+    const lng = pos ? Number(pos.lng.toFixed(2)) : null;
+    const anterior = lerCache();
+    if (anterior && anterior.dado && Date.now() - anterior.quando < VALIDADE_MS
+        && anterior.lat === lat && anterior.lng === lng) {
+      return anterior.dado;
+    }
+    const token = localStorage.getItem('token');
+    if (!token || typeof window.apiUrl !== 'function') throw new Error('sem sessão');
+    const caminho = '/clima' + (pos ? '?lat=' + lat + '&lng=' + lng : '');
+    const r = await fetch(window.apiUrl(caminho), { headers: { Authorization: 'Bearer ' + token } });
+    const d = await r.json();
+    if (!r.ok || d.status !== 'ok') throw new Error(d.mensagem || 'clima indisponível');
+    try {
+      localStorage.setItem(CHAVE_CACHE, JSON.stringify({ lat, lng, quando: Date.now(), dado: d.clima }));
+    } catch (e) { /* ignora */ }
+    return d.clima;
+  }
+
+  // Uma consulta por vez; em falha, mostra o último dado guardado.
   function previsao() {
-    const dado = TESTE[indice % TESTE.length];
-    indice += 1;
-    return Promise.resolve(Object.assign({ cidade: 'Duque de Caxias' }, dado));
+    if (!emAndamento) {
+      emAndamento = buscarPrevisao()
+        .catch(() => {
+          const c = lerCache();
+          return c && c.dado ? c.dado : { icone: 'nuvem', condicao: 'Previsão indisponível', temperatura: '--', minima: '--', maxima: '--', cidade: 'Teresópolis' };
+        })
+        .finally(() => { setTimeout(() => { emAndamento = null; }, 1000); });
+    }
+    return emAndamento;
   }
 
   function montar() {
@@ -46,7 +75,7 @@
     palco.appendChild(cartao);
 
     // Pré-carrega os ícones para a troca não piscar.
-    TESTE.forEach((d) => { const img = new Image(); img.src = '../IMG/clima/' + d.icone + '.svg'; });
+    ICONES.forEach((nome) => { const img = new Image(); img.src = '../IMG/clima/' + nome + '.svg'; });
 
     // Carrossel: 0 = logo, 1 = previsão. Troca sozinho, e as bolinhas
     // (ou arrastar para o lado) passam na hora; mexer reinicia o tempo.
@@ -130,8 +159,8 @@
   }
 
   // Celular: no painel lateral direito (a gaveta aberta pelo sino) entra só a
-  // previsão, sem alternar com a logo (a logo fica fixa no topo). Enquanto os
-  // dados forem de teste, passa pelas condições; depois fica na previsão real.
+  // previsão, sem alternar com a logo (a logo fica fixa no topo). Atualiza
+  // com a gaveta aberta (o dado fica guardado por 30 min).
   function montarGaveta() {
     const painel = document.querySelector('.sino-painel');
     if (!painel) return false;
