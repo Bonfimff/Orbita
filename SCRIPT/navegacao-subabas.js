@@ -13,10 +13,10 @@
 
   const MAPA = {
     ordens: { pagina: 'ordens.html', abas: [
-      ['gerenciamento', 'Painel Geral'], ['cronograma', 'Cronograma'], ['busca', 'Busca'],
+      ['gerenciamento', 'Painel Geral'], ['cronograma', 'Cronograma'], ['busca', 'Consulta'],
       ['bases', 'Bases e Equipamentos'], ['cadastros', 'Cadastros']] },
     almoxarifado: { pagina: 'almoxarifado.html', abas: [
-      ['gerenciamento', 'Painel Geral'], ['movimentacoes', 'Movimentações'], ['busca', 'Busca'], ['requisitantes', 'Cadastros']] },
+      ['gerenciamento', 'Painel Geral'], ['movimentacoes', 'Movimentações'], ['busca', 'Consulta'], ['requisitantes', 'Cadastros']] },
     frota: { pagina: 'frota.html', abas: [
       ['gerenciamento', 'Painel Geral'], ['veiculos', 'Veículos'], ['checklist', 'Checklists'],
       ['abastecimento', 'Abastecimentos'], ['manutencao', 'Manutenções'],

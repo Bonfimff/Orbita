@@ -123,7 +123,7 @@ window.OrbitaAjuda.registrarSecao({
       pagina: 'almoxarifado',
       titulo: 'Estoque',
       corpo: [
-        { tipo: 'paragrafo', texto: 'Controla os produtos e o saldo de cada um. O **Painel Geral** resume o estoque e mostra as entradas agendadas e os itens usados em O.S. que aguardam confirmação. Em **Busca** você encontra um produto pelo nome, código ou outros dados.' },
+        { tipo: 'paragrafo', texto: 'Controla os produtos e o saldo de cada um. O **Painel Geral** resume o estoque e mostra as entradas agendadas e os itens usados em O.S. que aguardam confirmação. Em **Consulta** você encontra um produto pelo nome, código ou outros dados.' },
         { tipo: 'paragrafo', texto: 'O saldo é um só para todo o sistema. Retiradas feitas pelo Estoque ou por uma O.S. descontam do mesmo lugar.' },
       ],
       relacionados: ['estoque-movimentacoes', 'estoque-cadastros'],
@@ -150,7 +150,7 @@ window.OrbitaAjuda.registrarSecao({
       titulo: 'Produtos, kits e fornecedores',
       corpo: [
         { tipo: 'paragrafo', texto: 'Em **Cadastros** ficam os requisitantes, os fornecedores, os produtos, os parâmetros e os kits (grupos de produtos retirados juntos).' },
-        { tipo: 'paragrafo', texto: 'Para editar ou excluir um produto, encontre-o na **Busca** e clique na linha. Em Editar produto, os campos já vêm preenchidos; altere o que precisar e salve.' },
+        { tipo: 'paragrafo', texto: 'Para editar ou excluir um produto, encontre-o na **Consulta** e clique na linha. Em Editar produto, os campos já vêm preenchidos; altere o que precisar e salve.' },
       ],
     },
 
@@ -209,7 +209,7 @@ window.OrbitaAjuda.registrarSecao({
       pagina: 'ordens',
       titulo: 'Ordens de Serviço',
       corpo: [
-        { tipo: 'paragrafo', texto: 'O **Painel** mostra as O.S. por situação e o mapa com bases e veículos. **Bases** lista os locais atendidos, **Cronograma** mostra os agendamentos e **Busca** encontra qualquer O.S. por número, período, status, solicitante ou técnico.' },
+        { tipo: 'paragrafo', texto: 'O **Painel** mostra as O.S. por situação e o mapa com bases e veículos. **Bases** lista os locais atendidos, **Cronograma** mostra os agendamentos e **Consulta** encontra qualquer O.S. por número, período, status, solicitante ou técnico.' },
         { tipo: 'paragrafo', texto: 'Em **Bases e Equipamentos** um seletor alterna entre as bases e os equipamentos. Todo equipamento fica numa base. Um clique no equipamento abre a ficha: a base, os dados, a **Composição** (os materiais que formam o equipamento, de um único item a um conjunto), os **Arquivos** (um explorador como o do Windows: crie pastas, envie ou arraste arquivos, e use o botão direito para abrir, baixar, recortar, copiar, colar, renomear, excluir ou proteger uma pasta; F2, Delete e Ctrl+C/X/V também funcionam, e o que for copiado ou recortado num equipamento pode ser colado no explorador de outro; no celular, toque longo abre o menu), as **O.S.** da base (resumo com as mais recentes, destacando as que citam o equipamento, e links para o relatório completo da base ou do equipamento) e o histórico. No mapa, clicar numa base mostra os equipamentos dela, e cada um abre a ficha. Quando uma O.S. é finalizada, o sistema gera um PDF com os dados do atendimento, ocorrências, materiais, pontos e fotos, e guarda na pasta **O.S. finalizadas** de cada equipamento citado nas ocorrências (se nenhum for citado, nos equipamentos da base atendida). Se a O.S. for alterada depois, o PDF é refeito; se for reaberta ou excluída, ele é retirado. Fotos e documentos ficam nos equipamentos, não no cadastro da base. Materiais e arquivos são incluídos, abertos e baixados ali mesmo. **Editar** muda só as características, e o cadastro de equipamentos fica em **O.S. › Cadastros › Equipamentos**. Pasta protegida (cadeado) serve para informações sensíveis, como credenciais. Quem vê e quem abre essas pastas é definido no perfil, no item **Pastas protegidas**: Ver mostra a pasta fechada, Editar abre o conteúdo. O conteúdo só é carregado para quem tem acesso.' },
         { tipo: 'paragrafo', texto: 'Os formulários ficam em **Cadastros**: Nova O.S., Base e Agendamento.' },
       ],
@@ -222,10 +222,10 @@ window.OrbitaAjuda.registrarSecao({
       titulo: 'Abrir uma O.S.',
       corpo: [
         { tipo: 'passos', itens: [
-          'Vá em **Cadastros › Nova O.S.** (ou use o botão Nova O.S. na Busca).',
+          'Vá em **Cadastros › Nova O.S.** (ou use o botão Nova O.S. na Consulta).',
           'Preencha solicitante, tipo de serviço, prioridade, descrição e contrato.',
           'Adicione os pontos de atendimento. Digite o ID da base e clique em Buscar para o endereço ser preenchido.',
-          'Salve. A O.S. nasce como Aberta e aparece na Busca.',
+          'Salve. A O.S. nasce como Aberta e aparece na Consulta.',
         ] },
       ],
       relacionados: ['os-atendimento'],
@@ -236,10 +236,10 @@ window.OrbitaAjuda.registrarSecao({
       pagina: 'ordens',
       titulo: 'Atender e finalizar',
       corpo: [
-        { tipo: 'paragrafo', texto: 'Abra a O.S. pela Busca. Na janela dela você faz o despacho: equipe, veículos e materiais. Um funcionário ou veículo que já está em outra O.S. aberta não pode ser alocado de novo; a mensagem diz em qual está.' },
+        { tipo: 'paragrafo', texto: 'Abra a O.S. pela Consulta. Na janela dela você faz o despacho: equipe, veículos e materiais. Um funcionário ou veículo que já está em outra O.S. aberta não pode ser alocado de novo; a mensagem diz em qual está.' },
         { tipo: 'paragrafo', texto: 'Os materiais ficam planejados até a utilização ser confirmada. Ao confirmar, o estoque é descontado. Para corrigir depois disso, use o estorno, que devolve a quantidade sem apagar o registro.' },
         { tipo: 'paragrafo', texto: 'Ao finalizar, a O.S. fecha, o agendamento ligado a ela é concluído e os veículos voltam a ficar disponíveis. Dependendo do seu perfil, você só finaliza O.S. em que está na equipe.' },
-        { tipo: 'paragrafo', texto: 'Um clique numa O.S. (na Busca ou em Ordens Recentes) abre a ficha dela: base de atendimento, técnico, responsável e equipe, pontos, diagnóstico e fechamento. Na O.S. finalizada, **Ver relatório (PDF)** abre o relatório completo, com fotos, numa nova guia do navegador, sem precisar de programa instalado.' },
+        { tipo: 'paragrafo', texto: 'Um clique numa O.S. (na Consulta ou em Ordens Recentes) abre a ficha dela: base de atendimento, técnico, responsável e equipe, pontos, diagnóstico e fechamento. Na O.S. finalizada, **Ver relatório (PDF)** abre o relatório completo, com fotos, numa nova guia do navegador, sem precisar de programa instalado.' },
       ],
       relacionados: ['os-bases', 'estoque-movimentacoes'],
     },
