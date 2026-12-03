@@ -11,6 +11,8 @@
   let bases = [];
   let carregado = false;
   let temporizador = null;
+  let baseAberta = null;
+  let todosEquipamentos = null;   // para o campo "Associar" (carregado sob demanda)
 
   function escapar(texto) {
     return String(texto == null ? '' : texto).replace(/[&<>"']/g, (c) => (
@@ -97,12 +99,104 @@
     el('base-ficha-editar').href = 'cadastros.html#base-' + base.id;
     el('base-ficha').hidden = false;
     if (window.travarRolagemFundo) window.travarRolagemFundo(true);
+
+    baseAberta = base;
+    el('base-associar-busca').value = '';
+    mensagem('');
+    const podeAssociar = typeof window.temPermissao !== 'function' || window.temPermissao('analise_cadastros', 'editar');
+    el('base-ficha-associar').hidden = !podeAssociar;
+    carregarEquipamentosDaBase(base);
+    if (podeAssociar) carregarOpcoesAssociar();
+  }
+
+  //------------------------------------------------ equipamentos da base
+  // O equipamento guarda a base pelo código (equipamentos.base_id) e sempre
+  // está em alguma base: "associar" aqui é trazê-lo para esta.
+  async function carregarEquipamentosDaBase(base) {
+    const alvo = el('base-ficha-equipamentos');
+    alvo.innerHTML = '<p class="base-equip-vazio">Carregando...</p>';
+    try {
+      const dados = await buscarJson('/equipamentos?' + new URLSearchParams({ base_id: base.codigo, limite: 500 }));
+      if (baseAberta !== base) return;
+      const itens = (dados.dados && dados.dados.itens) || [];
+      if (!itens.length) {
+        alvo.innerHTML = '<p class="base-equip-vazio">Nenhum equipamento associado a esta base.</p>';
+        return;
+      }
+      alvo.innerHTML = '<ul class="base-equip-lista">' + itens.map((e) => `
+        <li>
+          <span><a href="ordens.html#equipamento-${e.id}" title="Abrir equipamento">${escapar(e.codigo)}</a>${e.nome ? ' · ' + escapar(e.nome) : ''}${e.tipo_nome ? ' <small>(' + escapar(e.tipo_nome) + ')</small>' : ''}</span>
+          <small>${escapar(e.status || (e.ativo ? 'Ativo' : 'Inativo'))}</small>
+        </li>`).join('') + '</ul>';
+    } catch (erro) {
+      alvo.innerHTML = '<p class="base-equip-vazio">' + escapar(erro.message) + '</p>';
+    }
+  }
+
+  function mensagem(texto, tipo) {
+    const m = el('base-associar-msg');
+    m.textContent = texto;
+    m.className = 'base-associar-msg' + (tipo ? ' ' + tipo : '');
+    m.hidden = !texto;
+  }
+
+  async function carregarOpcoesAssociar() {
+    try {
+      if (!todosEquipamentos) {
+        const dados = await buscarJson('/equipamentos?limite=500');
+        todosEquipamentos = (dados.dados && dados.dados.itens) || [];
+      }
+      const codigo = baseAberta && baseAberta.codigo;
+      el('base-associar-opcoes').innerHTML = todosEquipamentos
+        .filter((e) => e.base_id !== codigo)
+        .map((e) => '<option value="' + escapar(e.codigo) + '">'
+          + escapar((e.nome || '') + (e.base_id ? ' — hoje em ' + e.base_id : '')) + '</option>').join('');
+    } catch (erro) { /* sem lista: o campo ainda aceita o código digitado */ }
+  }
+
+  function acharEquipamento(texto) {
+    const t = texto.trim().toLowerCase();
+    if (!t || !todosEquipamentos) return null;
+    return todosEquipamentos.find((e) => String(e.codigo).toLowerCase() === t)
+      || todosEquipamentos.find((e) => [e.numero_serie, e.patrimonio].some((v) => v && String(v).toLowerCase() === t))
+      || null;
+  }
+
+  async function associar() {
+    const base = baseAberta;
+    if (!base) return;
+    const equipamento = acharEquipamento(el('base-associar-busca').value);
+    if (!equipamento) { mensagem('Escolha um equipamento da lista.', 'erro'); return; }
+    if (equipamento.base_id === base.codigo) { mensagem('Este equipamento já está nesta base.', 'erro'); return; }
+    if (equipamento.base_id && !confirm('O equipamento ' + equipamento.codigo + ' está hoje na base '
+        + equipamento.base_id + '.\n\nMover para a base ' + base.codigo + '?')) return;
+    const botao = el('base-associar-btn');
+    botao.disabled = true;
+    try {
+      const resposta = await fetch(window.apiUrl('/equipamentos/' + equipamento.id), {
+        method: 'PUT',
+        headers: Object.assign({ 'Content-Type': 'application/json' }, cabecalhos()),
+        body: JSON.stringify({ base_id: base.codigo }),
+      });
+      const dados = await resposta.json().catch(() => ({}));
+      if (!resposta.ok || dados.status === 'erro') throw new Error(dados.mensagem || 'Não foi possível associar.');
+      equipamento.base_id = base.codigo;
+      el('base-associar-busca').value = '';
+      mensagem('Equipamento ' + equipamento.codigo + ' associado à base ' + base.codigo + '.', 'ok');
+      carregarEquipamentosDaBase(base);
+      carregarOpcoesAssociar();
+    } catch (erro) {
+      mensagem(erro.message, 'erro');
+    } finally {
+      botao.disabled = false;
+    }
   }
 
   function fecharFicha() {
     const fundo = el('base-ficha');
     if (!fundo || fundo.hidden) return;
     fundo.hidden = true;
+    baseAberta = null;
     if (window.travarRolagemFundo) window.travarRolagemFundo(false);
   }
 
@@ -131,6 +225,11 @@
     tbody.addEventListener('keydown', (e) => {
       const linha = e.target.closest('tr[data-base-id]');
       if (linha && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); abrirFicha(linha.dataset.baseId); }
+    });
+
+    el('base-associar-btn').addEventListener('click', associar);
+    el('base-associar-busca').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); associar(); }
     });
 
     const fundo = el('base-ficha');

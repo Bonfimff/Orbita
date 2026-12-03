@@ -230,6 +230,12 @@
   background: #fff;
 }
 
+/* ------------------------------------- formulario embutido na propria aba */
+.cad-form-embutido { max-width: 900px; margin-top: 8px; }
+.cad-form-embutido-titulo { margin: 0 0 12px; font-size: 16px; color: var(--cor-destaque-escura); }
+.cad-form-embutido .cad-form-corpo { overflow: visible; padding: 0; }
+.cad-form-embutido-dica { margin: 4px 0 12px; font-size: 13px; color: #64748b; }
+
 /* ------------------------------------------------------------ auditoria */
 .aud-mudanca { max-width: 420px; }
 

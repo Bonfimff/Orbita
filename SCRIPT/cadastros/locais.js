@@ -15,6 +15,7 @@
   let regioes = [];
   let contratos = [];
   let carregado = false;
+  let editandoRegiao = false;
 
   //---------------------------------------------------------------- campos
   function camposPonto() {
@@ -78,8 +79,7 @@
       const codigo = (nova && (nova.dados || nova).codigo) || dados.codigo || '';
       form.feedback('loc-feedback', 'Base ' + (codigo ? '"' + codigo + '" ' : '') + 'cadastrada.', 'ok');
     }
-    if (location.hash.indexOf('#base-') === 0) history.replaceState(null, '', '#locais');
-    carregar();
+    // O formulário embutido volta sozinho para "nova base" (aoFechar).
   }
 
   async function salvarRegiao(dados, registro) {
@@ -99,15 +99,27 @@
     if (telaAtual === 'pontos') {
       form.abrir({
         campos: camposPonto, aoSalvar: salvarPonto, feedback: 'loc-feedback',
-        tituloNovo: 'Nova base de atendimento', tituloEdicao: 'Editar base de atendimento',
+        tituloNovo: 'Nova base de atendimento',
+        tituloEdicao: 'Editar base ' + ((registro && registro.codigo) || ''),
         tipoContexto: 'base',
+        // Formulário dentro da própria aba, não em painel lateral.
+        embutido: 'loc-form-base',
+        aoFechar: novaBase,
       }, registro);
     } else {
+      editandoRegiao = !!registro;
       form.abrir({
         campos: CAMPOS_REGIAO, aoSalvar: salvarRegiao, feedback: 'loc-feedback',
-        tituloNovo: 'Nova região', tituloEdicao: 'Editar região',
+        tituloNovo: 'Nova região',
+        tituloEdicao: 'Editar região ' + ((registro && registro.nome) || ''),
         tipoContexto: 'regiao',
+        embutido: 'loc-form-base',
+        aoFechar: () => {
+          editandoRegiao = false;
+          if (telaAtual === 'regioes') abrirFormulario(null);
+        },
       }, registro);
+      if (registro) elemento('loc-form-base').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }
 
@@ -156,13 +168,12 @@
   }
 
   // Bases: Cadastros é só a entrada de dados. A lista, a busca e a ficha das
-  // bases ficam em Gestão › Consulta › Bases de Atendimento.
-  function mostrarEntradaBases(alvo) {
-    alvo.innerHTML = '<div class="cad-entrada-bases">'
-      + '<p>Use <strong>+ Nova base</strong> para cadastrar uma base de atendimento.</p>'
-      + '<p>Para consultar ou editar as bases existentes, abra '
-      + '<a href="gestao.html#bases">Gestão › Consulta › Bases de Atendimento</a> '
-      + 'e use o botão <strong>Editar</strong> na ficha da base.</p></div>';
+  // bases ficam em Gestão › Consulta › Bases de Atendimento; aqui fica o
+  // formulário, aberto direto na aba (nova base, ou a base vinda de #base-<id>).
+  function novaBase() {
+    if (/^#base-\d+$/.test(location.hash)) history.replaceState(null, '', '#locais');
+    if (telaAtual !== 'pontos') return;
+    abrirFormulario(null);
   }
 
   async function carregar() {
@@ -171,7 +182,17 @@
     if (buscaArea) buscaArea.hidden = telaAtual === 'pontos';
     const novo = elemento('loc-novo');
     if (novo) novo.textContent = telaAtual === 'pontos' ? '+ Nova base' : '+ Nova região';
-    if (telaAtual === 'pontos') { mostrarEntradaBases(alvo); return; }
+    const dica = elemento('loc-dica-bases');
+    if (dica) dica.hidden = telaAtual !== 'pontos';
+    // Sem lista em Bases, o botão de filtros da tabela não tem o que filtrar.
+    const barraFiltros = document.querySelector('#locais > .tf-barra');
+    if (barraFiltros) barraFiltros.hidden = telaAtual === 'pontos';
+    if (telaAtual === 'pontos') {
+      alvo.innerHTML = '';
+      if (!/^#base-\d+$/.test(location.hash)) abrirFormulario(null);
+      return;
+    }
+    if (!editandoRegiao) abrirFormulario(null);
     api.estadoCarregando(alvo);
     try {
       let itens;
@@ -216,7 +237,9 @@
       });
     }
 
-    elemento('loc-novo')?.addEventListener('click', () => abrirFormulario(null));
+    elemento('loc-novo')?.addEventListener('click', () => {
+      if (telaAtual === 'pontos') novaBase(); else abrirFormulario(null);
+    });
 
     let temporizador;
     elemento('loc-busca')?.addEventListener('input', () => {
@@ -225,7 +248,15 @@
     });
 
     document.querySelector('.tab-btn[data-tab="locais"]')?.addEventListener('click', () => {
-      if (carregado) return;
+      // O formulário é compartilhado com o painel lateral de Parâmetros: ao
+      // voltar para esta aba, ele é montado aqui de novo.
+      if (carregado) {
+        if (!document.querySelector('#loc-form-base #cad-form')) {
+          editandoRegiao = false;
+          carregar();
+        }
+        return;
+      }
       carregado = true;
       carregarApoio().then(carregar);
     });

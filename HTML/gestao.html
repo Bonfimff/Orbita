@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="stylesheet" href="../CSS/geral.css?v=92" />
   <link rel="stylesheet" href="../CSS/relatorios.css?v=11" />
-  <link rel="stylesheet" href="../CSS/gestao.css?v=12" />
+  <link rel="stylesheet" href="../CSS/gestao.css?v=13" />
   <link rel="stylesheet" href="../CSS/gestao-nav.css?v=4" />
   <link rel="stylesheet" href="../CSS/ajuda.css?v=4" />
   <link rel="stylesheet" href="../CSS/ficha.css?v=2" />
@@ -512,6 +512,17 @@
         </div>
       </div>
       <dl class="ponto-info" id="base-ficha-info"></dl>
+      <h4 class="ponto-modal-sub">Equipamentos da base</h4>
+      <div id="base-ficha-equipamentos"></div>
+      <div class="base-associar" id="base-ficha-associar" hidden>
+        <label for="base-associar-busca">Associar equipamento a esta base</label>
+        <div class="base-associar-linha">
+          <input type="search" id="base-associar-busca" list="base-associar-opcoes" placeholder="Código, nome, série ou patrimônio" autocomplete="off">
+          <datalist id="base-associar-opcoes"></datalist>
+          <button type="button" class="jor-btn" id="base-associar-btn">Associar</button>
+        </div>
+        <small class="base-associar-msg" id="base-associar-msg" hidden></small>
+      </div>
     </div>
   </div>
 
@@ -604,7 +615,7 @@
   <script src="../SCRIPT/gestao-funcionarios.js?v=9"></script>
   <script src="../SCRIPT/gestao-jornadas.js?v=8"></script>
   <script src="../SCRIPT/relatorios/api.js?v=2"></script>
-  <script src="../SCRIPT/gestao-bases.js?v=1"></script>
+  <script src="../SCRIPT/gestao-bases.js?v=2"></script>
   <script src="../SCRIPT/relatorios/graficos.js?v=1"></script>
   <script src="../SCRIPT/contexto/painel.js?v=2"></script>
   <script src="../SCRIPT/gestao-painel.js?v=2"></script>

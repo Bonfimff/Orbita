@@ -17,6 +17,18 @@
 
   //--------------------------------------------------------------- painel
   function abrirPainel(titulo) {
+    const formulario = elemento('cad-form');
+    // Modo embutido: o formulário é montado dentro da própria aba (ex.: Bases
+    // de Atendimento), sem painel lateral sobreposto.
+    if (contextoAtual && contextoAtual.embutido) {
+      const alvo = elemento(contextoAtual.embutido);
+      alvo.querySelector('[data-form-titulo]').textContent = titulo;
+      alvo.appendChild(formulario);
+      alvo.hidden = false;
+      return;
+    }
+    const painel = elemento('cad-form-painel');
+    if (formulario.parentNode !== painel) painel.appendChild(formulario);
     elemento('cad-form-titulo').textContent = titulo;
     elemento('cad-form-painel').hidden = false;
     elemento('cad-form-overlay').hidden = false;
@@ -25,6 +37,7 @@
 
   function fecharPainel() {
     const tipoContexto = contextoAtual && contextoAtual.tipoContexto;
+    const aoFechar = contextoAtual && contextoAtual.embutido && contextoAtual.aoFechar;
     elemento('cad-form-painel').hidden = true;
     elemento('cad-form-overlay').hidden = true;
     document.body.classList.remove('rel-detalhe-aberto');
@@ -34,6 +47,7 @@
       document.dispatchEvent(new CustomEvent('kernel:registro-selecionado',
         { detail: { tipo: tipoContexto, id: null } }));
     }
+    if (aoFechar) aoFechar();
   }
 
   //--------------------------------------------------------------- campos
@@ -279,7 +293,7 @@
     elemento('cad-form-cancelar')?.addEventListener('click', fecharPainel);
     elemento('cad-form-overlay')?.addEventListener('click', fecharPainel);
     document.addEventListener('keydown', (evento) => {
-      if (evento.key === 'Escape') fecharPainel();
+      if (evento.key === 'Escape' && !(contextoAtual && contextoAtual.embutido)) fecharPainel();
     });
   });
 
