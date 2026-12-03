@@ -27,7 +27,7 @@
       const dados = await resp.json();
       const atual = select.value;
       select.innerHTML = '<option value="">Nenhum (sem acesso extra)</option>' +
-        (dados.perfis || []).map((p) => `<option value="${p.id}">${esc(p.nome)}${p.fabrica ? ' (fábrica)' : ''}</option>`).join('');
+        (dados.perfis || []).map((p) => `<option value="${p.id}">${esc(p.nome)}</option>`).join('');
       if (atual) select.value = atual;
     } catch (e) { /* segue só com "Nenhum" */ }
   }

@@ -142,7 +142,7 @@
     if (!select) return;
     const atual = select.value;
     select.innerHTML = '<option value="">Nenhum (sem acesso extra)</option>' +
-      perfisCache.map(p => `<option value="${p.id}">${p.nome}${p.fabrica ? ' (fábrica)' : ''}</option>`).join('');
+      perfisCache.map(p => `<option value="${p.id}">${p.nome}</option>`).join('');
     if (atual) select.value = atual;
   }
 
@@ -172,7 +172,6 @@
           <div class="gestao-perfil-card linha-clicavel" data-perfil-id="${p.id}" tabindex="0">
             <div class="gestao-perfil-card-header">
               <h3>${p.nome}</h3>
-              ${p.fabrica ? '<span class="gestao-tag gestao-tag-fabrica">Fábrica</span>' : ''}
             </div>
             <div class="gestao-perfil-usuarios">${p.total_usuarios} usuário(s) vinculado(s)</div>
             <div class="gestao-perfil-modulos">
@@ -187,14 +186,14 @@
         const F = window.FichaRegistro;
         F.abrir({
           titulo: p.nome,
-          subtitulo: p.fabrica ? 'Perfil de fábrica' : 'Perfil de acesso',
+          subtitulo: 'Perfil de acesso',
           campos: [['Usuários vinculados', String(p.total_usuarios)]],
           corpo: '<div class="gestao-perfil-modulos">' + resumoPermissoesPerfil(p.permissoes || {}) + '</div>',
           editar: () => abrirModalPerfil(p),
           podeEditar: F.pode('gestao_perfis', 'editar'),
           excluir: () => F.apagar('/perfis/' + p.id),
           podeExcluir: F.pode('gestao_perfis', 'excluir'),
-          semExcluir: p.fabrica ? 'Perfis de fábrica não podem ser excluídos' : '',
+          semExcluir: p.fabrica ? 'Este perfil é padrão do sistema e não pode ser excluído.' : '',
           confirmar: 'Excluir este perfil de acesso?',
           aoExcluir: carregarPerfis,
         });
