@@ -14,7 +14,7 @@
   const MAPA = {
     ordens: { pagina: 'ordens.html', abas: [
       ['gerenciamento', 'Painel Geral'], ['cronograma', 'Cronograma'], ['busca', 'Consulta'],
-      ['bases', 'Bases e Equipamentos'], ['cadastros', 'Cadastros']] },
+      ['cadastros', 'Cadastros']] },
     almoxarifado: { pagina: 'almoxarifado.html', abas: [
       ['gerenciamento', 'Painel Geral'], ['movimentacoes', 'Movimentações'], ['busca', 'Consulta'], ['requisitantes', 'Cadastros']] },
     frota: { pagina: 'frota.html', abas: [

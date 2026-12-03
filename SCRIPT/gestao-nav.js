@@ -45,13 +45,16 @@
   // `tab`     - quando a subarea e uma aba INTERNA daquela pagina, o data-tab dela
   // `modulo`  - chave de permissao ja existente em /modulos
   const SUBAREAS = [
-    { id: 'painel-geral', rotulo: 'Painel Geral',     pagina: 'gestao.html',     tab: 'painel-geral', modulo: 'gestao' },
-    { id: 'relatorios',   rotulo: 'Relatórios',       pagina: 'relatorios.html', tab: null,           modulo: 'relatorios' },
-    { id: 'jornadas',     rotulo: 'Controle de Ponto', pagina: 'gestao.html', tab: 'jornadas',     modulo: 'jornada', permissao: 'jornada_admin' },
-    { id: 'funcionarios', rotulo: 'Funcionários',     pagina: 'gestao.html',     tab: 'funcionarios', modulo: 'gestao' },
-    { id: 'usuarios',     rotulo: 'Usuários',         pagina: 'gestao.html',     tab: 'usuarios',     modulo: 'gestao' },
-    { id: 'contratos',    rotulo: 'Contratos',        pagina: 'gestao.html',     tab: 'contratos',    modulo: 'gestao' },
-    { id: 'cadastros',    rotulo: 'Cadastros',        pagina: 'cadastros.html',  tab: null,           modulo: 'cadastros' },
+    { id: 'painel-geral', rotulo: 'Painel Geral',      pagina: 'gestao.html',     tab: 'painel-geral', modulo: 'gestao' },
+    // Consulta: listas e fichas (usuários, funcionários, contratos, bases).
+    // `grupo` - abas da página que pertencem a esta subárea; os botões nativos
+    // delas saem do menu e viram as pílulas do topo da aba (gestao.js).
+    { id: 'consulta',     rotulo: 'Consulta',          pagina: 'gestao.html',     tab: 'usuarios',     modulo: 'gestao',
+      grupo: ['usuarios', 'funcionarios', 'contratos', 'bases'] },
+    // Cadastros: só a entrada de dados (formulários).
+    { id: 'cadastros',    rotulo: 'Cadastros',         pagina: 'cadastros.html',  tab: null,           modulo: 'cadastros' },
+    { id: 'jornadas',     rotulo: 'Controle de Ponto', pagina: 'gestao.html',     tab: 'jornadas',     modulo: 'jornada', permissao: 'jornada_admin' },
+    { id: 'relatorios',   rotulo: 'Relatórios',        pagina: 'relatorios.html', tab: null,           modulo: 'relatorios' },
   ];
 
   function paginaAtual() {
@@ -102,8 +105,21 @@
     // appendChild move o elemento, preservando os listeners que o JS da
     // pagina (gestao.js) ja tinha ligado nele. Assim a ordem fica correta,
     // ha um titulo so, e nada e reimplementado.
+    // Abas agrupadas (Consulta): os botões nativos continuam existindo (o
+    // gestao.js troca a aba por eles), mas saem da vista do menu.
     disponiveis.forEach((sub) => {
-      const nativo = sub.tab && nativos[sub.tab];
+      (sub.grupo || []).forEach((tab) => {
+        const b = nativos[tab];
+        if (!b) return;
+        b.style.display = 'none';
+        b.addEventListener('click', () => {
+          if (window.location.hash !== '#' + tab) history.pushState(null, '', '#' + tab);
+        });
+      });
+    });
+
+    disponiveis.forEach((sub) => {
+      const nativo = !sub.grupo && sub.tab && nativos[sub.tab];
       if (nativo) {
         nativo.classList.add('menu-gestao-item');
         nativo.dataset.subarea = sub.id;
@@ -327,7 +343,8 @@
       if (!sub) return;
       // Subarea sem `tab` representa a pagina inteira (Cadastros, Relatorios,
       // Jornadas): fica ativa sempre que estamos nela.
-      const ativa = sub.pagina === atual && (!sub.tab || sub.tab === tabAtiva);
+      const ativa = sub.pagina === atual &&
+        (!sub.tab || sub.tab === tabAtiva || (sub.grupo || []).indexOf(tabAtiva) !== -1);
       botao.classList.toggle('active', ativa);
     });
   }

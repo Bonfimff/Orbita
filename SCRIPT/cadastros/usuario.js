@@ -145,6 +145,11 @@
   document.querySelector('.tab-btn[data-tab="usuario"]')?.addEventListener('click', () => {
     if (!(location.hash || '').startsWith('#usuario-') && editandoId === null) { carregarPerfis(); preencher(null); }
   });
+  // Usuários é a aba padrão de Cadastros: sem #usuario-id, já abre o formulário de novo usuário.
+  setTimeout(() => {
+    const aba = document.querySelector('.tab-btn.active[data-tab="usuario"]');
+    if (aba && !(location.hash || '').startsWith('#usuario-') && editandoId === null) { carregarPerfis(); preencher(null); }
+  }, 350);
   window.addEventListener('hashchange', abrirPeloEndereco);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(abrirPeloEndereco, 300));
   else setTimeout(abrirPeloEndereco, 300);

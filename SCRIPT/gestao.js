@@ -467,7 +467,8 @@
     }
 
     const LEGENDAS = {
-      'painel-geral': 'Painel Geral', usuarios: 'Usuários', contratos: 'Contratos', funcionarios: 'Funcionários', jornadas: 'Controle de Ponto',
+      'painel-geral': 'Painel Geral', usuarios: 'Consulta', contratos: 'Consulta', funcionarios: 'Consulta',
+      bases: 'Consulta', jornadas: 'Controle de Ponto',
     };
 
     tabs.forEach(tab => {
@@ -509,10 +510,77 @@
     });
   }
 
+  // CONSULTA: Usuários, Perfis, Funcionários, Contratos e Bases ficam sob um
+  // único item do menu ("Consulta"); a troca entre eles é feita por esta
+  // fileira de pílulas, repetida no topo de cada uma dessas abas. Cada pílula
+  // só aciona o botão nativo da aba (o mesmo alternador de sempre).
+  const CONSULTA = [
+    { id: 'usuarios', aba: 'usuarios', usu: 'usuarios', rotulo: 'Usuários' },
+    { id: 'perfis', aba: 'usuarios', usu: 'perfis', rotulo: 'Perfis de Acesso' },
+    { id: 'funcionarios', aba: 'funcionarios', rotulo: 'Funcionários' },
+    { id: 'contratos', aba: 'contratos', rotulo: 'Contratos' },
+    { id: 'bases', aba: 'bases', rotulo: 'Bases de Atendimento' },
+  ];
+
+  function consultaAtual() {
+    const ativa = document.querySelector('.content > .tab-content.active');
+    if (!ativa) return null;
+    if (ativa.id === 'usuarios') {
+      const usu = document.querySelector('#usuarios-subabas .top-tab2.ativo');
+      return usu && usu.dataset.usu === 'perfis' ? 'perfis' : 'usuarios';
+    }
+    return ativa.id;
+  }
+
+  function sincronizarConsulta() {
+    const atual = consultaAtual();
+    document.querySelectorAll('.consulta-subabas .top-tab2').forEach((b) => {
+      b.classList.toggle('ativo', b.dataset.consulta === atual);
+      b.classList.toggle('active', b.dataset.consulta === atual); // lido pela trilha
+    });
+  }
+
+  function inicializarConsulta() {
+    const doUsuarios = document.getElementById('usuarios-subabas');
+    if (doUsuarios) doUsuarios.hidden = true;
+    const visiveis = CONSULTA.filter((c) => document.querySelector('.tab-btn[data-tab="' + c.aba + '"]'));
+    [...new Set(visiveis.map((c) => c.aba))].forEach((aba) => {
+      const secao = document.getElementById(aba);
+      if (!secao) return;
+      // Trilha (geral.js): Gestão › Consulta › <pílula ativa>.
+      secao.dataset.secao = 'Consulta';
+      const nav = document.createElement('div');
+      nav.className = 'opcoes-abas cad-subabas consulta-subabas';
+      visiveis.forEach((c) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'top-tab2';
+        b.dataset.consulta = c.id;
+        b.textContent = c.rotulo;
+        nav.appendChild(b);
+      });
+      secao.insertBefore(nav, secao.firstChild);
+      nav.addEventListener('click', (e) => {
+        const botao = e.target.closest('[data-consulta]');
+        if (!botao) return;
+        const item = CONSULTA.find((c) => c.id === botao.dataset.consulta);
+        const nativo = document.querySelector('.tab-btn[data-tab="' + item.aba + '"]');
+        if (nativo && !nativo.classList.contains('active')) nativo.click();
+        if (item.usu) doUsuarios?.querySelector('[data-usu="' + item.usu + '"]')?.click();
+        sincronizarConsulta();
+      });
+    });
+    document.querySelectorAll('.tab-btn[data-tab]').forEach((b) => {
+      b.addEventListener('click', () => setTimeout(sincronizarConsulta, 0));
+    });
+    sincronizarConsulta();
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     usuarioLogadoId = pegarIdUsuarioLogado();
     inicializarAbas();
     inicializarSubabaUsuarios();
+    inicializarConsulta();
     carregarUsuarios();
     carregarPerfis();
     ligarContratos();

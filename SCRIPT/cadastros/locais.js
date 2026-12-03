@@ -72,11 +72,13 @@
   async function salvarPonto(dados, registro) {
     if (registro) {
       await api.enviar('/pontos-atendimento/' + registro.id, 'PUT', dados);
-      form.feedback('loc-feedback', 'Ponto atualizado.', 'ok');
+      form.feedback('loc-feedback', 'Base "' + (dados.codigo || registro.codigo) + '" atualizada.', 'ok');
     } else {
-      await api.enviar('/pontos-atendimento', 'POST', dados);
-      form.feedback('loc-feedback', 'Ponto cadastrado.', 'ok');
+      const nova = await api.enviar('/pontos-atendimento', 'POST', dados);
+      const codigo = (nova && (nova.dados || nova).codigo) || dados.codigo || '';
+      form.feedback('loc-feedback', 'Base ' + (codigo ? '"' + codigo + '" ' : '') + 'cadastrada.', 'ok');
     }
+    if (location.hash.indexOf('#base-') === 0) history.replaceState(null, '', '#locais');
     carregar();
   }
 
@@ -153,8 +155,23 @@
     } catch (erro) { contratos = []; }
   }
 
+  // Bases: Cadastros é só a entrada de dados. A lista, a busca e a ficha das
+  // bases ficam em Gestão › Consulta › Bases de Atendimento.
+  function mostrarEntradaBases(alvo) {
+    alvo.innerHTML = '<div class="cad-entrada-bases">'
+      + '<p>Use <strong>+ Nova base</strong> para cadastrar uma base de atendimento.</p>'
+      + '<p>Para consultar ou editar as bases existentes, abra '
+      + '<a href="gestao.html#bases">Gestão › Consulta › Bases de Atendimento</a> '
+      + 'e use o botão <strong>Editar</strong> na ficha da base.</p></div>';
+  }
+
   async function carregar() {
     const alvo = elemento('loc-tabela');
+    const buscaArea = elemento('loc-busca-area');
+    if (buscaArea) buscaArea.hidden = telaAtual === 'pontos';
+    const novo = elemento('loc-novo');
+    if (novo) novo.textContent = telaAtual === 'pontos' ? '+ Nova base' : '+ Nova região';
+    if (telaAtual === 'pontos') { mostrarEntradaBases(alvo); return; }
     api.estadoCarregando(alvo);
     try {
       let itens;
@@ -212,5 +229,26 @@
       carregado = true;
       carregarApoio().then(carregar);
     });
+
+    window.addEventListener('hashchange', abrirPeloEndereco);
+    setTimeout(abrirPeloEndereco, 300);
   });
+
+  // #base-<id> (vindo da ficha em Gestão › Consulta) abre o formulário de edição.
+  async function abrirPeloEndereco() {
+    const achado = (location.hash || '').match(/^#base-(\d+)$/);
+    if (!achado) return;
+    const botaoAba = document.querySelector('.tab-btn[data-tab="locais"]');
+    if (botaoAba && !botaoAba.classList.contains('active')) botaoAba.click();
+    const pontos = document.querySelector('#loc-subabas [data-loc="pontos"]');
+    if (pontos && !pontos.classList.contains('ativo')) pontos.click();
+    try {
+      if (!contratos.length) await carregarApoio();
+      const base = await api.buscar('/pontos-atendimento/' + achado[1], {}, 'loc-base');
+      telaAtual = 'pontos';
+      abrirFormulario(base);
+    } catch (erro) {
+      form.feedback('loc-feedback', erro.message || 'Base não encontrada.', 'erro');
+    }
+  }
 })();

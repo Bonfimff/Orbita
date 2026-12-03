@@ -21,7 +21,6 @@
     <button class="tab-btn active" data-tab="gerenciamento" data-nav-label="Painel" data-nav-icone="painel">Painel Geral</button>
     <button class="tab-btn" data-tab="cronograma" data-nav-label="Cronograma" data-nav-icone="agenda">Cronograma</button>
     <button class="tab-btn" data-tab="busca" data-nav-label="Consulta" data-nav-icone="busca">Consulta</button>
-    <button class="tab-btn" data-tab="bases" data-nav-label="Bases" data-nav-icone="mapa">Bases e Equipamentos</button>
     <button class="tab-btn" data-tab="cadastros" data-nav-icone="cadastros">Cadastros</button>
     <div class="menu-bottom">
       <button class="menu-icon-btn" id="btn-config">
@@ -57,6 +56,12 @@
   </div>
 
   <!-- Conteúdo principal -->
+  <!-- Bases e Equipamentos agora é sub-aba da Consulta (ordens-consulta.js):
+       o botão da aba continua existindo para o alternador, mas fora do menu. -->
+  <div class="abas-ocultas" hidden>
+    <button class="tab-btn" data-tab="bases">Bases e Equipamentos</button>
+  </div>
+
   <div class="content">
 
     <!-- ===== ABA: GERENCIAMENTO ===== -->
@@ -160,11 +165,11 @@
     </div>
 
     <!-- ===== ABA: BASES ===== -->
-    <div id="bases" class="tab-content">
-      <h2 class="aba-legenda">Bases e Equipamentos <button type="button" class="ajuda-contextual" data-ajuda="equipamentos" aria-label="Ver no manual" title="Ver no manual">i</button></h2>
+    <div id="bases" class="tab-content" data-secao="Consulta">
+      <h2 class="aba-legenda">Consulta <button type="button" class="ajuda-contextual" data-ajuda="equipamentos" aria-label="Ver no manual" title="Ver no manual">i</button></h2>
       <hr class="aba-linha">
 
-      <div class="opcoes-abas" id="bases-seletor" role="tablist">
+      <div class="opcoes-abas" id="bases-seletor" role="tablist" hidden>
         <button type="button" class="top-tab2 active" data-bases-ver="equipamentos">Equipamentos</button>
         <button type="button" class="top-tab2" data-bases-ver="bases">Bases</button>
       </div>
@@ -665,14 +670,14 @@
   <script src="../SCRIPT/ficha-registro.js?v=1"></script>
   <script src="../SCRIPT/mapa-icones.js?v=6"></script>
   <script src="../SCRIPT/filtros-tabela.js?v=10"></script>
-  <script src="../SCRIPT/navegacao-subabas.js?v=3"></script>
+  <script src="../SCRIPT/navegacao-subabas.js?v=4"></script>
   <script src="../SCRIPT/configuracoes.js?v=9"></script>
   <script src="../SCRIPT/protecao-print.js?v=3"></script>
   <script src="../SCRIPT/clima-ferro.js?v=14"></script>
   <script src="../SCRIPT/localizacao.js?v=2"></script>
   <script src="../SCRIPT/clima-painel.js?v=10"></script>
   <script src="../SCRIPT/ajuda/central.js?v=34"></script>
-  <script src="../SCRIPT/gestao-nav.js?v=13"></script>
+  <script src="../SCRIPT/gestao-nav.js?v=14"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="../SCRIPT/mapa-extras.js?v=4"></script>
   <script src="../SCRIPT/operacional/base-equipamentos.js?v=1"></script>
@@ -688,6 +693,7 @@
   <script src="../SCRIPT/cadastros/equipamentos.js?v=5"></script>
   <script src="../SCRIPT/operacional/explorador.js?v=7"></script>
   <script src="../SCRIPT/operacional/equipamentos-info.js?v=7"></script>
+  <script src="../SCRIPT/ordens-consulta.js?v=1"></script>
 
   <!-- Modal de informações -->
   <div id="info-modal" class="modal" style="display: none;">
