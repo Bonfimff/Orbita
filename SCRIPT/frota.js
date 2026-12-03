@@ -242,6 +242,9 @@
       bounds.push(coords);
       const status = situacaoOperacional(veiculo);
       const marker = window.MapaIcones.veiculo(coords, corMarcador(status)).addTo(frotaMapaCamada);
+      const posicaoReal = Number.isFinite(Number(veiculo?.latitude ?? veiculo?.lat))
+        && Number.isFinite(Number(veiculo?.longitude ?? veiculo?.lng));
+      if (!posicaoReal) marker.options.semLinkMaps = true;
       window.MapaIcones.registrar(frotaMapa, marker);
 
       marker.bindPopup(`
@@ -434,6 +437,10 @@
     if (!modelo || !marca || !placa) {
       throw new Error('Preencha os campos obrigatórios: Modelo, Marca e Placa.');
     }
+    const contratos = window.coletarContratosSelecionados(document.getElementById('veiculo-contratos-lista'));
+    if (!contratos || !contratos.length) {
+      throw new Error('Marque pelo menos um contrato para o veículo.');
+    }
 
     return {
       modelo,
@@ -449,7 +456,7 @@
       itens_checklist_especificos: normalizarTextoLista(document.getElementById('frota-itens-checklist').value) || null,
       equipamentos_ferramentas: normalizarTextoLista(document.getElementById('frota-equipamentos').value) || null,
       obs: document.getElementById('frota-obs').value.trim() || null,
-      contratos: window.coletarContratosSelecionados(document.getElementById('veiculo-contratos-lista')),
+      contratos,
     };
   }
 
