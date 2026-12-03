@@ -22,12 +22,12 @@
 
   async function carregarNomes() {
     try {
-      const r = await fetch(url('/produtos/sugestoes-nomes'), { headers: cabecalhos() });
+      const r = await fetch(url('/produtos/sugestoes-nomes?escopo=1&com_saldo=1'), { headers: cabecalhos() });
       const d = await r.json();
       const vistos = new Set();
       el('lista-produtos-baixa').innerHTML = (d.nomes || []).filter((n) => !vistos.has(n.nome) && vistos.add(n.nome))
         .map((n) => '<option value="' + esc(n.nome) + '"></option>').join('');
-    } catch (e) { /* sem sugestões: digita o nome */ }
+    } catch (e) { /* sem lista: nada a escolher */ }
   }
 
   async function consultarSaldo() {

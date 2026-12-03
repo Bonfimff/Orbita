@@ -5,6 +5,7 @@
   <script src="../SCRIPT/escala-tela.js?v=1"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="stylesheet" href="../CSS/geral.css?v=93" />
+  <link rel="stylesheet" href="../CSS/campo-item.css?v=1" />
   <link rel="stylesheet" href="../CSS/almoxarifado.css?v=14" />
   <link rel="stylesheet" href="../CSS/ajuda.css?v=4" />
   <link rel="icon" href="../IMG/Icone.png" type="image/png">
@@ -672,7 +673,7 @@
           <div class="form-coluna">
             <div>
               <label for="transf-produto">PRODUTO</label>
-              <input type="text" id="transf-produto" list="lista-produtos-transf" autocomplete="off" />
+              <input type="text" id="transf-produto" list="lista-produtos-transf" data-campo-item autocomplete="off" />
               <datalist id="lista-produtos-transf"></datalist>
             </div>
             <div>
@@ -760,7 +761,7 @@
           <div class="form-coluna">
             <div>
               <label for="baixa-produto">PRODUTO</label>
-              <input type="text" id="baixa-produto" list="lista-produtos-baixa" autocomplete="off" required />
+              <input type="text" id="baixa-produto" list="lista-produtos-baixa" data-campo-item autocomplete="off" required />
               <datalist id="lista-produtos-baixa"></datalist>
             </div>
             <div>
@@ -1602,13 +1603,14 @@ document.addEventListener('DOMContentLoaded', function() {
   <script src="../SCRIPT/clima-painel.js?v=10"></script>
   <script src="../SCRIPT/ajuda/central.js?v=34"></script>
   <script src="../SCRIPT/gestao-nav.js?v=14"></script>
-  <script src="../SCRIPT/outos.js?v=5"></script>
+  <script src="../SCRIPT/campo-item.js?v=1"></script>
+  <script src="../SCRIPT/outos.js?v=6"></script>
   <script src="../SCRIPT/editor-imagem.js?v=4"></script>
   <script src="../SCRIPT/imagem-item.js?v=1"></script>
   <script src="../SCRIPT/estoque-contratos.js?v=6"></script>
   <script src="../SCRIPT/entrada-nota.js?v=2"></script>
-  <script src="../SCRIPT/estoque-baixa.js?v=1"></script>
-  <script src="../SCRIPT/estoque-transferencia.js?v=1"></script>
+  <script src="../SCRIPT/estoque-baixa.js?v=2"></script>
+  <script src="../SCRIPT/estoque-transferencia.js?v=2"></script>
   <script src="../SCRIPT/parametros-estoque.js?v=1"></script>
   <script src="../SCRIPT/pre-tranferencia.js"></script>
 

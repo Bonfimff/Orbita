@@ -134,9 +134,8 @@
       item('Ponto de atendimento', esc(e.ponto_codigo || '')) +
       item('Observação', esc(e.observacao || ''));
     el('eqi-mat-form').hidden = !e.pode_alterar;
-    // Sugestões: materiais registrados na base do equipamento.
-    el('eqi-mat-sugestoes').innerHTML = ((b && b.materiais) || [])
-      .map((m) => `<option value="${esc(m.nome)}">${esc(m.quantidade || '')} ${esc(m.unidade || '')} na base</option>`).join('');
+    // Sugestões: itens do estoque de uso geral ou dos contratos do usuário.
+    carregarItensEstoque();
     desenharMateriais();
     montarExplorador();
     desenharOS();
@@ -187,6 +186,29 @@
         <button type="button" class="eqi-acao perigo" data-mat-excluir="${m.id}" title="Remover" aria-label="Remover">${ICONE.excluir}</button>` : ''}
       </li>`).join('') || '<li class="eqi-vazio">Nenhum material na composição.</li>';
     limparFormMaterial();
+  }
+
+  let itensEstoque = null;
+  async function carregarItensEstoque() {
+    try {
+      if (!itensEstoque) {
+        const resp = await fetch(url('/produtos/sugestoes-nomes?escopo=1'), { headers: auth() });
+        const r = await resp.json();
+        if (!resp.ok || r.status !== 'ok') return;
+        itensEstoque = r.nomes || [];
+      }
+      el('eqi-mat-sugestoes').innerHTML = itensEstoque
+        .map((p) => `<option value="${esc(p.nome)}" data-id="${esc(p.id)}" data-unidade="${esc(p.unidade || '')}">${p.unidade ? esc(p.unidade) : ''}</option>`).join('');
+    } catch (e) { /* sem lista: nada a escolher */ }
+  }
+
+  // Material já registrado com nome fora da lista continua editável.
+  function garantirOpcao(nome) {
+    const lista = el('eqi-mat-sugestoes');
+    if (!nome || Array.from(lista.options).some((o) => o.value === nome)) return;
+    const o = document.createElement('option');
+    o.value = nome;
+    lista.appendChild(o);
   }
 
   function limparFormMaterial() {
@@ -293,6 +315,7 @@
       if (ed) {
         const m = atual.materiais.find((x) => String(x.id) === ed.dataset.matEditar);
         el('eqi-mat-id').value = m.id;
+        garantirOpcao(m.nome);
         el('eqi-mat-nome').value = m.nome;
         el('eqi-mat-qtd').value = m.quantidade;
         el('eqi-mat-un').value = m.unidade || '';
@@ -341,7 +364,7 @@
     window.addEventListener('hashchange', peloEndereco);
     setTimeout(peloEndereco, 400);
     el('eqi-cadastrar').addEventListener('click', () => irParaCadastro((c) => c.novo()));
-    document.addEventListener('orbita:equipamentos-alterados', () => { if (carregado) carregar(); });
+    document.addEventListener('kernel:equipamentos-alterados', () => { if (carregado) carregar(); });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);

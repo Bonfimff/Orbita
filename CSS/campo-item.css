@@ -1,0 +1,28 @@
+/* =====================================================================
+   CAMPO DE ITEM (SCRIPT/campo-item.js) - lista de sugestões de itens
+   ===================================================================== */
+.campo-item-lista {
+  position: fixed; z-index: 10050;
+  margin: 0; padding: 4px; list-style: none;
+  max-height: 260px; overflow-y: auto;
+  background: #fff; border: 1px solid #d5dbe3; border-radius: 8px;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, .16);
+  font-size: 14px;
+}
+.campo-item-lista[hidden] { display: none; }
+.campo-item-lista li {
+  padding: 8px 10px; border-radius: 6px; cursor: pointer; color: #1e293b;
+  display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+}
+.campo-item-lista li small { color: #64748b; font-size: 12px; white-space: nowrap; }
+.campo-item-lista li:hover,
+.campo-item-lista li.ativo { background: rgba(168, 134, 79, 0.14); color: var(--cor-destaque, #A8864F); }
+.campo-item-lista li.campo-item-vazio { cursor: default; color: #64748b; background: none; }
+
+.campo-item-invalido { border-color: var(--cor-erro, #b91c1c) !important; }
+.campo-item-aviso { display: block; margin-top: 4px; font-size: 12px; color: var(--cor-erro, #b91c1c); }
+.campo-item-aviso[hidden] { display: none; }
+
+@media (max-width: 767px) {
+  .campo-item-lista { font-size: 16px; }
+}

@@ -802,6 +802,24 @@ document.addEventListener('DOMContentLoaded', async function() {
                 console.warn('⚠️ Não foi possível carregar nomes de kits:', e);
             }
 
+            // Retirada e devolução: só itens de uso geral ou dos contratos do usuário.
+            let idsNoEscopo = null;
+            try {
+                const escopoResp = await fetch(apiUrl('/produtos/sugestoes-nomes?escopo=1'), {
+                    method: 'GET',
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                if (escopoResp.ok) {
+                    const escopoData = await escopoResp.json();
+                    if (Array.isArray(escopoData.nomes)) idsNoEscopo = new Set(escopoData.nomes.map(n => n.id));
+                }
+            } catch (e) {
+                console.warn('Não foi possível carregar os itens do seu contrato:', e);
+            }
+            const noEscopo = (lista) => (idsNoEscopo
+                ? lista.filter(n => idsNoEscopo.has(n.id) || String(n.id).startsWith('KIT_'))
+                : lista);
+
             if (response.ok) {
                 const data = await response.json();
                 if (data.status === 'ok' && data.nomes && data.nomes.length > 0) {
@@ -824,7 +842,11 @@ document.addEventListener('DOMContentLoaded', async function() {
                         if (inputNome) {
                             // Só inclui kits na aba retirada
                             if (seletorId === 'retirada-produto') {
-                                configurarInputProdutoUniversal(inputNome, seletorId, nomesComKits);
+                                configurarInputProdutoUniversal(inputNome, seletorId, noEscopo(nomesComKits));
+                                if (window.CampoItem) window.CampoItem.ligar(inputNome);
+                            } else if (seletorId === 'devolucao-produto') {
+                                configurarInputProdutoUniversal(inputNome, seletorId, noEscopo(data.nomes));
+                                if (window.CampoItem) window.CampoItem.ligar(inputNome);
                             } else {
                                 configurarInputProdutoUniversal(inputNome, seletorId, data.nomes);
                             }

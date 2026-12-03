@@ -27,7 +27,7 @@
   let janela = null;
   let base = null;
   let equipamentos = [];
-  let todosEquipamentos = null;
+  let itensEstoque = null;   // itens do estoque que o usuário pode usar (geral ou dos contratos dele)
   let sequencia = 0;   // descarta respostas de uma base que já foi fechada/trocada
 
   async function pedir(metodo, caminho, corpo) {
@@ -65,7 +65,7 @@
         <section class="bf-painel" data-bf-painel="dados"><dl class="bf-info"></dl></section>
         <section class="bf-painel" data-bf-painel="equipamentos">
           <div class="bf-associar" hidden>
-            <input type="search" class="bf-associar-campo" list="bf-associar-opcoes" placeholder="Associar equipamento: código, série ou patrimônio" autocomplete="off" aria-label="Equipamento para associar">
+            <input type="search" class="bf-associar-campo" list="bf-associar-opcoes" data-campo-item placeholder="Associar equipamento do estoque: digite o nome" autocomplete="off" aria-label="Item do estoque para associar">
             <datalist id="bf-associar-opcoes"></datalist>
             <button type="button" class="bf-btn" data-bf-associar>Associar</button>
           </div>
@@ -161,7 +161,7 @@
 
     carregarMateriais();
 
-    q('.bf-associar').hidden = !pode('analise_cadastros', 'editar');
+    q('.bf-associar').hidden = !pode('analise_cadastros', 'criar');
     q('.bf-associar-campo').value = '';
     mensagem('');
     q('[data-bf-n="equipamentos"]').textContent = '';
@@ -285,7 +285,8 @@
   }
 
   //------------------------------------------------------------- associar
-  // O equipamento sempre está em alguma base: associar é trazê-lo para esta.
+  // Associar = cadastrar nesta base um equipamento a partir de um item do
+  // estoque (uso geral ou dos contratos do usuário). Não dá baixa no estoque.
   function mensagem(texto, tipo) {
     const m = q('.bf-msg');
     m.textContent = texto;
@@ -294,35 +295,38 @@
   }
 
   async function carregarOpcoesAssociar() {
+    const campo = q('.bf-associar-campo');
+    if (window.CampoItem) window.CampoItem.ligar(campo);
     try {
-      if (!todosEquipamentos) {
-        const r = await pedir('GET', '/equipamentos?limite=500');
-        todosEquipamentos = (r.dados && r.dados.itens) || [];
+      if (!itensEstoque) {
+        const r = await pedir('GET', '/produtos/sugestoes-nomes?escopo=1&com_saldo=1');
+        itensEstoque = r.nomes || [];
       }
-      q('#bf-associar-opcoes').innerHTML = todosEquipamentos
-        .filter((e) => base && e.base_id !== base.codigo)
-        .map((e) => `<option value="${esc(e.codigo)}">${esc((e.nome || '') + (e.base_id ? ' — hoje em ' + e.base_id : ''))}</option>`).join('');
-    } catch (erro) { /* sem lista: o campo ainda aceita o código digitado */ }
+      // A lista continua no <datalist> (o CampoItem lê dele); o id vai no data-id.
+      const lista = q('#bf-associar-opcoes');
+      lista.innerHTML = itensEstoque.map((p) => `<option value="${esc(p.nome)}" data-id="${esc(p.id)}">${
+        p.disponivel != null ? esc(p.disponivel + ' ' + (p.unidade || '') + ' em estoque') : ''}</option>`).join('');
+    } catch (erro) {
+      mensagem('Não foi possível carregar os itens do estoque.', 'erro');
+    }
   }
 
   async function associar() {
     const alvoBase = base;
     if (!alvoBase) return;
-    const t = q('.bf-associar-campo').value.trim().toLowerCase();
-    const lista = todosEquipamentos || [];
-    const eq = lista.find((e) => String(e.codigo).toLowerCase() === t)
-      || lista.find((e) => [e.numero_serie, e.patrimonio].some((v) => v && String(v).toLowerCase() === t));
-    if (!eq) return mensagem('Escolha um equipamento da lista.', 'erro');
-    if (eq.base_id === alvoBase.codigo) return mensagem('Este equipamento já está nesta base.', 'erro');
-    if (eq.base_id && !confirm('O equipamento ' + eq.codigo + ' está hoje na base ' + eq.base_id +
-        '.\n\nMover para a base ' + alvoBase.codigo + '?')) return;
+    const campo = q('.bf-associar-campo');
+    const nome = campo.value.trim();
+    const item = (itensEstoque || []).find((p) => p.nome === nome)
+      || (itensEstoque || []).find((p) => p.nome.toLowerCase() === nome.toLowerCase());
+    if (!item) return mensagem('Escolha um item do estoque da lista.', 'erro');
     const botao = q('[data-bf-associar]');
     botao.disabled = true;
     try {
-      await pedir('PUT', '/equipamentos/' + eq.id, { base_id: alvoBase.codigo });
-      eq.base_id = alvoBase.codigo;
-      q('.bf-associar-campo').value = '';
-      mensagem('Equipamento ' + eq.codigo + ' associado à base ' + alvoBase.codigo + '.', 'ok');
+      const r = await pedir('POST', '/equipamentos', { nome: item.nome, produto_id: item.id, base_id: alvoBase.codigo });
+      if (alvoBase !== base) return;
+      const codigo = (r.dados && r.dados.codigo) || '';
+      campo.value = '';
+      mensagem(item.nome + (codigo ? ' (' + codigo + ')' : '') + ' associado à base ' + alvoBase.codigo + '.', 'ok');
       carregarEquipamentos();
     } catch (erro) {
       mensagem(erro.message, 'erro');

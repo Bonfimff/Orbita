@@ -535,77 +535,26 @@ function obterIdRetiradaManualDespacho() {
 
 async function carregarProdutosParaDespacho() {
   const datalist = document.getElementById('lista-itens-estoque');
-  if (!datalist) return;
-  
+  const baseDatalist = document.getElementById('base-material-sugestoes');
+  if (!datalist && !baseDatalist) return;
+
+  // Só itens de uso geral ou dos contratos do usuário (o servidor filtra).
+  // Despacho: só o que tem saldo para ele. Materiais da base: todos do escopo.
   try {
     const token = localStorage.getItem('token');
-    
-    // Tenta primeiro com o endpoint de consulta (POST com filtros)
-    let resp = await fetch(osApiUrl('produtos/consultar'), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + token,
-      },
-      body: JSON.stringify({
-        nome_produto_consulta: '',
-        codigo_produto_consulta: '',
-        categoria_produto_consulta: '',
-      }),
+    const resp = await fetch(osApiUrl('produtos/sugestoes-nomes?escopo=1'), {
+      headers: { 'Authorization': 'Bearer ' + token },
     });
-    
-    let data = null;
-    
-    if (resp.ok) {
-      data = await resp.json();
-    } else {
-      // Se consulta falhar, tenta um endpoint alternativo simples
-      console.warn('produtos/consultar falhou com status', resp.status);
-      resp = await fetch(osApiUrl('produtos/listar'), {
-        method: 'GET',
-        headers: {
-          'Authorization': 'Bearer ' + token,
-        },
-      });
-      
-      if (resp.ok) {
-        data = await resp.json();
-      } else {
-        console.warn('Falha ao carregar produtos para despacho');
-        return;
-      }
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok || data.status !== 'ok') {
+      console.warn('Falha ao carregar itens do estoque', resp.status);
+      return;
     }
-    
-    let produtos = [];
-    
-    if (data?.status === 'ok' && Array.isArray(data?.produtos)) {
-      produtos = data.produtos;
-    } else if (Array.isArray(data)) {
-      produtos = data;
-    }
-    
-    const baseDatalist = document.getElementById('base-material-sugestoes');
-    datalist.innerHTML = '';
-    if (baseDatalist) baseDatalist.innerHTML = '';
-    produtos.forEach(prod => {
-      const nomeProduto = prod.nome_produto || prod.nome || prod.name || '';
-      if (nomeProduto) {
-        const option = document.createElement('option');
-        option.value = nomeProduto;
-        datalist.appendChild(option);
-        if (baseDatalist) {
-          const optionBase = document.createElement('option');
-          optionBase.value = nomeProduto;
-          baseDatalist.appendChild(optionBase);
-        }
-      }
-    });
-    
-    if (produtos.length > 0) {
-      console.log('Carregados ' + produtos.length + ' produtos para sugestao de despacho');
-    } else {
-      console.warn('Nenhum produto encontrado para sugestao');
-    }
+    const itens = Array.isArray(data.nomes) ? data.nomes : [];
+    const opcao = (p, comSaldo) => `<option value="${escapeHtml(p.nome)}" data-id="${escapeHtml(String(p.id))}">${
+      comSaldo && p.disponivel != null ? escapeHtml(p.disponivel + ' ' + (p.unidade || '') + ' disponível') : ''}</option>`;
+    if (datalist) datalist.innerHTML = itens.filter((p) => !(p.disponivel <= 0)).map((p) => opcao(p, true)).join('');
+    if (baseDatalist) baseDatalist.innerHTML = itens.map((p) => opcao(p, false)).join('');
   } catch (e) {
     console.error('Erro ao carregar produtos para despacho:', e);
   }
@@ -618,6 +567,7 @@ function adicionarItemDespacho() {
   
   if (!nomeInput || !qtdInput) return;
   
+  if (window.CampoItem && !window.CampoItem.validar(nomeInput)) return;
   const nome = nomeInput.value.trim();
   const qtd = parseInt(qtdInput.value, 10);
   
@@ -1121,6 +1071,7 @@ function adicionarMaterialBase() {
   const unidadeEl = document.getElementById('base-material-unidade');
   if (!nomeEl || !qtdEl || !unidadeEl) return;
 
+  if (window.CampoItem && !window.CampoItem.validar(nomeEl)) return;
   const nome = nomeEl.value.trim();
   const quantidade = parseFloat(qtdEl.value);
   const unidade = unidadeEl.value.trim();
