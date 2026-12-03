@@ -29,15 +29,32 @@
     regioes: 'Região', ordens_ocorrencias: 'Ocorrência de O.S.',
   };
 
+  // Nome legível dos campos que mais aparecem na trilha.
+  const ROTULO_CAMPO = {
+    base_id: 'base', ponto_id: 'ponto', contrato_id: 'contrato', produto_id: 'item do estoque',
+    tipo_equipamento_id: 'tipo', numero_serie: 'nº de série', data_instalacao: 'instalação',
+    observacao: 'observação', patrimonio: 'patrimônio',
+  };
+
+  // Nome do registro + onde ele ficou (ex.: equipamento associado à base TR07).
+  function descreverRegistro(dados) {
+    const nome = dados.nome || dados.codigo || '-';
+    let texto = escapar(nome);
+    if (dados.codigo && dados.nome && dados.codigo !== dados.nome) texto += ' <small>(' + escapar(dados.codigo) + ')</small>';
+    if (dados.base_id) texto += '<span class="aud-campo">associado à base <b>' + escapar(dados.base_id) + '</b></span>';
+    else if (dados.ponto_codigo) texto += '<span class="aud-campo">no ponto <b>' + escapar(dados.ponto_codigo) + '</b></span>';
+    return texto;
+  }
+
   function resumirMudanca(registro) {
     const antes = registro.dados_antes || {};
     const depois = registro.dados_depois || {};
 
     if (registro.acao === 'criar') {
-      return escapar(depois.nome || depois.codigo || '-');
+      return descreverRegistro(depois);
     }
     if (registro.acao === 'excluir') {
-      return escapar(antes.nome || antes.codigo || '-');
+      return descreverRegistro(antes);
     }
 
     // Mostra só o que mudou: a trilha já guarda apenas o delta, então listar
@@ -46,7 +63,7 @@
     const partes = Object.keys(campos).slice(0, 4).map((campo) => {
       const de = antes[campo];
       const para = depois[campo];
-      return '<span class="aud-campo"><b>' + escapar(campo) + '</b>: '
+      return '<span class="aud-campo"><b>' + escapar(ROTULO_CAMPO[campo] || campo) + '</b>: '
         + escapar(de === null || de === undefined ? '-' : de) + ' → '
         + escapar(para === null || para === undefined ? '-' : para) + '</span>';
     });
