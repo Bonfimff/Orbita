@@ -6,6 +6,7 @@
 //
 //   KernelLocalizacao.obter()                -> Promise<{lat, lng, precisao} | null>
 //   KernelLocalizacao.obter({ forcar: true }) -> ignora a posição guardada
+//   KernelLocalizacao.ultima()               -> posição guardada (síncrono) ou null
 //   KernelLocalizacao.negada()               -> true se o usuário recusou a permissão
 //======================================================================================================
 (function () {
@@ -45,11 +46,17 @@
           if (erro && erro.code === 1) recusada = true;
           resolver(null);
         },
-        { enableHighAccuracy: !!forcar, timeout: 12000, maximumAge: forcar ? 0 : VALIDADE_MS }
+        // Mesmo forçando, aceita uma leitura de até 30 s do próprio aparelho (responde na hora).
+        { enableHighAccuracy: !!forcar, timeout: 12000, maximumAge: forcar ? 30000 : VALIDADE_MS }
       );
     }).finally(() => { pendente = null; });
     return pendente;
   }
 
-  window.KernelLocalizacao = { obter, negada: () => recusada };
+  function ultima() {
+    const d = guardada();
+    return d ? { lat: d.lat, lng: d.lng, precisao: d.precisao } : null;
+  }
+
+  window.KernelLocalizacao = { obter, ultima, negada: () => recusada };
 })();

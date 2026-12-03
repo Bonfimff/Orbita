@@ -117,25 +117,37 @@
     setTimeout(() => mapa.invalidateSize(), 60);
   }
 
-  async function irParaMinhaLocalizacao(mapa, botao) {
-    if (!window.KernelLocalizacao) { aviso(mapa, 'Localização indisponível nesta página.'); return; }
-    botao.classList.add('carregando');
-    const pos = await window.KernelLocalizacao.obter({ forcar: true });
-    botao.classList.remove('carregando');
-    if (!pos) {
-      aviso(mapa, window.KernelLocalizacao.negada()
-        ? 'Permita o acesso à localização no navegador (ícone ao lado do endereço) para usar este botão.'
-        : 'Não foi possível obter sua localização agora.');
-      return;
-    }
+  function marcarMinhaPosicao(mapa, pos, centralizar) {
     const latlng = L.latLng(pos.lat, pos.lng);
     if (!mapa._minhaPosicao) {
       mapa._minhaPosicao = L.circleMarker(latlng, {
-        radius: 8, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1, semLinkMaps: false,
+        radius: 8, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1,
       }).bindPopup('<strong>Você está aqui</strong>');
     }
     mapa._minhaPosicao.setLatLng(latlng).addTo(mapa);
-    mapa.setView(latlng, Math.max(mapa.getZoom(), 15));
+    if (centralizar) mapa.setView(latlng, Math.max(mapa.getZoom(), 15));
+  }
+
+  // Responde na hora com a última posição guardada (memória do site) e, em
+  // seguida, confirma com uma leitura nova do aparelho; só recentraliza de
+  // novo se a pessoa tiver se deslocado de verdade.
+  async function irParaMinhaLocalizacao(mapa, botao) {
+    if (!window.KernelLocalizacao) { aviso(mapa, 'Localização indisponível nesta página.'); return; }
+    const rapida = window.KernelLocalizacao.ultima();
+    if (rapida) marcarMinhaPosicao(mapa, rapida, true);
+    botao.classList.add('carregando');
+    const atual = await window.KernelLocalizacao.obter({ forcar: true });
+    botao.classList.remove('carregando');
+    if (atual) {
+      const deslocou = !rapida || L.latLng(rapida.lat, rapida.lng).distanceTo([atual.lat, atual.lng]) > 50;
+      marcarMinhaPosicao(mapa, atual, deslocou);
+      return;
+    }
+    if (!rapida) {
+      aviso(mapa, window.KernelLocalizacao.negada()
+        ? 'Permita o acesso à localização no navegador (ícone ao lado do endereço) para usar este botão.'
+        : 'Não foi possível obter sua localização agora.');
+    }
   }
 
   const ControleBarra = L.Control.extend({
