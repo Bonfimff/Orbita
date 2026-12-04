@@ -1983,7 +1983,8 @@ async function carregarDashboard() {
     document.getElementById('total-finalizadas').textContent = t.finalizadas || 0;
     document.getElementById('total-canceladas').textContent  = t.canceladas  || 0;
     const totalGeral = document.getElementById('total-geral');
-    if (totalGeral) totalGeral.textContent = (t.abertas || 0) + (t.andamento || 0) + (t.finalizadas || 0) + (t.canceladas || 0);
+    if (totalGeral) totalGeral.textContent = ['abertas', 'andamento', 'finalizadas', 'canceladas']
+      .reduce((soma, k) => soma + (Number(t[k]) || 0), 0);
 
     const tbody = document.querySelector('#tabela-ordens-recentes tbody');
     if (!tbody) return;
