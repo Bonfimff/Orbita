@@ -1,7 +1,7 @@
 //======================================================================================================
 // RELATORIOS - Relatório completo
 // A pessoa marca quais análises das outras abas entram e gera um arquivo só
-// (PDF, Excel ou Word), com a logo da empresa. Cada análise é montada a partir
+// (PDF, Excel ou Word), com a logo da empresa, depois de ver a prévia. Cada análise é montada a partir
 // da própria aba (mesmo filtro e período da tela): a aba é aberta por trás do
 // carregamento, espera os dados chegarem e os blocos são recolhidos com o
 // mesmo código do botão Exportar (SCRIPT/relatorios/exportar.js).
@@ -143,7 +143,7 @@
       const blocos = await montar(escolhidos);
       if (!blocos.length) throw new Error('As análises escolhidas não têm dados no período.');
       const periodo = (elemento('rel-periodo-resumo')?.textContent || '').replace(/\s+/g, ' ').trim();
-      await window.RelatoriosExportar.baixar({ titulo: 'Relatório completo', subtitulo: periodo, blocos }, formato);
+      await window.RelatoriosExportar.previa({ titulo: 'Relatório completo', subtitulo: periodo, blocos }, formato);
     } catch (erro) {
       alert(erro.message || 'Não foi possível gerar o relatório.');
     } finally {

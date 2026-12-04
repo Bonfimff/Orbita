@@ -12,6 +12,7 @@
   const FORMATOS = { pdf: 'PDF', xlsx: 'Excel', docx: 'Word' };
   const texto = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
   const visivel = (el) => !!(el && el.getClientRects().length);
+  const escapar = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   // Gráfico SVG -> PNG. Os estilos vêm do CSS da página: copia os calculados
   // para dentro do SVG antes de desenhar no canvas.
@@ -120,8 +121,8 @@
     };
   }
 
-  // Pede o arquivo ao servidor e baixa.
-  async function baixar(conteudo, formato) {
+  // Pede o arquivo ao servidor.
+  async function pedirArquivo(conteudo, formato) {
     const resposta = await fetch(api.urlApi('/relatorios/exportar'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + localStorage.getItem('token') },
@@ -131,7 +132,10 @@
       const erro = await resposta.json().catch(() => ({}));
       throw new Error(erro.mensagem || 'Não foi possível gerar o arquivo.');
     }
-    const arquivo = await resposta.blob();
+    return resposta.blob();
+  }
+
+  function salvar(arquivo, conteudo, formato) {
     const data = new Date().toLocaleDateString('pt-BR').replace(/\//g, '-');
     const link = document.createElement('a');
     link.href = URL.createObjectURL(arquivo);
@@ -141,6 +145,58 @@
     setTimeout(() => { URL.revokeObjectURL(link.href); link.remove(); }, 1000);
   }
 
+  async function baixar(conteudo, formato) {
+    salvar(await pedirArquivo(conteudo, formato), conteudo, formato);
+  }
+
+  // Prévia antes de baixar: o relatório aparece em PDF dentro da página; daí
+  // a pessoa baixa no formato escolhido ou volta para ajustar.
+  async function previa(conteudo, formato) {
+    const pdf = await pedirArquivo(conteudo, 'pdf');
+    const endereco = URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' }));
+    const janela = document.createElement('div');
+    janela.className = 'modal rel-previa';
+    janela.setAttribute('role', 'dialog');
+    janela.setAttribute('aria-modal', 'true');
+    janela.setAttribute('aria-label', 'Prévia do relatório');
+    janela.innerHTML = `
+      <div class="rel-previa-caixa">
+        <div class="rel-previa-topo">
+          <strong>Prévia: ${escapar(conteudo.titulo || 'Relatório')}</strong>
+          <button type="button" class="rel-filtros-fechar" data-acao="fechar" aria-label="Fechar">&times;</button>
+        </div>
+        <iframe class="rel-previa-quadro" title="Prévia do relatório" src="${endereco}#view=FitH"></iframe>
+        <div class="rel-previa-acoes">
+          <span class="rel-previa-nota">${formato === 'pdf' ? '' : 'A prévia mostra em PDF; o ' + FORMATOS[formato] + ' sai com o mesmo conteúdo. '}<a href="${endereco}" target="_blank" rel="noopener">Abrir em outra aba</a></span>
+          <button type="button" class="rel-btn rel-btn-secundario" data-acao="fechar">Ajustar</button>
+          <button type="button" class="rel-btn rel-btn-primario" data-acao="baixar">Baixar ${FORMATOS[formato]}</button>
+        </div>
+      </div>`;
+    const fechar = () => {
+      janela.remove();
+      document.removeEventListener('keydown', aoTeclar);
+      setTimeout(() => URL.revokeObjectURL(endereco), 1000);
+    };
+    const aoTeclar = (e) => { if (e.key === 'Escape') fechar(); };
+    document.addEventListener('keydown', aoTeclar);
+    janela.addEventListener('click', async (e) => {
+      if (e.target === janela || e.target.closest('[data-acao="fechar"]')) { fechar(); return; }
+      const botao = e.target.closest('[data-acao="baixar"]');
+      if (!botao) return;
+      botao.disabled = true;
+      botao.textContent = 'Baixando...';
+      try {
+        salvar(formato === 'pdf' ? pdf : await pedirArquivo(conteudo, formato), conteudo, formato);
+        fechar();
+      } catch (erro) {
+        alert(erro.message);
+        botao.disabled = false;
+        botao.textContent = 'Baixar ' + FORMATOS[formato];
+      }
+    });
+    document.body.appendChild(janela);
+  }
+
   async function exportar(formato, botao) {
     const original = botao.textContent;
     botao.disabled = true;
@@ -148,7 +204,7 @@
     try {
       const conteudo = await montar();
       if (!conteudo || !conteudo.blocos.length) throw new Error('Não há dados nesta aba para exportar.');
-      await baixar(conteudo, formato);
+      await previa(conteudo, formato);
     } catch (erro) {
       alert(erro.message);
     } finally {
@@ -185,5 +241,5 @@
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharMenu(); });
   });
 
-  window.RelatoriosExportar = { montar, coletar, semTitulosVazios, baixar, FORMATOS };
+  window.RelatoriosExportar = { montar, coletar, semTitulosVazios, baixar, previa, FORMATOS };
 })();
