@@ -1724,7 +1724,10 @@ function obterTransicoesStatusPonto(statusAtual = 'Pendente') {
 function atualizarOpcoesStatusPonto(selectEl) {
   if (!selectEl) return;
   const statusReferencia = String(selectEl.dataset.statusAtual || selectEl.value || 'Pendente');
-  const permitidos = new Set(obterTransicoesStatusPonto(statusReferencia));
+  // Edição avançada: pode voltar para qualquer etapa (com confirmação na troca).
+  const permitidos = new Set(edicaoAvancadaOS()
+    ? ['Pendente', 'Em Preparo', 'Em Deslocamento', 'Chegada no Local', 'Finalizado', 'Cancelado']
+    : obterTransicoesStatusPonto(statusReferencia));
 
   // Mantem sempre o status atual visivel/selecionavel para evitar bloqueio da UI.
   permitidos.add(statusReferencia);
@@ -2363,41 +2366,55 @@ function edicaoAvancadaOS() {
   return !!(window.osTravaAtual && window.osTravaAtual.avancado);
 }
 
-// O.S. encerrada + Edição avançada: botão para reabrir (volta para
-// atendimento, corrige e finaliza de novo).
-function mostrarBotaoReabrirOS(os) {
-  const status = obterStatusEfetivoOS(os);
-  const pode = edicaoAvancadaOS() && (status === 'Finalizada' || status === 'Cancelada');
-  let botao = document.getElementById('edit-os-reabrir');
-  if (pode && !botao) {
-    const rotulo = document.getElementById('edit-os-status-label');
-    if (!rotulo) return;
-    botao = document.createElement('button');
-    botao.type = 'button';
-    botao.id = 'edit-os-reabrir';
-    botao.className = 'os-botao-reabrir';
-    botao.textContent = 'Reabrir O.S.';
-    botao.title = 'Edição avançada: volta a O.S. para atendimento, para corrigir e finalizar de novo';
-    rotulo.after(botao);
-    botao.addEventListener('click', async () => {
-      const id = document.getElementById('edit-os-id').value;
-      if (!id || !confirm('Reabrir esta O.S.? Ela volta para atendimento e precisa ser finalizada de novo.')) return;
-      botao.disabled = true;
-      try {
-        const resp = await fetch(osApiUrl(`ordens/${id}/reabrir`), { method: 'POST', headers: authHeaders() });
-        const data = await resp.json().catch(() => ({}));
-        if (!resp.ok || data.status !== 'ok') throw new Error(data.mensagem || 'Não foi possível reabrir a O.S.');
-        await abrirModalEdicaoInterno(id);
-        carregarDashboard();
-        buscarOrdens();
-      } catch (e) {
-        alert(e.message);
-      } finally {
-        botao.disabled = false;
-      }
-    });
-  }
-  if (botao) botao.hidden = !pode;
+// Ordem das etapas do ponto, para saber quando a mudança é uma volta.
+const ETAPAS_PONTO = ['Pendente', 'Em Preparo', 'Em Deslocamento', 'Chegada no Local', 'Finalizado'];
+const NOME_ETAPA_PONTO = { 'Chegada no Local': 'Em Atuação no Local' };
+
+// Volta de status (Edição avançada): é volta quando a nova etapa vem antes da
+// atual, quando sai de Finalizado/Cancelado, ou quando a O.S. está encerrada.
+function ehVoltaDeStatusPonto(atual, novo) {
+  const osEncerrada = ['Finalizada', 'Cancelada'].includes(document.getElementById('edit-os-status-atual')?.value || '');
+  if (atual === novo) return false;
+  if (osEncerrada) return true;
+  if (atual === 'Cancelado' || (atual === 'Finalizado' && novo !== 'Cancelado')) return true;
+  const ia = ETAPAS_PONTO.indexOf(atual);
+  const in_ = ETAPAS_PONTO.indexOf(novo);
+  return ia >= 0 && in_ >= 0 && in_ < ia;
+}
+
+// Caixa de confirmação no topo do modal da O.S. Resolve true (confirmou) ou false.
+function confirmarVoltaStatusPonto(atual, novo) {
+  const osStatus = document.getElementById('edit-os-status-atual')?.value || '';
+  const osEncerrada = osStatus === 'Finalizada' || osStatus === 'Cancelada';
+  const nome = (s) => NOME_ETAPA_PONTO[s] || s;
+  const titulo = osEncerrada ? 'Reabrir a O.S.?' : 'Voltar a uma etapa anterior?';
+  const texto = osEncerrada
+    ? `Esta O.S. já foi ${osStatus === 'Finalizada' ? 'finalizada' : 'cancelada'}. Mudar o status do ponto para "${nome(novo)}" reabre a O.S.: ela volta para ${osStatus === 'Finalizada' ? 'Em Andamento' : 'Aberta'} e vai precisar ser finalizada de novo.`
+    : `O ponto já passou da etapa "${nome(novo)}". Voltar de "${nome(atual)}" para "${nome(novo)}" refaz uma etapa que já foi registrada.`;
+  return new Promise((resolve) => {
+    let caixa = document.getElementById('edit-os-confirma-volta');
+    if (!caixa) {
+      caixa = document.createElement('div');
+      caixa.id = 'edit-os-confirma-volta';
+      caixa.className = 'os-confirma-volta';
+      caixa.setAttribute('role', 'alertdialog');
+      const ancora = document.getElementById('edit-os-tecnico-legenda');
+      if (ancora) ancora.after(caixa); else document.querySelector('#modal-editar-os .modal-content, #modal-editar-os > div')?.prepend(caixa);
+    }
+    caixa.innerHTML = `
+      <strong class="os-confirma-volta-titulo">${escapeHtml(titulo)}</strong>
+      <p>${escapeHtml(texto)}</p>
+      <div class="os-confirma-volta-acoes">
+        <button type="button" class="os-confirma-volta-nao">Cancelar</button>
+        <button type="button" class="os-confirma-volta-sim">${osEncerrada ? 'Confirmar e reabrir' : 'Confirmar a volta'}</button>
+      </div>`;
+    caixa.hidden = false;
+    caixa.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const fechar = (resposta) => { caixa.hidden = true; caixa.innerHTML = ''; resolve(resposta); };
+    caixa.querySelector('.os-confirma-volta-sim').addEventListener('click', () => fechar(true), { once: true });
+    caixa.querySelector('.os-confirma-volta-nao').addEventListener('click', () => fechar(false), { once: true });
+    caixa.querySelector('.os-confirma-volta-sim').focus();
+  });
 }
 
 // Com responsável da equipe definido, só ele (ou quem tem a Edição avançada
@@ -2406,7 +2423,8 @@ function mostrarBotaoReabrirOS(os) {
 function travadaPeloResponsavel(os) {
   const trava = (os && os.trava) || {};
   window.osTravaAtual = trava;
-  mostrarBotaoReabrirOS(os);
+  // As opções do status do ponto dependem da Edição avançada (voltar etapa).
+  document.querySelectorAll('.ponto-status-select').forEach(atualizarOpcoesStatusPonto);
   const travada = trava.pode_alterar === false;
   let aviso = document.getElementById('edit-os-aviso-trava');
   if (travada && !aviso) {
@@ -2478,6 +2496,14 @@ function aplicarModoVisualizacaoOS(ativo) {
   modal.querySelectorAll(seletoresBotoesBloqueados.join(',')).forEach(el => {
     el.disabled = osEdicaoSomenteVisualizacao;
   });
+
+  // Edição avançada: mesmo com a O.S. encerrada, o status do ponto continua
+  // liberado para voltar a uma etapa anterior (reabre a O.S., com confirmação).
+  // Só quando a trava é a do encerramento, não a do responsável da equipe.
+  const travaResponsavel = window.osTravaAtual && window.osTravaAtual.pode_alterar === false;
+  if (osEdicaoSomenteVisualizacao && edicaoAvancadaOS() && !travaResponsavel) {
+    modal.querySelectorAll('.ponto-status-select').forEach(el => { el.disabled = false; });
+  }
 }
 
 function obterIdClienteValidoDoItem(item) {
@@ -3348,7 +3374,24 @@ function renderizarPontosModal(pontos, ordemId) {
         atualizarOpcoesStatusPonto(this);
         return;
       }
-      const resultado = await atualizarStatusPonto(this.dataset.pontoId, this.value);
+      // Volta de etapa ou O.S. encerrada: confirma na caixa do topo antes de gravar.
+      const voltar = edicaoAvancadaOS() && ehVoltaDeStatusPonto(statusAnterior, this.value);
+      if (voltar && !(await confirmarVoltaStatusPonto(statusAnterior, this.value))) {
+        this.value = statusAnterior;
+        atualizarClasseStatusPonto(this);
+        atualizarOpcoesStatusPonto(this);
+        return;
+      }
+      const osEstavaEncerrada = ['Finalizada', 'Cancelada'].includes(document.getElementById('edit-os-status-atual')?.value || '');
+      const resultado = await atualizarStatusPonto(this.dataset.pontoId, this.value, voltar);
+      if (resultado.ok && voltar && osEstavaEncerrada) {
+        // A O.S. foi reaberta no servidor: recarrega o modal já liberado.
+        const idOS = document.getElementById('edit-os-id').value;
+        await abrirModalEdicaoInterno(idOS);
+        carregarDashboard();
+        buscarOrdens();
+        return;
+      }
       if (!resultado.ok) {
         alert(resultado.mensagem || 'Não foi possível atualizar o status do ponto.');
         this.value = statusAnterior;
@@ -3426,12 +3469,12 @@ async function recarregarPontosModal(ordemId) {
   }
 }
 
-async function atualizarStatusPonto(pontoId, status) {
+async function atualizarStatusPonto(pontoId, status, voltar = false) {
   try {
     const resp = await fetch(osApiUrl(`ordens/pontos/${pontoId}`), {
       method: 'PUT',
       headers: authHeaders(true),
-      body: JSON.stringify({ status }),
+      body: JSON.stringify(voltar ? { status, voltar: true } : { status }),
     });
     const data = await resp.json();
     if (!resp.ok || data.status !== 'ok') {
