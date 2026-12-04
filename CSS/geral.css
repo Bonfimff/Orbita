@@ -3604,3 +3604,14 @@ html.sem-clima .clima-palco .clima-face.logo { opacity: 1; transform: none; poin
    O.S., Frota, Gestão e ficha da base. */
 .link-mapa { color: #0b57d0; font-weight: 700; text-decoration: none; }
 .link-mapa:hover { text-decoration: underline; }
+
+/* Estoque: devoluções pendentes de O.S. */
+.devolucoes-os { margin: 0 0 18px; padding: 14px; border: 1px solid #f1d9a8; border-radius: 10px; background: #fffaf0; }
+.devolucoes-os h3 { margin: 0 0 4px; font-size: 15px; color: #1F2D3D; }
+.devolucoes-os-ajuda { margin: 0 0 10px; font-size: 12px; color: #64748b; }
+.devolucoes-os-vazio { margin: 0; font-size: 13px; color: #888; }
+.devolucoes-os-tabela { overflow-x: auto; }
+.devolucoes-os table { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; }
+.devolucoes-os th { padding: 6px 8px; text-align: left; font-size: 11px; text-transform: uppercase; color: #64748b; border-bottom: 1px solid #e2e8f0; }
+.devolucoes-os td { padding: 6px 8px; border-bottom: 1px solid #f1f5f9; }
+.devolucoes-os td.num { white-space: nowrap; }

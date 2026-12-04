@@ -2813,3 +2813,25 @@ button.ponto-foto-modal-tags {
 @media (max-width: 767px) {
   .os-nova-topo { position: static; display: block; margin: 0 0 12px auto; }
 }
+
+/* Relatório: material despachado x usado e uso fora do despacho */
+#os-op-materiais-secao .mat-ajuda { margin: 0 0 8px; font-size: 12px; color: #64748b; }
+#os-op-materiais-secao .mat-subtitulo { margin: 16px 0 4px; font-size: 13px; font-weight: 700; color: #1F2D3D; }
+#os-op-materiais-secao .mat-vazio { margin: 4px 0 8px; font-size: 13px; color: #888; }
+#os-op-materiais-secao .mat-tabela { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 8px; }
+#os-op-materiais-secao .mat-tabela th { padding: 6px; text-align: left; font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; border-bottom: 1px solid #e2e8f0; }
+#os-op-materiais-secao .mat-tabela td { padding: 6px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+#os-op-materiais-secao .mat-num { text-align: center; white-space: nowrap; }
+#os-op-materiais-secao .mat-usado { width: 72px; padding: 6px; border: 1px solid #ccc; border-radius: 4px; text-align: center; }
+#os-op-materiais-secao .mat-devolver { font-weight: 700; color: #1F2D3D; }
+#os-op-materiais-secao .mat-dev-pend, #os-op-materiais-secao .mat-dev-ok { display: block; font-size: 11px; font-weight: 600; }
+#os-op-materiais-secao .mat-dev-pend { color: #a35d00; }
+#os-op-materiais-secao .mat-dev-ok { color: #1a7f45; }
+#os-op-materiais-secao .mat-sem-cadastro td { color: #94a3b8; }
+#os-op-materiais-secao .mat-card { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #e0e0e0; border-radius: 6px; margin-bottom: 6px; }
+#os-op-materiais-secao .mat-origem { font-size: 11px; color: #64748b; }
+#os-op-materiais-secao .mat-fora-linha { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 4px; }
+#os-op-materiais-secao .mat-fora-item { flex: 2 1 200px; }
+#os-op-materiais-secao .mat-fora-item input { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+#os-op-materiais-secao .mat-fora-qtd { flex: 0 0 80px; padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
+#os-op-materiais-secao .mat-fora-un { flex: 0 0 64px; padding: 8px; border: 1px solid #ccc; border-radius: 4px; background: #f3f4f6; color: #475569; }

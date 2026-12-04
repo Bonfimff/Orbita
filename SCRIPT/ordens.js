@@ -1353,7 +1353,13 @@ async function salvarFechamentoOS(acao = 'salvar', silencioso = false) {
       alert('Informe a Situação Final antes de finalizar.');
       return;
     }
-    if (!confirm('Tem certeza que deseja finalizar esta O.S.? O status será alterado para "Finalizada".')) return;
+    if (!confirm('Tem certeza que deseja finalizar esta O.S.? O status será alterado para "Finalizada".\n\nO material despachado que não foi usado vai para devolução no Estoque.')) return;
+  }
+
+  // Grava o material usado antes de finalizar: a sobra vira devolução pendente.
+  if (acao === 'finalizar' && window.OSMateriais && typeof window.OSMateriais.salvarUso === 'function') {
+    const erroUso = await window.OSMateriais.salvarUso();
+    if (erroUso) { alert(erroUso); return; }
   }
 
   try {
@@ -2826,6 +2832,7 @@ async function processarDespachoOS(acao = 'salvar') {
 
     alert(data.mensagem || 'Despacho atualizado com sucesso.');
     await recarregarDadosOrdemModal(id);
+    if (window.OSMateriais && window.OSMateriais.recarregar) window.OSMateriais.recarregar();
     carregarDashboard();
     buscarOrdens();
   } catch (e) {

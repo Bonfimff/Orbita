@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <script src="../SCRIPT/escala-tela.js?v=1"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link rel="stylesheet" href="../CSS/geral.css?v=94" />
-  <link rel="stylesheet" href="../CSS/ordens.css?v=45" />
+  <link rel="stylesheet" href="../CSS/geral.css?v=95" />
+  <link rel="stylesheet" href="../CSS/ordens.css?v=46" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
   <link rel="stylesheet" href="../CSS/ajuda.css?v=4" />
   <link rel="stylesheet" href="../CSS/relatorios.css?v=11" />
@@ -698,12 +698,12 @@
   <script src="../SCRIPT/operacional/base-equipamentos.js?v=1"></script>
   <script src="../SCRIPT/exportar-tabela.js?v=3"></script>
   <script src="../SCRIPT/campo-item.js?v=4"></script>
-  <script src="../SCRIPT/ordens.js?v=48"></script>
+  <script src="../SCRIPT/ordens.js?v=49"></script>
   <script src="../SCRIPT/relatorios/alertas-dashboard.js?v=6"></script>
   <script src="../SCRIPT/relatorios/analise-os.js?v=3"></script>
   <script src="../SCRIPT/operacional/equipe.js?v=9"></script>
   <script src="../SCRIPT/operacional/frota.js?v=5"></script>
-  <script src="../SCRIPT/operacional/materiais.js?v=3"></script>
+  <script src="../SCRIPT/operacional/materiais.js?v=4"></script>
   <script src="../SCRIPT/relatorios/api.js?v=2"></script>
   <script src="../SCRIPT/cadastros/formulario.js?v=7"></script>
   <script src="../SCRIPT/cadastros/catalogos.js?v=3"></script>
@@ -995,18 +995,25 @@
               <div id="fech-materiais-lista" style="margin-top:8px;"></div>
             </div>
 
-            <!-- INTEGRACAO OPERACIONAL - Materiais do estoque (produtos.id)
-                 Convive com o campo de texto livre acima (legado). Debita
-                 estoque de verdade so quando "Confirmar utilização" e usado -
-                 antes disso e apenas planejamento, sem baixa. -->
+            <!-- Material da O.S.: quanto do despachado foi usado (a sobra volta
+                 ao Estoque como devolução pendente ao finalizar) e material
+                 usado fora do despacho (baixa o estoque na hora). -->
             <section class="os-analise os-form-full" id="os-op-materiais-secao" style="margin-top:14px;">
               <div class="os-analise-cabecalho">
                 <h4>Materiais utilizados</h4>
               </div>
+              <p class="mat-ajuda">Informe quanto de cada item despachado foi usado. O que não for usado volta para o Estoque como devolução ao finalizar a O.S.</p>
+              <div id="os-op-materiais-despacho"></div>
               <div id="os-op-materiais-lista"></div>
-              <div class="os-op-form-row" style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; align-items:center;">
-                <select id="os-op-materiais-produto" style="flex:2; min-width:180px; padding:8px; border:1px solid #ccc; border-radius:4px;"></select>
-                <input type="number" id="os-op-materiais-qtd" min="0.01" step="0.01" value="1" style="flex:0 0 80px; padding:8px; border:1px solid #ccc; border-radius:4px;">
+              <h5 class="mat-subtitulo">Usado fora do despacho</h5>
+              <p class="mat-ajuda">Material que não saiu no despacho (ex.: já estava no veículo). Baixa do estoque ao adicionar.</p>
+              <div class="os-op-form-row mat-fora-linha">
+                <div class="mat-fora-item">
+                  <input type="text" id="os-op-materiais-nome" list="os-op-materiais-sugestoes" data-campo-item data-unidade-alvo="os-op-materiais-un" autocomplete="off" placeholder="Material do estoque..." />
+                  <datalist id="os-op-materiais-sugestoes"></datalist>
+                </div>
+                <input type="number" id="os-op-materiais-qtd" min="0.01" step="0.01" value="1" aria-label="Quantidade" class="mat-fora-qtd">
+                <input type="text" id="os-op-materiais-un" readonly tabindex="-1" placeholder="Un." aria-label="Unidade" class="mat-fora-un">
                 <button type="button" id="os-op-materiais-add" class="btn-primario">Adicionar</button>
               </div>
               <div class="os-analise-feedback" id="os-op-materiais-feedback" hidden></div>
