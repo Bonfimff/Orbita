@@ -611,7 +611,18 @@
 .gestao-caps-link:hover { text-decoration: underline; }
 
 /* "i" de cada permissão: explicação do que ela libera, aberta abaixo da linha */
-.gestao-matriz-linha .gestao-perm-info { margin-left: 4px; }
+/* Mesmo "i" (bolinha) do resto do site: vence as regras gerais de botão dos modais */
+.gestao-matriz-permissoes .ajuda-contextual {
+  display: inline-flex !important; align-items: center; justify-content: center;
+  width: 16px !important; height: 16px !important; min-width: 0 !important; min-height: 0 !important;
+  margin: 0 0 0 5px !important; padding: 0 !important;
+  border: 1px solid var(--cor-primaria) !important; border-radius: 50% !important;
+  background: none !important; color: var(--cor-primaria) !important; box-shadow: none !important;
+  font-size: 11px !important; font-weight: 700; font-style: italic; line-height: 1 !important;
+  vertical-align: middle; flex: 0 0 auto;
+}
+.gestao-matriz-permissoes .ajuda-contextual:hover,
+.gestao-matriz-permissoes .ajuda-contextual[aria-expanded="true"] { background: var(--cor-primaria) !important; color: #fff !important; }
 .gestao-matriz-detalhe {
   padding: 8px 12px 10px 24px;
   border-bottom: 1px solid #f0f0f0;
@@ -622,3 +633,12 @@
   white-space: pre-line;
 }
 .gestao-matriz-detalhe[hidden] { display: none; }
+
+/* Contratos do perfil: Contrato | Ver | Somente leitura */
+.gestao-matriz-contratos .gestao-matriz-linha { grid-template-columns: minmax(0, 1fr) 76px 110px; }
+.gestao-matriz-contratos .gestao-matriz-linha > input[type="checkbox"] { justify-self: center; width: 18px; height: 18px; margin: 0; accent-color: var(--cor-destaque); cursor: pointer; }
+.gestao-matriz-contratos .gestao-matriz-linha > input[type="checkbox"]:disabled { cursor: not-allowed; opacity: .55; }
+.gestao-matriz-contratos .gestao-contrato-todos { background: #faf8f4; font-weight: 600; }
+@media (max-width: 768px) {
+  .gestao-matriz-contratos .gestao-matriz-linha { grid-template-columns: minmax(0, 1fr) 46px 76px; }
+}
