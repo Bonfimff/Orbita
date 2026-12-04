@@ -84,9 +84,13 @@
             ['Medicamentos', esc(med.medicamentos || '')], ['Contato de emergência', contato]].filter(([, v]) => v);
           const emergencia = linhasMed.length
             ? `<details class="emergencia"><summary><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg>Emergência</summary><dl>${linhasMed.map(([r, v]) => `<div><dt>${r}</dt><dd>${v}</dd></div>`).join('')}</dl></details>` : '';
-          const caps = (c.capacitacoes || []).map((k) => `<li><strong>${esc(k.nome)}</strong><span class="selo ${esc(k.situacao)}">${esc(k.rotulo)}</span>${pdf(k)}` +
+          // NR conhecida: mostra também do que se trata (ex.: NR-35 - Trabalho em altura).
+          const NRS = { nr10: 'Segurança em eletricidade', nr10sep: 'Sistema elétrico de potência', nr35: 'Trabalho em altura',
+            nr33: 'Espaço confinado', nr12: 'Máquinas e equipamentos', nr06: 'EPI', nr6: 'EPI' };
+          const nomeCap = (n) => { const d = NRS[String(n || '').toLowerCase().replace(/[\s-]/g, '')]; return esc(n) + (d ? ' – ' + d : ''); };
+          const caps = (c.capacitacoes || []).map((k) => `<li><strong>${nomeCap(k.nome)}</strong><span class="selo ${esc(k.situacao)}">${esc(k.rotulo)}</span>${pdf(k)}` +
             `<small>${k.certificado ? 'Certificado ' + esc(k.certificado) + ' · ' : ''}${k.validade ? 'válida até ' + k.validade.split('-').reverse().join('/') : 'sem validade informada'}</small></li>`).join('');
-          const situacao = pend || ((c.capacitacoes || []).length ? '<div class="ok">Certificados exigidos em dia</div>' : '');
+          const situacao = pend;
           aviso.outerHTML = `
             <div class="identidade">
               <img class="foto" src="${esc(c.foto_url || '../IMG/user-icon.png')}" alt="" onerror="this.onerror=null;this.src='../IMG/user-icon.png'">

@@ -551,9 +551,15 @@ async function carregarProdutosParaDespacho() {
       return;
     }
     const itens = Array.isArray(data.nomes) ? data.nomes : [];
-    const opcao = (p, comSaldo) => `<option value="${escapeHtml(p.nome)}" data-id="${escapeHtml(String(p.id))}" data-unidade="${escapeHtml(p.unidade || '')}">${
-      comSaldo && p.disponivel != null ? escapeHtml(p.disponivel + ' ' + (p.unidade || '') + ' disponível') : ''}</option>`;
-    if (datalist) datalist.innerHTML = itens.filter((p) => !(p.disponivel <= 0)).map((p) => opcao(p, true)).join('');
+    const opcao = (p, comSaldo) => {
+      const semSaldo = comSaldo && p.disponivel != null && p.disponivel <= 0;
+      const rotulo = !comSaldo || p.disponivel == null ? ''
+        : semSaldo ? 'sem saldo' : p.disponivel + ' ' + (p.unidade || '') + ' disponível';
+      return `<option value="${escapeHtml(p.nome)}" data-id="${escapeHtml(String(p.id))}" data-unidade="${escapeHtml(p.unidade || '')}"${
+        semSaldo ? ' data-indisponivel="1"' : ''}>${escapeHtml(rotulo)}</option>`;
+    };
+    // Despacho: itens sem saldo aparecem (em cinza), mas não podem ser escolhidos.
+    if (datalist) datalist.innerHTML = itens.map((p) => opcao(p, true)).join('');
     if (baseDatalist) baseDatalist.innerHTML = itens.map((p) => opcao(p, false)).join('');
   } catch (e) {
     console.error('Erro ao carregar produtos para despacho:', e);
@@ -2294,15 +2300,29 @@ function obterPontosFormParaMapa() {
   }).filter(p => p.endereco);
 }
 
+// Prioridade e descrição são "dados da O.S.": só quem tem permissão de
+// editar O.S. altera (a API também bloqueia PUT /ordens/atualizar).
+function podeEditarDadosOS() {
+  return typeof window.temPermissao !== 'function' || window.temPermissao('os_ordens', 'editar');
+}
+
+function travarDadosOS(prioridadeEl, descricaoEl, bloqueado) {
+  const semPermissao = !podeEditarDadosOS();
+  [prioridadeEl, descricaoEl].forEach((el) => {
+    if (!el) return;
+    el.disabled = bloqueado || semPermissao;
+    el.title = semPermissao ? 'Sem permissão para alterar os dados da O.S.' : '';
+  });
+}
+
 function aplicarModoVisualizacaoOS(ativo) {
   osEdicaoSomenteVisualizacao = Boolean(ativo);
 
   const modal = document.getElementById('modal-editar-os');
   if (!modal) return;
 
+  // Prioridade e descrição: travarDadosOS (status + permissão).
   const seletoresCampos = [
-    '#edit-os-prioridade',
-    '#edit-os-descricao',
     '#edit-despacho-responsavel-input',
     '#edit-despacho-integrante-input',
     '#edit-despacho-veiculo-input',
@@ -2674,8 +2694,7 @@ async function abrirModalEdicaoInterno(id) {
     const prioridadeEl = document.getElementById('edit-os-prioridade');
     const descricaoEl = document.getElementById('edit-os-descricao');
 
-    if (prioridadeEl) prioridadeEl.disabled = statusEmAtendimento || modoVisualizacao;
-    if (descricaoEl) descricaoEl.disabled = statusEmAtendimento || modoVisualizacao;
+    travarDadosOS(prioridadeEl, descricaoEl, statusEmAtendimento || modoVisualizacao);
 
     atualizarResumoDadosOSModal();
 
@@ -2886,8 +2905,7 @@ async function recarregarDadosOrdemModal(id) {
     const prioridadeEl = document.getElementById('edit-os-prioridade');
     const descricaoEl = document.getElementById('edit-os-descricao');
 
-    if (prioridadeEl) prioridadeEl.disabled = statusEmAtendimento || modoVisualizacao;
-    if (descricaoEl) descricaoEl.disabled = statusEmAtendimento || modoVisualizacao;
+    travarDadosOS(prioridadeEl, descricaoEl, statusEmAtendimento || modoVisualizacao);
 
     atualizarResumoDadosOSModal();
     atualizarMinimizacaoDadosOSModal();
@@ -3267,7 +3285,7 @@ async function salvarEdicaoOS() {
     const prioridade = document.getElementById('edit-os-prioridade').value;
     const descricao = document.getElementById('edit-os-descricao').value.trim();
 
-    if (!statusEmAtendimento) {
+    if (!statusEmAtendimento && podeEditarDadosOS()) {
       const resp = await fetch(osApiUrl(`ordens/atualizar/${id}`), {
         method: 'PUT',
         headers: authHeaders(true),

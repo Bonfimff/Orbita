@@ -12,8 +12,9 @@
   <link rel="stylesheet" href="../CSS/ficha.css?v=2" />
   <link rel="stylesheet" href="../CSS/explorador.css?v=1" />
   <link rel="stylesheet" href="../CSS/base-ficha.css?v=1" />
-  <link rel="stylesheet" href="../CSS/campo-item.css?v=2" />
+  <link rel="stylesheet" href="../CSS/campo-item.css?v=3" />
   <link rel="stylesheet" href="../CSS/jornada.css?v=14" />
+  <link rel="stylesheet" href="../CSS/cadastros.css?v=6" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="icon" href="../IMG/Icone.png" type="image/png">
   <title>Gestão de Usuários</title>
@@ -46,6 +47,7 @@
     <button class="tab-btn" data-tab="contratos" data-nav-label="Contratos" data-nav-icone="agenda">Contratos</button>
     <button class="tab-btn" data-tab="funcionarios" data-nav-label="Funcionários" data-nav-icone="usuarios">Funcionários</button>
     <button class="tab-btn" data-tab="bases" data-nav-label="Bases" data-nav-icone="mapa">Bases de Atendimento</button>
+    <button class="tab-btn" data-tab="parametros" data-permissao="analise_cadastros:ver" data-nav-label="Parâmetros" data-nav-icone="cadastros">Parâmetros</button>
     <button class="tab-btn" data-tab="jornadas" data-permissao="jornada_admin:ver" data-nav-label="Ponto" data-nav-icone="agenda">Controle de Ponto</button>
     <div class="menu-bottom">
       <button class="menu-icon-btn" id="btn-config">
@@ -212,6 +214,11 @@
           <tbody><tr><td colspan="7"><div class="carregando-inline" role="status"><span class="carregando-inline-logo"></span><span class="carregando-inline-texto">Carregando...</span></div></td></tr></tbody>
         </table>
       </div>
+    </div>
+
+    <!-- ===== CONSULTA: PARÂMETROS (só leitura; o cadastro fica em Cadastros › Parâmetros) ===== -->
+    <div id="parametros" class="tab-content" data-permissao="analise_cadastros:ver">
+      <div data-catalogos="gcons" data-modo="consulta"></div>
     </div>
 
     <!-- ===== ABA: CONTROLE DE PONTO ===== -->
@@ -571,12 +578,12 @@
   <script src="../SCRIPT/config.js?v=2"></script>
   <script src="../SCRIPT/permissoes-matriz.js?v=1"></script>
   <script src="../SCRIPT/operacional/explorador.js?v=8"></script>
-  <script src="../SCRIPT/gestao.js?v=25"></script>
+  <script src="../SCRIPT/gestao.js?v=26"></script>
   <script src="../SCRIPT/logo-liquido.js?v=2"></script>
   <script src="../SCRIPT/geral.js?v=43"></script>
   <script src="../SCRIPT/ficha-registro.js?v=1"></script>
   <script src="../SCRIPT/mapa-icones.js?v=6"></script>
-  <script src="../SCRIPT/filtros-tabela.js?v=10"></script>
+  <script src="../SCRIPT/filtros-tabela.js?v=11"></script>
   <script src="../SCRIPT/navegacao-subabas.js?v=4"></script>
   <script src="../SCRIPT/configuracoes.js?v=9"></script>
   <script src="../SCRIPT/protecao-print.js?v=3"></script>
@@ -584,12 +591,14 @@
   <script src="../SCRIPT/localizacao.js?v=2"></script>
   <script src="../SCRIPT/clima-painel.js?v=10"></script>
   <script src="../SCRIPT/ajuda/central.js?v=34"></script>
-  <script src="../SCRIPT/gestao-nav.js?v=14"></script>
+  <script src="../SCRIPT/gestao-nav.js?v=15"></script>
   <script src="../SCRIPT/cadastros/ferias-ui.js?v=2"></script>
-  <script src="../SCRIPT/gestao-funcionarios.js?v=9"></script>
+  <script src="../SCRIPT/gestao-funcionarios.js?v=10"></script>
   <script src="../SCRIPT/gestao-jornadas.js?v=8"></script>
   <script src="../SCRIPT/relatorios/api.js?v=2"></script>
-  <script src="../SCRIPT/campo-item.js?v=2"></script>
+  <script src="../SCRIPT/cadastros/formulario.js?v=7"></script>
+  <script src="../SCRIPT/cadastros/catalogos.js?v=3"></script>
+  <script src="../SCRIPT/campo-item.js?v=4"></script>
   <script src="../SCRIPT/base-ficha.js?v=3"></script>
   <script src="../SCRIPT/gestao-bases.js?v=4"></script>
   <script src="../SCRIPT/relatorios/graficos.js?v=1"></script>

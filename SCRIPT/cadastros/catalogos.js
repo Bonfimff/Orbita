@@ -1,8 +1,18 @@
 //======================================================================================================
-// CADASTROS - Analise Operacional
+// PARÂMETROS (catálogos da operação)
 // Categorias, problemas, causas, solucoes, resultados e tipos de equipamento.
 // Toda a mecanica de painel/tabela vem de formulario.js: aqui so ficam a
 // definicao dos campos de cada catalogo e as colunas da listagem.
+//
+// A mesma tela aparece em mais de um lugar (Gestão › Cadastros, Gestão ›
+// Consulta, O.S. › Cadastros e O.S. › Consulta), porque nem todo gestor de
+// O.S. tem acesso a Gestão. Cada lugar é só um contêiner:
+//   <div data-catalogos="prefixo" data-modo="cadastro|consulta"></div>
+// prefixo: dá os ids dos campos (prefixo-busca, prefixo-tabela...).
+// consulta: só lista e abre a ficha, sem "+ Novo", editar ou desativar.
+// cadastro: ações conforme a permissão "analise_cadastros" do usuário
+//   (criar/excluir = excluir, alterar = editar - mesma regra da API).
+// A lista só é buscada quando o contêiner aparece na tela.
 //======================================================================================================
 (function () {
   'use strict';
@@ -10,11 +20,6 @@
   const api = window.RelatoriosApi;
   const form = window.CadastrosForm;
   const escapar = api.escaparHtml;
-  const elemento = (id) => document.getElementById(id);
-
-  let catalogoAtual = 'categorias';
-  let categorias = [];
-  let solucoes = [];
 
   const ROTULOS = {
     categorias: 'categoria de problema',
@@ -24,12 +29,17 @@
     resultados: 'resultado da O.S.',
     'tipos-equipamento': 'tipo de equipamento',
   };
+  const ABAS = [
+    ['categorias', 'Categorias'], ['problemas', 'Problemas'], ['causas', 'Causas'],
+    ['solucoes', 'Soluções'], ['resultados', 'Resultados'], ['tipos-equipamento', 'Tipos de equipamento'],
+  ];
 
   const TIPOS_CAUSA = ['Desgaste natural', 'Falha de componente', 'Uso indevido',
     'Falta de manutencao', 'Fator externo', 'Instalacao incorreta',
     'Vandalismo', 'Nao identificada'];
 
   //---------------------------------------------------------------- campos
+  // apoio: { categorias, solucoes } da instância (selects do problema).
   const CAMPOS = {
     categorias: () => [
       { nome: 'nome', rotulo: 'Nome', obrigatorio: true, max: 120, largo: true },
@@ -39,10 +49,10 @@
       { nome: 'ativo', rotulo: 'Ativo', tipo: 'checkbox', padrao: 1,
         ajuda: 'Inativo some das listas de seleção mas o histórico é preservado.' },
     ],
-    problemas: () => [
+    problemas: (apoio) => [
       { nome: 'nome', rotulo: 'Nome do problema', obrigatorio: true, max: 150, largo: true },
       { nome: 'categoria_id', rotulo: 'Categoria', tipo: 'select', obrigatorio: true,
-        opcoes: categorias.map((c) => ({ valor: c.id, texto: c.nome })),
+        opcoes: apoio.categorias.map((c) => ({ valor: c.id, texto: c.nome })),
         vazio: 'Selecione a categoria...' },
       { nome: 'codigo', rotulo: 'Código', max: 40,
         ajuda: 'Opcional. Código estável, mesmo se o nome mudar.' },
@@ -55,7 +65,7 @@
         tipo: 'number', min: 1,
         ajuda: 'Se o problema voltar neste prazo após o encerramento, o sistema sugere reincidência. Padrão: 30 dias.' },
       { nome: 'solucao_padrao_id', rotulo: 'Solução sugerida', tipo: 'select',
-        opcoes: solucoes.map((s) => ({ valor: s.id, texto: s.nome })),
+        opcoes: apoio.solucoes.map((s) => ({ valor: s.id, texto: s.nome })),
         vazio: 'Nenhuma', ajuda: 'Apenas sugestão de preenchimento. A solução continua sendo escolhida por ocorrência.' },
       { nome: 'ativo', rotulo: 'Ativo', tipo: 'checkbox', padrao: 1 },
     ],
@@ -94,12 +104,12 @@
   };
 
   //--------------------------------------------------------------- colunas
-  function colunas() {
+  function colunas(catalogo) {
     const base = [{ titulo: 'Nome', ocultarCard: true,
       valor: (i) => '<strong>' + escapar(i.nome) + '</strong>'
         + (i.ativo ? '' : ' <span class="rel-tag">inativo</span>') }];
 
-    if (catalogoAtual === 'problemas') {
+    if (catalogo === 'problemas') {
       base.push(
         { titulo: 'Categoria', valor: (i) => escapar(i.categoria_nome || '-') },
         { titulo: 'Criticidade', valor: (i) => escapar(i.criticidade || '-') },
@@ -107,20 +117,20 @@
           numerica: true },
         { titulo: 'Ocorrências', valor: (i) => api.numero(i.total_ocorrencias || 0),
           numerica: true });
-    } else if (catalogoAtual === 'categorias') {
+    } else if (catalogo === 'categorias') {
       base.push(
         { titulo: 'Problemas', valor: (i) => api.numero(i.total_problemas || 0),
           numerica: true },
         { titulo: 'Ocorrências', valor: (i) => api.numero(i.total_ocorrencias || 0),
           numerica: true });
-    } else if (catalogoAtual === 'causas') {
+    } else if (catalogo === 'causas') {
       base.push({ titulo: 'Tipo', valor: (i) => escapar(i.categoria_causa || '-') });
-    } else if (catalogoAtual === 'resultados') {
+    } else if (catalogo === 'resultados') {
       base.push(
         { titulo: 'Resolvido?', valor: (i) => i.considera_resolvido ? 'Sim' : 'Não' },
         { titulo: 'Encerra O.S.?', valor: (i) => i.encerra_os ? 'Sim' : 'Não' },
         { titulo: 'Exige retorno?', valor: (i) => i.exige_retorno ? 'Sim' : 'Não' });
-    } else if (catalogoAtual === 'tipos-equipamento') {
+    } else if (catalogo === 'tipos-equipamento') {
       base.push(
         { titulo: 'Categoria', valor: (i) => escapar(i.categoria || '-') },
         { titulo: 'Equipamentos', valor: (i) => api.numero(i.total_equipamentos || 0),
@@ -131,131 +141,190 @@
     return base;
   }
 
-  //--------------------------------------------------------------- acoes
-  async function salvar(dados, registro) {
-    if (registro) {
-      await api.enviar('/cadastros/' + catalogoAtual + '/' + registro.id, 'PUT', dados);
-      form.feedback('cad-feedback', 'Registro atualizado.', 'ok');
-    } else {
-      await api.enviar('/cadastros/' + catalogoAtual, 'POST', dados);
-      form.feedback('cad-feedback',
-        ROTULOS[catalogoAtual].charAt(0).toUpperCase()
-        + ROTULOS[catalogoAtual].slice(1) + ' cadastrado(a).', 'ok');
-    }
-    await carregarApoio();
-    carregar();
+  //--------------------------------------------------------------- marcação
+  function marcacao(p, consulta) {
+    return '<select class="cad-subabas-select" id="' + p + '-subabas" aria-label="Catálogo">'
+      + ABAS.map((a) => '<option value="' + a[0] + '">' + a[1] + '</option>').join('')
+      + '</select>'
+      + '<div class="cad-cabecalho">'
+      + '<div class="cad-busca"><input type="search" id="' + p + '-busca" placeholder="Pesquisar..." autocomplete="off"></div>'
+      + '<label class="cad-check-inline"><input type="checkbox" id="' + p + '-incluir-inativos"> Mostrar inativos</label>'
+      + '<select id="' + p + '-filtro-categoria" class="cad-filtro" hidden><option value="">Todas as categorias</option></select>'
+      + (consulta ? '' : '<button type="button" class="rel-btn rel-btn-primario" id="' + p
+          + '-novo" data-permissao="analise_cadastros:excluir">+ Novo</button>')
+      + '</div>'
+      + '<div class="rel-feedback" id="' + p + '-feedback" hidden></div>'
+      + '<div class="rel-tabela-area" id="' + p + '-tabela"></div>';
   }
 
-  function abrirFormulario(registro) {
-    form.abrir({
-      campos: CAMPOS[catalogoAtual],
-      aoSalvar: salvar,
-      feedback: 'cad-feedback',
-      tituloNovo: 'Novo: ' + ROTULOS[catalogoAtual],
-      tituloEdicao: 'Editar ' + ROTULOS[catalogoAtual],
-    }, registro);
-  }
+  //--------------------------------------------------------------- instância
+  function montar(raiz) {
+    if (raiz._catalogos) return raiz._catalogos;
+    const p = raiz.dataset.catalogos || 'cad';
+    const consulta = raiz.dataset.modo === 'consulta';
+    raiz.innerHTML = marcacao(p, consulta);
+    const el = (nome) => document.getElementById(p + '-' + nome);
+    const idFeedback = p + '-feedback';
 
-  async function alternarStatus(item) {
-    try {
-      await api.enviar('/cadastros/' + catalogoAtual + '/' + item.id, 'PUT',
-                       { ativo: item.ativo ? 0 : 1 });
-      form.feedback('cad-feedback',
-        item.ativo ? 'Registro desativado.' : 'Registro reativado.', 'ok');
-      carregar();
-    } catch (erro) {
-      form.feedback('cad-feedback', erro.message, 'erro');
-    }
-  }
+    let catalogo = 'categorias';
+    let carregado = false;
+    const apoio = { categorias: [], solucoes: [] };
 
-  async function remover(item) {
-    if (!confirm('Excluir "' + item.nome + '"?\n\nSe já houver histórico usando '
-               + 'este registro, ele será apenas desativado.')) return;
-    try {
-      const resposta = await api.enviar('/cadastros/' + catalogoAtual + '/' + item.id,
-                                        'DELETE');
-      form.feedback('cad-feedback', resposta.mensagem || 'Registro removido.', 'ok');
+    async function salvar(dados, registro) {
+      if (registro) {
+        await api.enviar('/cadastros/' + catalogo + '/' + registro.id, 'PUT', dados);
+        form.feedback(idFeedback, 'Registro atualizado.', 'ok');
+      } else {
+        await api.enviar('/cadastros/' + catalogo, 'POST', dados);
+        form.feedback(idFeedback, ROTULOS[catalogo].charAt(0).toUpperCase()
+          + ROTULOS[catalogo].slice(1) + ' cadastrado(a).', 'ok');
+      }
       await carregarApoio();
       carregar();
-    } catch (erro) {
-      form.feedback('cad-feedback', erro.message, 'erro');
     }
-  }
 
-  //------------------------------------------------------------- carga
-  async function carregarApoio() {
-    // Categorias e soluções alimentam os selects do formulário de problema.
-    try {
-      const dados = await api.buscar('/cadastros/categorias', {}, 'apoio-cat');
-      categorias = dados.itens || [];
-    } catch (erro) { categorias = []; }
-    try {
-      const dados = await api.buscar('/cadastros/solucoes', {}, 'apoio-sol');
-      solucoes = dados.itens || [];
-    } catch (erro) { solucoes = []; }
+    function abrirFormulario(registro) {
+      if (consulta) return;
+      form.abrir({
+        campos: () => CAMPOS[catalogo](apoio),
+        aoSalvar: salvar,
+        feedback: idFeedback,
+        tituloNovo: 'Novo: ' + ROTULOS[catalogo],
+        tituloEdicao: 'Editar ' + ROTULOS[catalogo],
+      }, registro);
+    }
 
-    const filtro = elemento('cad-filtro-categoria');
-    if (filtro) {
+    async function alternarStatus(item) {
+      if (consulta) return;
+      try {
+        await api.enviar('/cadastros/' + catalogo + '/' + item.id, 'PUT', { ativo: item.ativo ? 0 : 1 });
+        form.feedback(idFeedback, item.ativo ? 'Registro desativado.' : 'Registro reativado.', 'ok');
+        carregar();
+      } catch (erro) {
+        form.feedback(idFeedback, erro.message, 'erro');
+      }
+    }
+
+    async function remover(item) {
+      if (consulta) return;
+      if (!confirm('Excluir "' + item.nome + '"?\n\nSe já houver histórico usando '
+                 + 'este registro, ele será apenas desativado.')) return;
+      try {
+        const resposta = await api.enviar('/cadastros/' + catalogo + '/' + item.id, 'DELETE');
+        form.feedback(idFeedback, resposta.mensagem || 'Registro removido.', 'ok');
+        await carregarApoio();
+        carregar();
+      } catch (erro) {
+        form.feedback(idFeedback, erro.message, 'erro');
+      }
+    }
+
+    async function carregarApoio() {
+      // Categorias e soluções alimentam o filtro e os selects do problema.
+      try { apoio.categorias = (await api.buscar('/cadastros/categorias', {}, p + '-apoio-cat')).itens || []; }
+      catch (erro) { apoio.categorias = []; }
+      if (!consulta) {
+        try { apoio.solucoes = (await api.buscar('/cadastros/solucoes', {}, p + '-apoio-sol')).itens || []; }
+        catch (erro) { apoio.solucoes = []; }
+      }
+      const filtro = el('filtro-categoria');
       const atual = filtro.value;
       filtro.innerHTML = '<option value="">Todas as categorias</option>'
-        + categorias.map((c) => '<option value="' + c.id + '">'
-            + escapar(c.nome) + '</option>').join('');
+        + apoio.categorias.map((c) => '<option value="' + c.id + '">' + escapar(c.nome) + '</option>').join('');
       filtro.value = atual;
     }
-  }
 
-  async function carregar() {
-    const alvo = elemento('cad-tabela');
-    api.estadoCarregando(alvo);
-    try {
-      const dados = await api.buscar('/cadastros/' + catalogoAtual, {
-        incluir_inativos: elemento('cad-incluir-inativos').checked ? 1 : '',
-        busca: elemento('cad-busca').value || '',
-        categoria_id: catalogoAtual === 'problemas'
-          ? (elemento('cad-filtro-categoria').value || '') : '',
-      }, 'cad-lista');
+    async function carregar() {
+      const alvo = el('tabela');
+      api.estadoCarregando(alvo);
+      try {
+        const dados = await api.buscar('/cadastros/' + catalogo, {
+          incluir_inativos: el('incluir-inativos').checked ? 1 : '',
+          busca: el('busca').value || '',
+          categoria_id: catalogo === 'problemas' ? (el('filtro-categoria').value || '') : '',
+        }, p + '-lista');
 
-      form.renderizarLista(alvo, dados.itens, colunas(), {
-        aoEditar: abrirFormulario,
-        aoAlternar: alternarStatus,
-        aoRemover: remover,
-        tituloCard: (i) => '<strong>' + escapar(i.nome) + '</strong>',
-        vazio: 'Nenhum(a) ' + ROTULOS[catalogoAtual] + ' cadastrado(a)',
-        vazioDetalhe: catalogoAtual === 'problemas' && !categorias.length
-          ? 'Cadastre primeiro uma Categoria, todo problema pertence a uma.'
-          : 'Use o botão "+ Novo" para começar. Este catálogo é o vocabulário da sua operação.',
-      });
-    } catch (erro) {
-      api.estadoErro(alvo, erro.message);
-    }
-  }
-
-  //------------------------------------------------------- inicializacao
-  document.addEventListener('DOMContentLoaded', function () {
-    const subabas = elemento('cad-subabas');
-    if (subabas) {
-      subabas.addEventListener('change', () => {
-        catalogoAtual = subabas.value;
-        elemento('cad-filtro-categoria').hidden = catalogoAtual !== 'problemas';
-        elemento('cad-busca').value = '';
-        carregar();
-      });
+        form.renderizarLista(alvo, dados.itens, colunas(catalogo), {
+          somenteLeitura: consulta,
+          aoEditar: abrirFormulario,
+          aoAlternar: alternarStatus,
+          aoRemover: remover,
+          tituloCard: (i) => '<strong>' + escapar(i.nome) + '</strong>',
+          vazio: 'Nenhum(a) ' + ROTULOS[catalogo] + ' cadastrado(a)',
+          vazioDetalhe: consulta ? ''
+            : (catalogo === 'problemas' && !apoio.categorias.length
+              ? 'Cadastre primeiro uma Categoria, todo problema pertence a uma.'
+              : 'Use o botão "+ Novo" para começar. Este catálogo é o vocabulário da sua operação.'),
+        });
+      } catch (erro) {
+        api.estadoErro(alvo, erro.message);
+      }
     }
 
-    elemento('cad-novo')?.addEventListener('click', () => abrirFormulario(null));
-    elemento('cad-incluir-inativos')?.addEventListener('change', carregar);
-    elemento('cad-filtro-categoria')?.addEventListener('change', carregar);
+    function iniciarCarga() {
+      if (carregado) return;
+      carregado = true;
+      carregarApoio().then(carregar);
+    }
 
-    // Busca com atraso: consultar a cada tecla geraria uma requisição por
-    // caractere digitado.
+    el('subabas').addEventListener('change', () => {
+      catalogo = el('subabas').value;
+      el('filtro-categoria').hidden = catalogo !== 'problemas';
+      el('busca').value = '';
+      carregar();
+    });
+    el('novo')?.addEventListener('click', () => abrirFormulario(null));
+    el('incluir-inativos').addEventListener('change', carregar);
+    el('filtro-categoria').addEventListener('change', carregar);
+    // Busca com atraso: consultar a cada tecla geraria uma requisição por caractere.
     let temporizador;
-    elemento('cad-busca')?.addEventListener('input', () => {
+    el('busca').addEventListener('input', () => {
       clearTimeout(temporizador);
       temporizador = setTimeout(carregar, 350);
     });
 
-    carregarApoio().then(carregar);
-  });
+    // Só busca quando a tela aparece (a aba pode nunca ser aberta).
+    if ('IntersectionObserver' in window) {
+      const obs = new IntersectionObserver((entradas) => {
+        if (entradas.some((e) => e.isIntersecting)) { obs.disconnect(); iniciarCarga(); }
+      });
+      obs.observe(raiz);
+    } else {
+      iniciarCarga();
+    }
+    if (typeof window.aplicarPermissoesNaTela === 'function') window.aplicarPermissoesNaTela(raiz);
 
-  window.CadastrosCatalogos = { recarregar: carregar };
+    raiz._catalogos = { recarregar: () => (carregado ? carregar() : iniciarCarga()) };
+    return raiz._catalogos;
+  }
+
+  const instancias = Array.from(document.querySelectorAll('[data-catalogos]')).map(montar);
+
+  // Gestão › Cadastros › Parâmetros: sub-abas "de O.S." e "de Estoque".
+  const subabas = document.getElementById('param-subabas');
+  if (subabas) {
+    const mostrar = (id) => {
+      subabas.querySelectorAll('[data-param]').forEach((b) => b.classList.toggle('ativo', b.dataset.param === id));
+      document.querySelectorAll('.param-subaba').forEach((p) => { p.hidden = p.id !== id; });
+    };
+    subabas.addEventListener('click', (e) => {
+      const botao = e.target.closest('[data-param]');
+      if (botao) mostrar(botao.dataset.param);
+    });
+    // Sem permissão para a sub-aba aberta: abre a outra.
+    const ajustar = () => {
+      const ativa = subabas.querySelector('.ativo');
+      if (!ativa || !ativa.classList.contains('sem-permissao')) return;
+      const outra = subabas.querySelector('[data-param]:not(.sem-permissao)');
+      if (outra) mostrar(outra.dataset.param);
+    };
+    // As permissões chegam depois (geral.js marca .sem-permissao): reage à marcação.
+    new MutationObserver(ajustar).observe(subabas, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    ajustar();
+  }
+
+  window.CadastrosCatalogos = {
+    montar,
+    recarregar: () => instancias.forEach((i) => i.recarregar()),
+  };
 })();

@@ -65,6 +65,8 @@
       rotulo: (o.label && o.label !== o.value) ? o.label : (o.textContent || '').trim(),
       id: o.dataset.id || '',
       unidade: o.dataset.unidade || '',
+      // data-indisponivel="1": aparece na lista (ex.: sem saldo), mas não pode ser escolhido.
+      bloqueado: o.dataset.indisponivel === '1',
     })).filter((o) => o.valor && !vistos.has(o.valor) && vistos.add(o.valor));
   }
 
@@ -93,12 +95,18 @@
     // Campo já com um item escolhido: mostra a lista inteira para trocar.
     let termo = normalizar(input.value);
     if (termo && todas.some((o) => normalizar(o.valor) === termo)) termo = '';
-    const itens = (termo
+    const achadas = (termo
       ? todas.filter((o) => normalizar(o.valor).includes(termo) || normalizar(o.rotulo).includes(termo))
-      : todas).slice(0, MAX);
+      : todas);
+    const itens = achadas.filter((o) => !o.bloqueado).slice(0, MAX);
+    const bloqueados = achadas.filter((o) => o.bloqueado).slice(0, Math.max(0, MAX - itens.length));
     ativo = { input, itens, indice: -1 };
-    painel.innerHTML = itens.length
-      ? itens.map((o, i) => `<li role="option" data-indice="${i}">${esc(o.valor)}${o.rotulo ? `<small>${esc(o.rotulo)}</small>` : ''}</li>`).join('')
+    const aviso = !itens.length && bloqueados.length
+      ? '<li class="campo-item-vazio">Nenhum item com saldo no estoque. Dê entrada no Estoque para poder usar.</li>' : '';
+    painel.innerHTML = (itens.length || bloqueados.length)
+      ? aviso
+        + itens.map((o, i) => `<li role="option" data-indice="${i}">${esc(o.valor)}${o.rotulo ? `<small>${esc(o.rotulo)}</small>` : ''}</li>`).join('')
+        + bloqueados.map((o) => `<li class="campo-item-bloqueado" aria-disabled="true">${esc(o.valor)}${o.rotulo ? `<small>${esc(o.rotulo)}</small>` : ''}</li>`).join('')
       : `<li class="campo-item-vazio">${todas.length ? 'Nenhum item encontrado.' : 'Nenhum item disponível.'}</li>`;
     painel.hidden = false;
     posicionar();
@@ -149,7 +157,9 @@
       return true;
     }
     const alvo = normalizar(texto);
-    const achado = opcoesDe(input).find((o) => normalizar(o.valor) === alvo);
+    const opcoes = opcoesDe(input);
+    const achado = opcoes.find((o) => !o.bloqueado && normalizar(o.valor) === alvo);
+    const semSaldo = !achado && opcoes.find((o) => o.bloqueado && normalizar(o.valor) === alvo);
     if (achado) {
       if (input.value !== achado.valor) input.value = achado.valor;
       input.dataset.itemValor = achado.valor;
@@ -161,7 +171,7 @@
     input.value = '';
     delete input.dataset.itemValor;
     delete input.dataset.itemId;
-    avisar(input, 'Escolha um item da lista.');
+    avisar(input, semSaldo ? 'Este item está sem saldo no estoque.' : 'Escolha um item da lista.');
     input.dispatchEvent(new Event('input', { bubbles: true }));
     return false;
   }
@@ -193,7 +203,9 @@
     if (!input || input._campoItemLigado) return;
     // Sem a sugestão nativa do navegador (ela aceita qualquer texto).
     listaDe(input);
-    input.setAttribute('autocomplete', 'off');
+    // "off" o Chrome ignora em campo que parece nome/endereço e abre o
+    // preenchimento automático por cima da lista; um valor desconhecido ele respeita.
+    input.setAttribute('autocomplete', 'campo-item');
     input._campoItemLigado = true;
     input._campoItemAoEscolher = opcoes && opcoes.aoEscolher;
 
@@ -216,7 +228,8 @@
       if (e.key === 'ArrowDown') { e.preventDefault(); marcar(ativo.indice + 1); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); marcar(ativo.indice - 1); }
       else if (e.key === 'Enter' && ativo.indice >= 0) { e.preventDefault(); escolher(input, ativo.itens[ativo.indice]); }
-      else if (e.key === 'Escape') { fechar(); }
+      // Esc fecha só a lista, não a janela onde o campo está.
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fechar(); }
       else if (e.key === 'Tab') { fechar(); }
     }, true);   // captura: escolhe antes do Enter da própria tela (ex.: "adicionar")
     input.addEventListener('blur', () => {

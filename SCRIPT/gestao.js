@@ -467,7 +467,7 @@
 
     const LEGENDAS = {
       'painel-geral': 'Painel Geral', usuarios: 'Consulta', contratos: 'Consulta', funcionarios: 'Consulta',
-      bases: 'Consulta', jornadas: 'Controle de Ponto',
+      bases: 'Consulta', parametros: 'Consulta', jornadas: 'Controle de Ponto',
     };
 
     tabs.forEach(tab => {
@@ -519,6 +519,8 @@
     { id: 'funcionarios', aba: 'funcionarios', rotulo: 'Funcionários' },
     { id: 'contratos', aba: 'contratos', rotulo: 'Contratos' },
     { id: 'bases', aba: 'bases', rotulo: 'Bases de Atendimento' },
+    // Parâmetros: só leitura aqui; o cadastro fica em Cadastros › Parâmetros.
+    { id: 'parametros', aba: 'parametros', rotulo: 'Parâmetros', permissao: 'analise_cadastros:ver' },
   ];
 
   function consultaAtual() {
@@ -555,6 +557,7 @@
         b.type = 'button';
         b.className = 'top-tab2';
         b.dataset.consulta = c.id;
+        if (c.permissao) b.dataset.permissao = c.permissao;
         b.textContent = c.rotulo;
         nav.appendChild(b);
       });

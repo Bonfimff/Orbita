@@ -223,6 +223,8 @@
 
     const F = window.FichaRegistro;
     const chave = config.permissao || 'analise_cadastros';
+    // somenteLeitura (telas de Consulta): a ficha só mostra os dados.
+    const ler = !!config.somenteLeitura;
     alvo._itensFicha = itens;
     F.ligarTabela(alvo, '[data-fr-id]', (linha) => {
       const item = (alvo._itensFicha || []).find((i) => String(i.id) === linha.dataset.frId);
@@ -235,14 +237,15 @@
           .filter((c) => c[1] && c[1] !== '-'),
         corpo: autoria ? '<div class="cad-form-meta">' + autoria + '</div>' : '',
         editar: () => config.aoEditar(item),
-        podeEditar: F.pode(chave, 'editar'),
+        podeEditar: !ler && F.pode(chave, 'editar'),
         acoes: [{
           rotulo: item.ativo ? 'Desativar' : 'Ativar',
-          mostrar: F.pode(chave, 'editar'),
+          // A API trata ativar/desativar como criar/excluir (put_catalogo).
+          mostrar: !ler && F.pode(chave, 'excluir'),
           fn: (fechar) => { fechar(); config.aoAlternar(item); },
         }],
         excluir: async () => { F.fechar(); await config.aoRemover(item); },
-        podeExcluir: F.pode(chave, 'excluir'),
+        podeExcluir: !ler && F.pode(chave, 'excluir'),
         confirmar: false,
       });
     });
@@ -260,7 +263,8 @@
 
   //--------------------------------------------------------- inicializacao
   document.addEventListener('DOMContentLoaded', function () {
-    if (typeof window.inicializarAbasPadrao === 'function') {
+    // Só nas páginas de cadastro: Gestão tem o próprio alternador de abas.
+    if (typeof window.inicializarAbasPadrao === 'function' && elemento('cad-form')) {
       window.inicializarAbasPadrao();
     }
 

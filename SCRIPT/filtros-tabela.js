@@ -24,6 +24,9 @@
     { alvo: '#eq-tabela', filtros: ['#os-sub-equipamento .cad-busca', '#eq-filtro-tipo', '#eq-filtro-ponto', '#os-sub-equipamento .cad-check-inline'], busca: false },
     // Cadastros
     { alvo: '#cad-tabela', filtros: ['#analise-operacional .cad-busca', '#analise-operacional .cad-check-inline', '#cad-filtro-categoria'], busca: false },
+    // Parâmetros repetidos em O.S. (Cadastros/Consulta) e Gestão › Consulta (catalogos.js)
+    ...['oscad', 'oscons', 'gcons'].map((p) => ({ alvo: '#' + p + '-tabela',
+      filtros: ['[data-catalogos="' + p + '"] .cad-busca', '[data-catalogos="' + p + '"] .cad-check-inline', '#' + p + '-filtro-categoria'], busca: false })),
     { alvo: '#loc-tabela', filtros: ['#locais .cad-busca'], busca: false },
     // Estoque (Busca): cada bloco com seus filtros; período e Buscar acompanham o painel aberto
     { alvo: '#Lista-dos-produtos', filtros: ['#busca-bloco-produtos .busca-filtros', '#busca-bloco-produtos .busca-colunas-controle'], compartilhados: 'estoque-busca', busca: false },

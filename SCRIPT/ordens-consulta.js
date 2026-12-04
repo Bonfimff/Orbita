@@ -12,6 +12,8 @@
     { id: 'os', aba: 'busca', rotulo: 'Ordens de Serviço' },
     { id: 'bases', aba: 'bases', ver: 'bases', rotulo: 'Bases', permissoes: ['os_bases', 'os_ordens'] },
     { id: 'equipamentos', aba: 'bases', ver: 'equipamentos', rotulo: 'Equipamentos', permissoes: ['analise_cadastros', 'os_ordens', 'os_bases'] },
+    // Parâmetros (categorias, problemas, causas...): só leitura; cadastro em Cadastros › Parâmetros.
+    { id: 'parametros', aba: 'os-parametros', rotulo: 'Parâmetros', permissoes: ['analise_cadastros'] },
   ];
 
   function pode(item) {
@@ -23,6 +25,7 @@
     const ativa = document.querySelector('.content > .tab-content.active');
     if (!ativa) return null;
     if (ativa.id === 'busca') return 'os';
+    if (ativa.id === 'os-parametros') return 'parametros';
     if (ativa.id !== 'bases') return null;
     return document.getElementById('bases-vista-bases')?.hidden ? 'equipamentos' : 'bases';
   }
@@ -47,7 +50,7 @@
   }
 
   function iniciar() {
-    ['busca', 'bases'].forEach((aba) => {
+    ['busca', 'bases', 'os-parametros'].forEach((aba) => {
       const secao = document.getElementById(aba);
       const linha = secao && secao.querySelector(':scope > hr.aba-linha');
       if (!linha) return;

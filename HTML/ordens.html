@@ -5,14 +5,14 @@
   <script src="../SCRIPT/escala-tela.js?v=1"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="stylesheet" href="../CSS/geral.css?v=93" />
-  <link rel="stylesheet" href="../CSS/ordens.css?v=44" />
+  <link rel="stylesheet" href="../CSS/ordens.css?v=45" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
   <link rel="stylesheet" href="../CSS/ajuda.css?v=4" />
   <link rel="stylesheet" href="../CSS/relatorios.css?v=11" />
-  <link rel="stylesheet" href="../CSS/cadastros.css?v=2" />
+  <link rel="stylesheet" href="../CSS/cadastros.css?v=6" />
   <link rel="stylesheet" href="../CSS/explorador.css?v=1" />
   <link rel="stylesheet" href="../CSS/base-ficha.css?v=1" />
-  <link rel="stylesheet" href="../CSS/campo-item.css?v=2" />
+  <link rel="stylesheet" href="../CSS/campo-item.css?v=3" />
   <link rel="icon" href="../IMG/Icone.png" type="image/png">
   <title>Ordens de Serviço</title>
 </head>
@@ -62,12 +62,14 @@
        o botão da aba continua existindo para o alternador, mas fora do menu. -->
   <div class="abas-ocultas" hidden>
     <button class="tab-btn" data-tab="bases">Bases e Equipamentos</button>
+    <button class="tab-btn" data-tab="os-parametros">Parâmetros</button>
   </div>
 
   <div class="content">
 
     <!-- ===== ABA: GERENCIAMENTO ===== -->
     <div id="gerenciamento" class="tab-content active">
+      <button type="button" class="btn-primario os-nova-topo" id="btn-abrir-os-rapido" data-permissao="os_ordens:excluir">Nova O.S.</button>
       <h2 class="aba-legenda">Painel Geral</h2>
       <hr class="aba-linha">
 
@@ -166,6 +168,13 @@
 
     </div>
 
+    <!-- ===== CONSULTA: PARÂMETROS (só leitura; o cadastro fica em Cadastros › Parâmetros) ===== -->
+    <div id="os-parametros" class="tab-content" data-secao="Consulta">
+      <h2 class="aba-legenda">Consulta</h2>
+      <hr class="aba-linha">
+      <div data-catalogos="oscons" data-modo="consulta"></div>
+    </div>
+
     <!-- ===== ABA: BASES ===== -->
     <div id="bases" class="tab-content" data-secao="Consulta">
       <h2 class="aba-legenda">Consulta <button type="button" class="ajuda-contextual" data-ajuda="equipamentos" aria-label="Ver no manual" title="Ver no manual">i</button></h2>
@@ -252,6 +261,12 @@
         <button type="button" class="top-tab2" data-subaba="os-sub-base" data-permissao="os_bases:editar os_bases:excluir">Bases</button>
         <button type="button" class="top-tab2" data-subaba="os-sub-agendamento" data-permissao="os_agendamentos:editar os_agendamentos:excluir">Agendamento</button>
         <button type="button" class="top-tab2" data-subaba="os-sub-equipamento" data-permissao="analise_cadastros:editar analise_cadastros:excluir">Equipamentos</button>
+        <button type="button" class="top-tab2" data-subaba="os-sub-parametros" data-permissao="analise_cadastros:editar analise_cadastros:excluir">Parâmetros</button>
+      </div>
+
+      <!-- Parâmetros: a mesma tela de Gestão › Cadastros (cadastros/catalogos.js) -->
+      <div id="os-sub-parametros" class="os-subaba">
+        <div data-catalogos="oscad" data-modo="cadastro"></div>
       </div>
 
       <div id="os-sub-equipamento" class="os-subaba">
@@ -488,11 +503,9 @@
 
     <!-- ===== ABA: BUSCA ===== -->
     <div id="busca" class="tab-content">
+      <button type="button" class="btn-primario os-nova-topo" id="btn-nova-os" data-permissao="os_ordens:excluir">Nova O.S.</button>
       <h2 class="aba-legenda">Consulta</h2>
       <hr class="aba-linha">
-      <div class="os-lista-filtros os-lista-filtros-direita">
-        <button type="button" class="btn-primario" id="btn-nova-os" data-permissao="os_ordens:excluir">Nova O.S.</button>
-      </div>
 
       <!-- Controles de busca -->
       <div class="busca-controles">
@@ -671,7 +684,7 @@
   <script src="../SCRIPT/geral.js?v=43"></script>
   <script src="../SCRIPT/ficha-registro.js?v=1"></script>
   <script src="../SCRIPT/mapa-icones.js?v=6"></script>
-  <script src="../SCRIPT/filtros-tabela.js?v=10"></script>
+  <script src="../SCRIPT/filtros-tabela.js?v=11"></script>
   <script src="../SCRIPT/navegacao-subabas.js?v=4"></script>
   <script src="../SCRIPT/configuracoes.js?v=9"></script>
   <script src="../SCRIPT/protecao-print.js?v=3"></script>
@@ -679,25 +692,26 @@
   <script src="../SCRIPT/localizacao.js?v=2"></script>
   <script src="../SCRIPT/clima-painel.js?v=10"></script>
   <script src="../SCRIPT/ajuda/central.js?v=34"></script>
-  <script src="../SCRIPT/gestao-nav.js?v=14"></script>
+  <script src="../SCRIPT/gestao-nav.js?v=15"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="../SCRIPT/mapa-extras.js?v=4"></script>
   <script src="../SCRIPT/operacional/base-equipamentos.js?v=1"></script>
   <script src="../SCRIPT/exportar-tabela.js?v=3"></script>
-  <script src="../SCRIPT/campo-item.js?v=2"></script>
-  <script src="../SCRIPT/ordens.js?v=40"></script>
+  <script src="../SCRIPT/campo-item.js?v=4"></script>
+  <script src="../SCRIPT/ordens.js?v=41"></script>
   <script src="../SCRIPT/relatorios/alertas-dashboard.js?v=6"></script>
   <script src="../SCRIPT/relatorios/analise-os.js?v=2"></script>
-  <script src="../SCRIPT/operacional/equipe.js?v=8"></script>
-  <script src="../SCRIPT/operacional/frota.js?v=3"></script>
+  <script src="../SCRIPT/operacional/equipe.js?v=9"></script>
+  <script src="../SCRIPT/operacional/frota.js?v=4"></script>
   <script src="../SCRIPT/operacional/materiais.js?v=2"></script>
   <script src="../SCRIPT/relatorios/api.js?v=2"></script>
-  <script src="../SCRIPT/cadastros/formulario.js?v=4"></script>
+  <script src="../SCRIPT/cadastros/formulario.js?v=7"></script>
+  <script src="../SCRIPT/cadastros/catalogos.js?v=3"></script>
   <script src="../SCRIPT/cadastros/equipamentos.js?v=5"></script>
   <script src="../SCRIPT/operacional/explorador.js?v=8"></script>
   <script src="../SCRIPT/base-ficha.js?v=3"></script>
   <script src="../SCRIPT/operacional/equipamentos-info.js?v=8"></script>
-  <script src="../SCRIPT/ordens-consulta.js?v=2"></script>
+  <script src="../SCRIPT/ordens-consulta.js?v=3"></script>
 
   <!-- Modal de informações -->
   <div id="info-modal" class="modal" style="display: none;">

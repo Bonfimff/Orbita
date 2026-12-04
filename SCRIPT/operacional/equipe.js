@@ -56,7 +56,8 @@
       // Funcionários ativos (cadastro de Gestão), com ou sem login
       const resposta = await fetch(urlApi('/funcionarios?ativos=1'), { headers: cabecalhos() });
       const dados = await resposta.json();
-      usuariosCache = (dados && dados.funcionarios) || [];
+      // Só quem vai a campo (operacional); escritório/monitoramento fica de fora.
+      usuariosCache = ((dados && dados.funcionarios) || []).filter((f) => f.operacional !== 0);
     }
     if (!funcoesCache) {
       funcoesCache = await chamar('GET', '/funcoes-os');
@@ -165,6 +166,8 @@
       ]);
       responsavelAtual = (resp && resp.responsavel) || '';
       renderLista(membros);
+      // Veículos: o motorista é escolhido entre quem está nesta equipe.
+      document.dispatchEvent(new CustomEvent('os:equipe-atualizada', { detail: { ordem: ordemAtual, membros } }));
     } catch (erro) {
       console.warn('[equipe.js] listar', erro.message);
     }

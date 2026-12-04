@@ -30,7 +30,7 @@
     if (!document.getElementById('cap-sugestoes-comum')) {
       const lista = document.createElement('datalist');
       lista.id = 'cap-sugestoes-comum';
-      lista.innerHTML = ['NR-10', 'NR-10 SEP', 'NR-35', 'NR-33', 'NR-12', 'NR-06', 'Primeiros socorros'].map((n) => `<option>${n}</option>`).join('');
+      lista.innerHTML = ['NR-10', 'NR-10 SEP', 'NR-35', 'NR-33', 'NR-12', 'NR-06', 'CNH A', 'CNH B', 'CNH AB', 'CNH D', 'Primeiros socorros'].map((n) => `<option>${n}</option>`).join('');
       document.body.appendChild(lista);
     }
     const listaEl = raiz.querySelector('[data-caps-lista]');

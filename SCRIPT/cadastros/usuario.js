@@ -50,6 +50,7 @@
     el('usuario-cargo').value = u ? (u.credencial_acesso || '') : '';
     el('usuario-pagina-inicial').value = u ? (u.pagina_inicial || '') : '';
     el('usuario-foto').value = u ? (u.foto_url || '') : '';
+    mostrarFoto();
     el('usuario-perfil').value = u ? (u.perfil_id || '') : '';
     el('usuario-usa-customizadas').checked = u ? !!u.usa_permissoes_customizadas : false;
     window.popularChecklistContratos(el('usuario-contratos-lista'), u ? (u.contratos_autorizados || []) : []);
@@ -135,6 +136,62 @@
       mostrarErro('Erro de conexão ao salvar o usuário.');
     }
   }
+
+  // ---------------------------------------------------- foto de perfil
+  // A imagem escolhida é reduzida aqui (até 320 px, JPEG) e vai junto com o
+  // cadastro; não depende de link externo.
+  const SEM_FOTO = '../IMG/user-icon.png';
+  function mostrarFoto() {
+    const valor = el('usuario-foto').value;
+    el('usuario-foto-previa').src = valor || SEM_FOTO;
+    el('usuario-foto-remover').hidden = !valor;
+  }
+
+  function reduzirImagem(arquivo) {
+    return new Promise((resolve, reject) => {
+      const leitor = new FileReader();
+      leitor.onerror = () => reject(new Error('Não foi possível ler a imagem.'));
+      leitor.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Arquivo não é uma imagem válida.'));
+        img.onload = () => {
+          const MAX = 320;
+          const escala = Math.min(1, MAX / Math.max(img.width, img.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * escala);
+          canvas.height = Math.round(img.height * escala);
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', 0.85));
+        };
+        img.src = leitor.result;
+      };
+      leitor.readAsDataURL(arquivo);
+    });
+  }
+
+  el('usuario-foto-arquivo').addEventListener('change', async (e) => {
+    const arquivo = e.target.files && e.target.files[0];
+    if (!arquivo) return;
+    const msg = el('usuario-foto-msg');
+    if (!/^image\//.test(arquivo.type)) { msg.textContent = 'Escolha um arquivo de imagem.'; return; }
+    try {
+      el('usuario-foto').value = await reduzirImagem(arquivo);
+      msg.textContent = 'Foto pronta. Ela é gravada ao salvar o usuário.';
+      mostrarFoto();
+    } catch (erro) {
+      msg.textContent = erro.message;
+    }
+  });
+  el('usuario-foto-remover').addEventListener('click', () => {
+    el('usuario-foto').value = '';
+    el('usuario-foto-arquivo').value = '';
+    el('usuario-foto-arquivo').dispatchEvent(new Event('change'));
+    el('usuario-foto-msg').textContent = 'Foto removida. A mudança é gravada ao salvar o usuário.';
+    mostrarFoto();
+  });
 
   // ---------------------------------------------------- ligações
   el('form-usuario').addEventListener('submit', salvar);

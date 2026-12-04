@@ -2806,3 +2806,10 @@ button.ponto-foto-modal-tags {
 
 /* Cadastro da base: arquivos ficam nos equipamentos */
 .bases-dica-arquivos { margin: 0; font-size: 13px; color: #64748b; }
+
+/* Botão "Nova O.S." no canto do título (Painel Geral e Consulta) */
+#gerenciamento, #busca { position: relative; }
+.os-nova-topo { position: absolute; top: 4px; right: 0; z-index: 2; }
+@media (max-width: 767px) {
+  .os-nova-topo { position: static; display: block; margin: 0 0 12px auto; }
+}

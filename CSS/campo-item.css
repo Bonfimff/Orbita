@@ -26,3 +26,7 @@
 @media (max-width: 767px) {
   .campo-item-lista { font-size: 16px; }
 }
+
+/* Item que aparece mas não pode ser escolhido (ex.: sem saldo no estoque) */
+.campo-item-lista li.campo-item-bloqueado { cursor: not-allowed; color: #94a3b8; background: none; }
+.campo-item-lista li.campo-item-bloqueado small { color: #b45309; }

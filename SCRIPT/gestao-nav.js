@@ -50,7 +50,7 @@
     // `grupo` - abas da página que pertencem a esta subárea; os botões nativos
     // delas saem do menu e viram as pílulas do topo da aba (gestao.js).
     { id: 'consulta',     rotulo: 'Consulta',          pagina: 'gestao.html',     tab: 'usuarios',     modulo: 'gestao',
-      grupo: ['usuarios', 'funcionarios', 'contratos', 'bases'] },
+      grupo: ['usuarios', 'funcionarios', 'contratos', 'bases', 'parametros'] },
     // Cadastros: só a entrada de dados (formulários).
     { id: 'cadastros',    rotulo: 'Cadastros',         pagina: 'cadastros.html',  tab: null,           modulo: 'cadastros' },
     { id: 'jornadas',     rotulo: 'Controle de Ponto', pagina: 'gestao.html',     tab: 'jornadas',     modulo: 'jornada', permissao: 'jornada_admin' },
