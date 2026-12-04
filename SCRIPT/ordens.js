@@ -4107,6 +4107,49 @@ document.addEventListener('DOMContentLoaded', () => {
   abrirOSDoLink();
 });
 
+// Celular: a edição da O.S. ocupa o espaço entre a barra superior e a
+// inferior; mede as duas para o CSS (as alturas mudam com o tamanho da tela).
+(function () {
+  // Celular com a edição aberta: some a barra inferior, o menu e o sininho;
+  // no lugar do menu entra a seta de voltar (fecha salvando, como o X).
+  function botaoVoltar() {
+    let botao = document.querySelector('.os-voltar-topo');
+    if (botao) return botao;
+    const lugar = document.querySelector('.top-bar-left') || document.querySelector('.top-bar');
+    if (!lugar) return null;
+    botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = 'os-voltar-topo';
+    botao.setAttribute('aria-label', 'Voltar');
+    botao.title = 'Voltar';
+    botao.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" '
+      + 'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+    botao.addEventListener('click', () => { void sairDaEdicaoComAutosave(); });
+    lugar.insertBefore(botao, lugar.firstChild);
+    return botao;
+  }
+
+  function medir() {
+    const raiz = document.documentElement;
+    const modal = document.getElementById('modal-editar-os');
+    const celular = window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
+    const aberto = Boolean(celular && modal && modal.style.display && modal.style.display !== 'none');
+    if (aberto) botaoVoltar();
+    document.body.classList.toggle('os-edicao-aberta', aberto);
+    const topo = document.querySelector('.top-bar');
+    const base = document.querySelector('.nav-inferior');
+    const visivel = (el) => el && getComputedStyle(el).display !== 'none';
+    raiz.style.setProperty('--os-area-topo', (visivel(topo) ? topo.offsetHeight : 0) + 'px');
+    raiz.style.setProperty('--os-area-base', (visivel(base) ? base.offsetHeight : 0) + 'px');
+  }
+  window.addEventListener('resize', medir);
+  document.addEventListener('DOMContentLoaded', () => {
+    medir();
+    const modal = document.getElementById('modal-editar-os');
+    if (modal) new MutationObserver(medir).observe(modal, { attributes: true, attributeFilter: ['style'] });
+  });
+})();
+
 //------------------------------------------------ link compartilhável da O.S.
 function linkDaOS(id) {
   return new URL('ordens.html?os=' + encodeURIComponent(id), window.location.href).href;

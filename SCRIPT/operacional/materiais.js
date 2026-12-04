@@ -94,8 +94,10 @@
         ? '<small class="mat-dev-ok">devolvido ao estoque</small>'
         : '<small class="mat-dev-pend">devolução pendente</small>';
     };
-    alvo.innerHTML = '<table class="mat-tabela"><thead><tr><th>Material</th><th>Un.</th><th>Despachado</th>'
-      + '<th>Usado</th><th>Devolver</th></tr></thead><tbody>'
+    // Celular mostra os títulos abreviados (ver ordens.css).
+    const th = (longo, curto) => '<th><span class="mat-th-longo">' + longo + '</span><span class="mat-th-curto">' + curto + '</span></th>';
+    alvo.innerHTML = '<table class="mat-tabela"><thead><tr><th>Material</th><th>Un.</th>' + th('Despachado', 'Desp.')
+      + th('Usado', 'Usado') + th('Devolver', 'Dev.') + '</tr></thead><tbody>'
       + itens.map((d, i) => {
         const semCadastro = !d.produto_id;
         return '<tr' + (semCadastro ? ' class="mat-sem-cadastro" title="Item fora do cadastro do estoque"' : '') + '>'

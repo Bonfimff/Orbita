@@ -2841,3 +2841,66 @@ button.ponto-foto-modal-tags {
 #os-op-materiais-secao .mat-fora-item input { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
 #os-op-materiais-secao .mat-fora-qtd { flex: 0 0 80px; padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
 #os-op-materiais-secao .mat-fora-un { flex: 0 0 64px; padding: 8px; border: 1px solid #ccc; border-radius: 4px; background: #f3f4f6; color: #475569; }
+
+#os-op-materiais-secao .mat-th-curto { display: none; }
+
+.os-voltar-topo { display: none; }
+
+/* Celular: a edição da O.S. deixa de flutuar e ocupa o centro da página,
+   entre a barra superior e a barra inferior (alturas medidas em ordens.js). */
+@media (max-width: 768px) {
+  #modal-editar-os {
+    top: var(--os-area-topo, 60px) !important;
+    bottom: var(--os-area-base, 66px) !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    left: 0 !important;
+    right: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    align-items: stretch !important;
+    overflow: hidden !important;
+  }
+  #modal-editar-os .modal-content {
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    height: 100%;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 16px 12px 28px !important;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+  #modal-editar-os .modal-content > h3 { padding: 0 86px 0 0; text-align: left; font-size: 18px; }
+  #modal-editar-os #edit-os-tecnico-legenda { text-align: left; padding-right: 86px; }
+  #modal-editar-os button.modal-os-fechar { top: 12px; right: 12px; }
+
+  /* Edição aberta: sem barra inferior, menu e sininho; seta de voltar no topo. */
+  body.os-edicao-aberta .nav-inferior,
+  body.os-edicao-aberta .menu-toggle,
+  body.os-edicao-aberta .sino-notificacoes { display: none !important; }
+  body.os-edicao-aberta .os-voltar-topo {
+    display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+    width: 40px; height: 40px; margin-right: 6px; padding: 0; border: 0; border-radius: 6px;
+    background: none; color: #fff; cursor: pointer;
+  }
+  body.os-edicao-aberta .os-voltar-topo:active { background: rgba(255,255,255,.12); }
+
+  /* Materiais: tabela cabe na largura (rola de lado só se precisar). */
+  #os-op-materiais-despacho { max-width: 100%; overflow-x: auto; }
+  #os-op-materiais-secao .mat-tabela { font-size: 12px; }
+  #os-op-materiais-secao .mat-tabela th { padding: 5px 4px; font-size: 10px; letter-spacing: 0; }
+  #os-op-materiais-secao .mat-tabela td { padding: 6px 4px; overflow-wrap: anywhere; }
+  #os-op-materiais-secao .mat-tabela td:first-child { min-width: 90px; text-align: left; }
+  #os-op-materiais-secao .mat-th-longo { display: none; }
+  #os-op-materiais-secao .mat-th-curto { display: inline; }
+  #modal-editar-os .modal-etapa { padding-left: 10px !important; padding-right: 10px !important; }
+  #modal-editar-os #os-op-materiais-secao { padding-left: 10px !important; padding-right: 10px !important; }
+  #os-op-materiais-secao .mat-tabela .mat-usado { width: 44px; padding: 4px !important; }
+  #os-op-materiais-secao .mat-tabela .os-op-mat-estornar { padding: 5px 6px !important; font-size: 11px !important; min-width: 0 !important; }
+  #modal-editar-os .modal-etapa .os-pontos-secao, #modal-editar-os .os-pontos-secao { padding-left: 8px !important; padding-right: 8px !important; }
+}
