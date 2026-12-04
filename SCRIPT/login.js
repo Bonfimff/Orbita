@@ -31,6 +31,19 @@ document.addEventListener('DOMContentLoaded', () => {
     togglePwd.title = visivel ? 'Ocultar senha' : 'Mostrar senha';
   });
 
+  // Mesmo olho nos campos de criar a senha (troca da senha provisória).
+  document.querySelectorAll('.toggle-senha[data-alvo]').forEach((botao) => {
+    botao.addEventListener('click', () => {
+      const campo = document.getElementById(botao.dataset.alvo);
+      if (!campo) return;
+      const visivel = campo.type === 'password';
+      campo.type = visivel ? 'text' : 'password';
+      botao.classList.toggle('visivel', visivel);
+      botao.setAttribute('aria-label', visivel ? 'Ocultar senha' : 'Mostrar senha');
+      botao.title = visivel ? 'Ocultar senha' : 'Mostrar senha';
+    });
+  });
+
 
   //======================================================================================================
   // PÁGINA INICIAL
