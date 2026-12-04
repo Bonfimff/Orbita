@@ -215,14 +215,13 @@
       }
       const pico = serie.reduce((m, p) => ((Number(p.reincidencias) || 0) > (m ? m.reincidencias : 0) ? p : m), null);
       const mais = dados.problema_mais_repetido;
-      alvo.innerHTML = '<div class="painel-cards">'
-        + cartao({ rotulo: 'Reincidências', valor: api.numero(dados.total), icone: 'reincidencia', tom: 'erro',
-                   detalhe: api.numero(dados.pontos) + ' ponto(s)' })
-        + (pico ? cartao({ rotulo: 'Período com mais', valor: escapar(pico.rotulo), icone: 'relogio',
-                           tom: 'neutro', detalhe: api.numero(pico.reincidencias) + ' reincidência(s)' }) : '')
-        + (mais ? cartao({ rotulo: 'Problema que mais voltou', valor: escapar(mais.problema), icone: 'problema',
-                           tom: 'neutro', detalhe: api.numero(mais.vezes) + ' vez(es)' }) : '')
-        + '</div><div class="rel-reinc-tabela"></div>'
+      // Resumo em uma frase, no lugar de cards: lê-se como texto de relatório.
+      const qtd = (n, um, varios) => api.numero(n) + ' ' + (Number(n) === 1 ? um : varios);
+      const frases = [qtd(dados.total, 'reincidência', 'reincidências') + ' em ' + qtd(dados.pontos, 'ponto', 'pontos') + '.'];
+      if (pico) frases.push('O período com mais casos foi ' + pico.rotulo + ', com ' + qtd(pico.reincidencias, 'reincidência', 'reincidências') + '.');
+      if (mais) frases.push('O problema que mais voltou foi ' + mais.problema + ', ' + qtd(mais.vezes, 'vez', 'vezes') + '.');
+      alvo.innerHTML = '<p class="rel-ajuda rel-resumo">' + escapar(frases.join(' ')) + '</p>'
+        + '<div class="rel-reinc-tabela"></div>'
         + (dados.total > dados.itens.length
           ? '<p class="rel-aviso rel-aviso-inline">Mostrando as ' + dados.itens.length + ' mais recentes de '
             + api.numero(dados.total) + '. A lista completa está na aba Reincidência.</p>' : '');

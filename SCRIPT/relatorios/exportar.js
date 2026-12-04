@@ -109,7 +109,7 @@
 
   // Blocos (títulos, indicadores, gráficos e tabelas) de um trecho da tela,
   // na ordem em que aparecem.
-  const SELETOR = 'h3, .painel-cards, svg.rel-svg, table.rel-tabela';
+  const SELETOR = 'h3, p.rel-resumo, .painel-cards, svg.rel-svg, table.rel-tabela';
   async function coletar(raiz, comTitulos = true) {
     const blocos = [];
     const itens = [...(raiz.matches(SELETOR) ? [raiz] : []), ...raiz.querySelectorAll(SELETOR)];
@@ -117,6 +117,8 @@
       if (!visivel(el) || el.closest('.rel-filtros, .rel-filtros-barra, .rel-detalhe')) continue;
       if (el.matches('h3')) {
         if (comTitulos && texto(el)) blocos.push({ tipo: 'titulo', texto: texto(el) });
+      } else if (el.matches('p.rel-resumo')) {
+        if (texto(el)) blocos.push({ tipo: 'texto', texto: texto(el) });
       } else if (el.matches('.painel-cards')) {
         const b = indicadores(el);
         if (b) blocos.push(b);
