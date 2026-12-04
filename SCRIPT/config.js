@@ -145,6 +145,12 @@
     localStorage.removeItem('token');
     localStorage.removeItem('usuario');
     localStorage.removeItem('userData');
+    // Link compartilhado de O.S.: volta para ele depois do login.
+    try {
+      if (/[?&]os=\d+/.test(window.location.search)) {
+        sessionStorage.setItem('kernel:voltar', window.location.pathname + window.location.search);
+      }
+    } catch (e) { /* sem sessionStorage: segue para o login */ }
     window.location.href = urlLogin();
   }
 

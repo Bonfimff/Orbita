@@ -17,6 +17,7 @@ let despachoResponsaveis = [];
 let despachoIntegrantes = [];
 let despachoVeiculos = [];
 let despachoItens = [];
+let numeroOSModal = '';
 let despachoIdRetiradaManual = null;
 let materiaisAdicionados = [];
 let materiaisBasesAdicionados = [];
@@ -2712,7 +2713,7 @@ async function abrirFichaOS(id) {
 async function abrirModalEdicao(id) {
   const fim = window.mostrarCarregandoLogo ? window.mostrarCarregandoLogo() : null;
   try {
-    await abrirModalEdicaoInterno(id);
+    return await abrirModalEdicaoInterno(id);
   } finally {
     if (fim) fim();
   }
@@ -2722,8 +2723,9 @@ async function abrirModalEdicaoInterno(id) {
   try {
     const resp = await fetch(osApiUrl(`ordens/buscar/${id}`), { headers: authHeaders() });
     const data = await resp.json();
-    if (!resp.ok || data.status !== 'ok') return;
+    if (!resp.ok || data.status !== 'ok') return false;
     const os = data.ordem;
+    numeroOSModal = os.numero_os || '';
 
     const statusEfetivo = obterStatusEfetivoOS(os);
     const statusEmAtendimento = STATUS_EM_ATENDIMENTO.includes(statusEfetivo);
@@ -2792,8 +2794,10 @@ async function abrirModalEdicaoInterno(id) {
     if (window.OSMateriais && typeof window.OSMateriais.carregar === 'function') {
       window.OSMateriais.carregar(os.id, os.numero_os);
     }
+    return true;
   } catch (e) {
     console.error('Erro ao carregar OS para edição:', e);
+    return false;
   }
 }
 
@@ -4093,7 +4097,110 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-fechar-modal-os')?.addEventListener('click', () => {
     void sairDaEdicaoComAutosave();
   });
+  document.getElementById('btn-compartilhar-os')?.addEventListener('click', () => {
+    void compartilharLinkOS();
+  });
+  document.getElementById('btn-resumo-os')?.addEventListener('click', () => {
+    void compartilharResumoOS();
+  });
+  abrirOSDoLink();
 });
+
+//------------------------------------------------ link compartilhável da O.S.
+function linkDaOS(id) {
+  return new URL('ordens.html?os=' + encodeURIComponent(id), window.location.href).href;
+}
+
+function avisoLinkCopiado(texto) {
+  document.querySelector('.modal-os-copiado')?.remove();
+  const aviso = document.createElement('div');
+  aviso.className = 'modal-os-copiado';
+  aviso.setAttribute('role', 'status');
+  aviso.textContent = texto;
+  document.body.appendChild(aviso);
+  setTimeout(() => aviso.remove(), 2500);
+}
+
+async function copiarTexto(texto) {
+  try {
+    await navigator.clipboard.writeText(texto);
+    return true;
+  } catch (e) { /* tenta o modo antigo abaixo */ }
+  const campo = document.createElement('textarea');
+  campo.value = texto;
+  campo.setAttribute('readonly', '');
+  campo.style.cssText = 'position:fixed;top:-1000px;opacity:0;';
+  document.body.appendChild(campo);
+  campo.select();
+  let copiou = false;
+  try { copiou = document.execCommand('copy'); } catch (e) { copiou = false; }
+  campo.remove();
+  return copiou;
+}
+
+// Celular: abre o compartilhamento do aparelho (WhatsApp, e-mail...);
+// computador: copia. Devolve true quando já resolveu pelo celular.
+async function compartilharNoAparelho(dados) {
+  const toque = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  if (!toque || !navigator.share) return false;
+  try {
+    await navigator.share(dados);
+    return true;
+  } catch (e) {
+    return Boolean(e && e.name === 'AbortError');
+  }
+}
+
+async function compartilharLinkOS() {
+  const id = document.getElementById('edit-os-id')?.value;
+  if (!id) return;
+  const url = linkDaOS(id);
+  const numero = numeroOSModal;
+  if (await compartilharNoAparelho({ title: numero ? 'O.S. ' + numero : 'Ordem de Serviço', url })) return;
+  if (await copiarTexto(url)) avisoLinkCopiado('Link da O.S. copiado');
+  else window.prompt('Copie o link da O.S.:', url);
+}
+
+// Resumo do atendimento para mandar no grupo (WhatsApp usa *negrito*).
+function textoResumoOS() {
+  const id = document.getElementById('edit-os-id')?.value;
+  const opcao = (sel) => {
+    const el = document.getElementById(sel);
+    if (!el || !el.value || el.value === 'na') return '';
+    return (el.options[el.selectedIndex]?.textContent || '').trim();
+  };
+  const valor = (sel) => (document.getElementById(sel)?.value || '').trim();
+  const status = valor('edit-os-status-atual');
+  const linhas = ['*O.S. ' + (numeroOSModal || id) + '*'];
+  if (status) linhas.push('Status: ' + (status === 'Chegada no Local' ? 'Em Atuação no Local' : status));
+  linhas.push('');
+  [['Problema identificado', opcao('an-problema')],
+   ['Causa', opcao('an-causa')],
+   ['Solução', opcao('an-solucao')],
+   ['Descrição do atendimento', valor('fech-procedimento')],
+   ['Situação final', valor('fech-situacao')]]
+    .forEach(([rotulo, texto]) => { if (texto) linhas.push('*' + rotulo + ':* ' + texto); });
+  linhas.push('', 'Detalhes da O.S.: ' + linkDaOS(id));
+  return linhas.join('\n');
+}
+
+async function compartilharResumoOS() {
+  if (!document.getElementById('edit-os-id')?.value) return;
+  const texto = textoResumoOS();
+  if (await compartilharNoAparelho({ text: texto })) return;
+  if (await copiarTexto(texto)) avisoLinkCopiado('Resumo da O.S. copiado');
+  else window.prompt('Copie o resumo da O.S.:', texto);
+}
+
+// ordens.html?os=<id>: abre a O.S. direto (o login já trouxe o usuário de volta).
+async function abrirOSDoLink() {
+  const id = new URLSearchParams(window.location.search).get('os');
+  if (!id || !/^\d+$/.test(id) || !localStorage.getItem('token')) return;
+  const abriu = await abrirModalEdicao(id);
+  // Tira o parâmetro para um F5 depois de fechar não reabrir a O.S.
+  try { history.replaceState(null, '', window.location.pathname + window.location.hash); } catch (e) { /* segue */ }
+  if (!abriu) alert('Não foi possível abrir esta O.S. Ela pode não existir ou não estar liberada para você.');
+}
 
 // Ao alocar equipe, veículo ou material, o servidor passa os pontos
 // "Pendente" para "Em Preparo"; aqui o seletor é atualizado na hora.

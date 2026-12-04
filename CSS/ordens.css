@@ -2383,7 +2383,13 @@ button.ponto-foto-modal-tags {
   z-index: 5;
 }
 .modal-os-fechar:hover { color: #111; border-color: var(--cor-primaria); background: #faf7f1; }
-#modal-editar-os .modal-content > h3 { padding: 0 40px; }
+#modal-editar-os .modal-content > h3 { padding: 0 84px; }
+#modal-editar-os button.modal-os-compartilhar { right: 54px; }
+.modal-os-copiado {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 10000;
+  padding: 6px 10px; border-radius: 8px; background: #1a1a1a; color: #fff;
+  font-size: 12px; white-space: nowrap; pointer-events: none;
+}
 
 .ponto-status-select.ponto-status-em-preparo {
   background: #f6efe2;

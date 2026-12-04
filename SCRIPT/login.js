@@ -72,6 +72,16 @@ document.addEventListener('DOMContentLoaded', () => {
     return 'HTML/ordens.html';
   }
 
+  // Link de O.S. aberto sem login: depois de entrar, volta direto para ele.
+  function destinoGuardado() {
+    let destino = null;
+    try {
+      destino = sessionStorage.getItem('kernel:voltar');
+      sessionStorage.removeItem('kernel:voltar');
+    } catch (e) { return null; }
+    return destino && /^\/(?:[\w-]+\/)*HTML\/ordens\.html\?os=\d+$/.test(destino) ? destino : null;
+  }
+
   //======================================================================================================
   // FUNÇÃO PRINCIPAL: Enviar Formulário de Login
   // Realiza a autenticação do usuário, envia os dados para o servidor e trata o retorno do login.
@@ -100,7 +110,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Salva dados no navegador
         localStorage.setItem('usuario', JSON.stringify(result.usuario));
         localStorage.setItem('token', result.token);
-        window.location.href = await destinoInicial(result.token);
+        window.location.href = destinoGuardado() || await destinoInicial(result.token);
       } else {
         errorEl.textContent = result.mensagem || 'Usuário ou senha inválidos.';
         errorEl.style.display = 'block';

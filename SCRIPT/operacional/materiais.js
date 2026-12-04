@@ -65,16 +65,28 @@
   }
 
   //------------------------------------------------ despachados x usados
-  function renderDespacho() {
+  function renderDespacho(materiais) {
     const alvo = elemento('os-op-materiais-despacho');
     if (!alvo) return;
     const itens = resumoAtual.despachados || [];
     const devolucoes = resumoAtual.devolucoes || [];
-    if (!itens.length) {
+    // Lançados à mão que não vieram no despacho entram na mesma tabela.
+    const fora = (Array.isArray(materiais) ? materiais : [])
+      .filter((m) => m.origem === 'fora_despacho' && m.status === 'utilizado');
+    if (!itens.length && !fora.length) {
       alvo.innerHTML = '';
       return;
     }
     const fechada = osFechada();
+    const linhasFora = fora.map((m) => '<tr class="mat-fora">'
+      + '<td>' + escapar(m.nome_produto) + ' <small class="mat-origem">fora do despacho</small></td>'
+      + '<td>' + escapar(m.unidade || '-') + '</td>'
+      + '<td class="mat-num">—</td>'
+      + '<td class="mat-num">' + fmt(m.quantidade) + '</td>'
+      + '<td class="mat-num">' + (fechada ? '—'
+        : '<button type="button" class="btn-secundario btn-sm os-op-mat-estornar" data-id="' + m.id
+          + '" title="Remove o lançamento; a quantidade fica pendente de devolução no Estoque">Remover</button>')
+      + '</td></tr>').join('');
     const situacaoDevolucao = (nome) => {
       const d = devolucoes.find((x) => String(x.produto_nome).toLowerCase() === String(nome).toLowerCase());
       if (!d) return '';
@@ -95,7 +107,8 @@
           + ' aria-label="Quantidade usada de ' + escapar(d.nome) + '"></td>'
           + '<td class="mat-num"><span class="mat-devolver" data-i="' + i + '">' + fmt(d.devolver) + '</span>'
           + situacaoDevolucao(d.nome) + '</td></tr>';
-      }).join('') + '</tbody></table>';
+      }).join('') + linhasFora + '</tbody></table>';
+    ligarRemover(alvo);
 
     alvo.querySelectorAll('.mat-usado').forEach((campo) => {
       campo.addEventListener('input', () => {
@@ -145,8 +158,8 @@
     const lista = Array.isArray(materiais) ? materiais : [];
     const container = elemento('os-op-materiais-lista');
     if (!container) return;
-    // Os do despacho aparecem na tabela acima; aqui ficam os demais.
-    const outros = lista.filter((m) => m.origem !== 'despacho' && m.status !== 'estornado');
+    // Despacho e fora do despacho aparecem na tabela acima; aqui só lançamentos antigos.
+    const outros = lista.filter((m) => !m.origem && m.status !== 'estornado');
     if (!outros.length) { container.innerHTML = ''; return; }
     const fechada = osFechada();
     container.innerHTML = outros.map((m) => {
@@ -159,7 +172,10 @@
         + ' <span class="mat-origem">' + escapar(origem) + ' · ' + escapar(STATUS_ROTULO[m.status] || m.status) + '</span></div>'
         + acao + '</div>';
     }).join('');
+    ligarRemover(container);
+  }
 
+  function ligarRemover(container) {
     container.querySelectorAll('.os-op-mat-estornar').forEach((botao) => {
       botao.addEventListener('click', async () => {
         if (!confirm('Remover este material da O.S.? A quantidade fica pendente de devolução no Estoque.')) return;
@@ -211,7 +227,7 @@
       ]);
       resumoAtual = resumo || { despachados: [], devolucoes: [] };
       usoAlterado = false;
-      renderDespacho();
+      renderDespacho(materiais);
       renderLista(materiais);
       aplicarModoLeitura();
     } catch (erro) {
@@ -241,7 +257,6 @@
       if (!produtoId) { feedback('Escolha um material da lista do estoque.', 'erro'); return; }
       if (!quantidade || quantidade <= 0) { feedback('Informe uma quantidade válida.', 'erro'); return; }
       const un = (elemento('os-op-materiais-un') || {}).value || '';
-      if (!confirm('Lançar ' + fmt(quantidade) + ' ' + un + ' de "' + nome.value.trim() + '" nesta O.S.?\n\nSe houver peça deste material pendente de devolução nesta O.S., ela é usada primeiro; o que passar baixa do estoque.')) return;
       try {
         await chamar('POST', '/ordens/' + ordemAtual + '/materiais', {
           produto_id: produtoId, quantidade, origem: 'fora_despacho',
