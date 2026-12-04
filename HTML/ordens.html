@@ -679,7 +679,7 @@
     </div>
   </div>
 
-  <script src="../SCRIPT/config.js?v=2"></script>
+  <script src="../SCRIPT/config.js?v=3"></script>
   <script src="../SCRIPT/logo-liquido.js?v=2"></script>
   <script src="../SCRIPT/geral.js?v=43"></script>
   <script src="../SCRIPT/ficha-registro.js?v=1"></script>
@@ -698,9 +698,9 @@
   <script src="../SCRIPT/operacional/base-equipamentos.js?v=1"></script>
   <script src="../SCRIPT/exportar-tabela.js?v=3"></script>
   <script src="../SCRIPT/campo-item.js?v=4"></script>
-  <script src="../SCRIPT/ordens.js?v=41"></script>
+  <script src="../SCRIPT/ordens.js?v=42"></script>
   <script src="../SCRIPT/relatorios/alertas-dashboard.js?v=6"></script>
-  <script src="../SCRIPT/relatorios/analise-os.js?v=2"></script>
+  <script src="../SCRIPT/relatorios/analise-os.js?v=3"></script>
   <script src="../SCRIPT/operacional/equipe.js?v=9"></script>
   <script src="../SCRIPT/operacional/frota.js?v=4"></script>
   <script src="../SCRIPT/operacional/materiais.js?v=2"></script>
@@ -891,7 +891,7 @@
             <!-- Form para novo ponto (oculto por padrão) -->
             <div id="form-novo-ponto-modal" class="ponto-novo-form" style="display:none;">
               <div class="ponto-busca-id-row">
-                <input type="text" id="novo-ponto-id-local" placeholder="ID da base (ex.: BASE-CENTRO)" class="ponto-input" />
+                <input type="text" id="novo-ponto-id-local" placeholder="Código da base * (ex.: BASE-CENTRO)" class="ponto-input" />
                 <button type="button" id="btn-buscar-local-modal" class="btn-secundario btn-sm">Buscar</button>
               </div>
               <input type="text" id="novo-ponto-endereco" placeholder="Endereço *" class="ponto-input" />
@@ -944,17 +944,8 @@
               </div>
               <div class="os-form-item">
                 <label for="an-equipamento">Equipamento afetado</label>
-                <select id="an-equipamento"><option value="">Nenhum</option></select>
-              </div>
-              <div class="os-form-item os-analise-check">
-                <label class="os-check-inline">
-                  <input type="checkbox" id="an-equipamento-na">
-                  <span>Equipamento não se aplica</span>
-                </label>
-                <label class="os-check-inline">
-                  <input type="checkbox" id="an-evento-externo">
-                  <span>Evento externo (não conta como reincidência)</span>
-                </label>
+                <!-- "Não se aplica" é opção da lista (ex.: falta de energia, sem um equipamento específico) -->
+                <select id="an-equipamento"><option value="">Selecione o equipamento...</option><option value="na">Não se aplica</option></select>
               </div>
               <div class="os-form-item os-form-full campo-legado" data-campo-legado="an-observacao">
                 <label for="an-observacao">Observação da análise</label>

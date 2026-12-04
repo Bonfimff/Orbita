@@ -96,13 +96,17 @@
         console.warn('[analise-os]', caminho, erro.message);
       }
     }
+    // Equipamento: escolher sempre um; "Não se aplica" só quando nenhum
+    // equipamento específico foi afetado (ex.: falta de energia).
+    let equipamentos = [];
     try {
-      const dados = await buscar('/equipamentos?limite=300');
-      preencherSelect('an-equipamento', dados.itens, 'Nenhum',
-        (e) => ({ valor: e.id, texto: e.codigo + (e.nome ? ' · ' + e.nome : '') }));
+      equipamentos = (await buscar('/equipamentos?limite=300')).itens || [];
     } catch (erro) {
       console.warn('[analise-os] equipamentos', erro.message);
     }
+    preencherSelect('an-equipamento', equipamentos, 'Selecione o equipamento...',
+      (e) => ({ valor: e.id, texto: e.codigo + (e.nome ? ' · ' + e.nome : '') }));
+    elemento('an-equipamento')?.options[0]?.insertAdjacentHTML('afterend', '<option value="na">Não se aplica</option>');
     catalogosCarregados = true;
   }
 
@@ -198,13 +202,9 @@
     definir('an-causa', ocorrencia?.causa_id);
     definir('an-solucao', ocorrencia?.solucao_id);
     definir('an-resultado', ocorrencia?.resultado_id);
-    definir('an-equipamento', ocorrencia?.equipamento_id);
+    definir('an-equipamento', ocorrencia?.equipamento_nao_aplicavel ? 'na' : ocorrencia?.equipamento_id);
     const observacao = elemento('an-observacao');
     if (observacao) observacao.value = ocorrencia?.observacao || '';
-    const naoAplicavel = elemento('an-equipamento-na');
-    if (naoAplicavel) naoAplicavel.checked = !!ocorrencia?.equipamento_nao_aplicavel;
-    const externo = elemento('an-evento-externo');
-    if (externo) externo.checked = !!ocorrencia?.evento_externo;
   }
 
   async function carregar(ordemId) {
@@ -249,9 +249,9 @@
             causa_id: valor('an-causa'),
             solucao_id: valor('an-solucao'),
             resultado_id: valor('an-resultado'),
-            equipamento_id: valor('an-equipamento'),
-            equipamento_nao_aplicavel: elemento('an-equipamento-na')?.checked ? 1 : 0,
-            evento_externo: elemento('an-evento-externo')?.checked ? 1 : 0,
+            equipamento_id: valor('an-equipamento') === 'na' ? null : valor('an-equipamento'),
+            equipamento_nao_aplicavel: valor('an-equipamento') === 'na' ? 1 : 0,
+            // Evento externo (fora da reincidência) fica para a análise posterior: não é enviado daqui.
             observacao: elemento('an-observacao')?.value || null,
           }) });
       const corpo = await resposta.json().catch(() => null);
@@ -275,8 +275,7 @@
     elemento('an-salvar')?.addEventListener('click', salvar);
 
     // Salva sozinho: listas e caixas ao mudar; observação ao sair do campo.
-    ['an-problema', 'an-causa', 'an-solucao', 'an-resultado', 'an-equipamento',
-     'an-equipamento-na', 'an-evento-externo'].forEach((id) => {
+    ['an-problema', 'an-causa', 'an-solucao', 'an-resultado', 'an-equipamento'].forEach((id) => {
       elemento(id)?.addEventListener('change', () => setTimeout(salvar, 0));
     });
     const observacao = elemento('an-observacao');
@@ -286,13 +285,6 @@
       observacao.addEventListener('blur', () => { if (observacao.value !== valorAoEntrar) salvar(); });
     }
 
-    // Equipamento "não se aplica" e equipamento escolhido são excludentes:
-    // marcar os dois deixaria a pendência num estado ambíguo.
-    elemento('an-equipamento-na')?.addEventListener('change', (evento) => {
-      const campo = elemento('an-equipamento');
-      if (evento.target.checked && campo) campo.value = '';
-      if (campo) campo.disabled = evento.target.checked;
-    });
   });
 
   // A tela de O.S. chama isto ao abrir uma ordem (ver ordens.js).

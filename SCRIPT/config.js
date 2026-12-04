@@ -158,6 +158,9 @@
     init = init || {};
     const url = typeof input === 'string' ? input : (input && input.url) || '';
     const ehApi = url.indexOf(API_BASE_URL) === 0;
+    // Senha/usuário errados também respondem 401: no próprio login isso não é
+    // sessão expirada, e a tela precisa mostrar a mensagem em vez de recarregar.
+    const ehLogin = /\/login(\?|$)/.test(url.split('#')[0]);
 
     if (ehApi) {
       const token = localStorage.getItem('token');
@@ -169,7 +172,7 @@
     }
 
     return fetchOriginal(input, init).then(function (resposta) {
-      if (ehApi && resposta.status === 401) {
+      if (ehApi && !ehLogin && resposta.status === 401) {
         encerrarSessao();
       }
       return resposta;

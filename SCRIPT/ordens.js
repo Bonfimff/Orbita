@@ -2018,7 +2018,7 @@ function adicionarPontoForm() {
     </div>
     <div class="ponto-item-campos">
       <div class="ponto-busca-id-row">
-        <input type="text" class="ponto-id-local" placeholder="ID da base (ex.: BASE-CENTRO)" />
+        <input type="text" class="ponto-id-local" placeholder="Código da base * (ex.: BASE-CENTRO)" />
         <button type="button" class="btn-buscar-local btn-secundario btn-sm">Buscar</button>
       </div>
       <div class="ponto-endereco-row">
@@ -2441,6 +2441,25 @@ function atualizarMapaUnicoModal(pontos) {
 async function abrirOrdem(e) {
   e.preventDefault();
   const btn = document.querySelector('#form-os button[type="submit"]');
+
+  // Toda O.S. tem base: cada ponto precisa de uma base encontrada pelo código.
+  const itensPonto = Array.from(document.querySelectorAll('#os-pontos-container .ponto-item'));
+  if (!itensPonto.length) {
+    mostrarFeedback('Adicione pelo menos um ponto de atendimento com a base.', 'erro');
+    return;
+  }
+  for (const [n, item] of itensPonto.entries()) {
+    const idInput = item.querySelector('.ponto-id-local');
+    if (idInput && idInput.value.trim() && idInput.dataset.localValido !== 'true') {
+      // Código digitado mas não buscado: busca agora.
+      await buscarLocalPorId(idInput, item.querySelector('.ponto-endereco'), item.querySelector('.ponto-complemento'));
+    }
+    if (!obterIdClienteValidoDoItem(item)) {
+      mostrarFeedback(`Ponto ${n + 1}: informe o código de uma base cadastrada e clique em Buscar.`, 'erro');
+      idInput?.focus();
+      return;
+    }
+  }
   if (btn) btn.disabled = true;
 
   // Coleta pontos do formulário
@@ -2481,6 +2500,7 @@ async function abrirOrdem(e) {
       mostrarFeedback(`Ordem ${data.numero_os} aberta com sucesso${extra}!`, 'ok');
       document.getElementById('form-os').reset();
       document.getElementById('os-pontos-container').innerHTML = '';
+      adicionarPontoForm(); // já deixa um ponto para a base da próxima O.S.
       carregarDashboard();
       irParaAbaOS('busca');
       avisoRapidoOS(`Ordem ${data.numero_os} aberta${extra}.`);
@@ -2621,7 +2641,7 @@ async function abrirFichaOS(id) {
   const finalizada = status === 'Finalizada';
   const pontos = (os.pontos || []).map((p) => escapeHtml([p.endereco || '', p.complemento || '', p.status || ''].filter(Boolean).join(' · '))).filter(Boolean);
   // Base de atendimento: a base de cada ponto (sem repetir).
-  const bases = [...new Set((os.pontos || []).map((p) => p.id_cliente).filter(Boolean))];
+  const bases = [...new Set((os.pontos || []).map((p) => p.base_codigo || p.id_cliente).filter(Boolean))];
   F.abrir({
     titulo: os.numero_os || ('O.S. ' + os.id),
     subtitulo: status === 'Chegada no Local' ? 'Em Atuação no Local' : status,
@@ -3187,6 +3207,7 @@ async function adicionarPontoModal(ordemId) {
   const complemento = document.getElementById('novo-ponto-complemento')?.value.trim() || '';
 
   if (!endereco) { alert('Endereço é obrigatório.'); return; }
+  if (!idCliente) { alert('Informe o código de uma base cadastrada e clique em Buscar.'); idLocalInput?.focus(); return; }
 
   try {
     const resp = await fetch(osApiUrl(`ordens/${ordemId}/pontos`), {
@@ -3390,6 +3411,7 @@ document.addEventListener('DOMContentLoaded', async function () {
   document.getElementById('btn-limpar-os')?.addEventListener('click', () => {
     document.getElementById('form-os').reset();
     document.getElementById('os-pontos-container').innerHTML = '';
+    adicionarPontoForm();
     atualizarMapaUnicoForm();
     const fb = document.getElementById('os-feedback');
     if (fb) fb.style.display = 'none';
@@ -3404,6 +3426,8 @@ document.addEventListener('DOMContentLoaded', async function () {
 
   // ---- Adicionar ponto no formulário de abertura ----
   document.getElementById('btn-adicionar-ponto-form')?.addEventListener('click', adicionarPontoForm);
+  // Toda O.S. tem base: o formulário já começa com um ponto para informá-la.
+  if (!document.querySelector('#os-pontos-container .ponto-item')) adicionarPontoForm();
   // Atualiza mapa único quando endereço muda
   document.getElementById('os-pontos-container')?.addEventListener('input', (e) => {
     if (e.target.classList.contains('ponto-endereco') || e.target.classList.contains('ponto-complemento') || e.target.classList.contains('ponto-id-local')) {
