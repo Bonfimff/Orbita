@@ -4305,13 +4305,16 @@ function textoResumoOS() {
   const status = valor('edit-os-status-atual');
   const linhas = ['*O.S. ' + (numeroOSModal || id) + '*'];
   if (status) linhas.push('Status: ' + (status === 'Chegada no Local' ? 'Em Atuação no Local' : status));
-  linhas.push('');
-  [['Problema identificado', opcao('an-problema')],
-   ['Causa', opcao('an-causa')],
-   ['Solução', opcao('an-solucao')],
-   ['Descrição do atendimento', valor('fech-procedimento')],
-   ['Situação final', valor('fech-situacao')]]
-    .forEach(([rotulo, texto]) => { if (texto) linhas.push('*' + rotulo + ':* ' + texto); });
+  // Blocos separados por linha em branco: análise, descrição e link.
+  const bloco = (pares) => {
+    const itens = pares.filter(([, texto]) => texto).map(([rotulo, texto]) => '*' + rotulo + ':* ' + texto);
+    if (itens.length) linhas.push('', ...itens);
+  };
+  bloco([['Problema identificado', opcao('an-problema')],
+         ['Causa', opcao('an-causa')],
+         ['Solução', opcao('an-solucao')],
+         ['Situação final', valor('fech-situacao')]]);
+  bloco([['Descrição do atendimento', valor('fech-procedimento')]]);
   linhas.push('', 'Detalhes da O.S.: ' + linkDaOS(id));
   return linhas.join('\n');
 }
