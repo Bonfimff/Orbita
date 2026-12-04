@@ -213,31 +213,98 @@
     const selecionados = () => Array.from(selecao).map(itemDe).filter((i) => i.obj);
 
     // ------------------------------------------------------------ ações
+    const PELO_NOME = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', txt: 'text/plain' };
+    function tipoVisual(a) {
+      const ext = (a.nome.split('.').pop() || '').toLowerCase();
+      return /^(application\/pdf|image\/|text\/)/.test(a.mime || '') ? a.mime : (PELO_NOME[ext] || '');
+    }
+
+    async function buscarArquivo(a, tipo) {
+      const resp = await fetch(url(`${base}/arquivos/${a.id}`), { headers: auth() });
+      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(d.mensagem || 'Não foi possível abrir o arquivo.'); }
+      const conteudo = await resp.blob();
+      return tipo ? new Blob([conteudo], { type: tipo }) : conteudo;
+    }
+
+    // Imagem, PDF e texto abrem numa janela suspensa sobre a tela (mesmo
+    // visual do visualizador de fotos das O.S.), com setas para passar pelos
+    // outros arquivos visualizáveis da pasta. O resto é baixado.
     async function abrir(item, baixar) {
       if (item.tipo === 'pasta') { ir(item.id); return; }
       const a = item.obj;
-      const ext = (a.nome.split('.').pop() || '').toLowerCase();
-      const PELO_NOME = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', txt: 'text/plain' };
-      const tipo = /^(application\/pdf|image\/|text\/)/.test(a.mime || '') ? a.mime : (PELO_NOME[ext] || '');
-      const visualiza = Boolean(tipo);
-      const aba = !baixar && visualiza ? window.open('about:blank', '_blank') : null;
+      const tipo = tipoVisual(a);
+      if (!baixar && tipo) { visualizar(item); return; }
       try {
-        const resp = await fetch(url(`${base}/arquivos/${a.id}`), { headers: auth() });
-        if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(d.mensagem || 'Não foi possível abrir o arquivo.'); }
-        const conteudo = await resp.blob();
-        const link = URL.createObjectURL(visualiza ? new Blob([conteudo], { type: tipo }) : conteudo);
-        if (aba) {
-          aba.location.href = link;
-        } else {
-          const tag = document.createElement('a');
-          tag.href = link; tag.download = a.nome;
-          document.body.appendChild(tag); tag.click(); tag.remove();
-        }
+        const link = URL.createObjectURL(await buscarArquivo(a, tipo));
+        const tag = document.createElement('a');
+        tag.href = link; tag.download = a.nome;
+        document.body.appendChild(tag); tag.click(); tag.remove();
         setTimeout(() => URL.revokeObjectURL(link), 60000);
       } catch (e) {
-        if (aba) aba.close();
         mensagem(e.message, true);
       }
+    }
+
+    function visualizar(item) {
+      const lista = chavesVisiveis().map(itemDe).filter((i) => i.obj && i.tipo !== 'pasta' && tipoVisual(i.obj));
+      let pos = Math.max(0, lista.findIndex((i) => i.obj.id === item.obj.id));
+      let link = null;
+      const v = document.createElement('div');
+      v.className = 'exp-visualizador';
+      v.innerHTML = `
+        <div class="exp-vis-fundo" data-vis="fechar"></div>
+        <div class="exp-vis-caixa" role="dialog" aria-modal="true">
+          <button type="button" class="exp-vis-fechar" data-vis="fechar" aria-label="Fechar">×</button>
+          <div class="exp-vis-corpo"></div>
+          <div class="exp-vis-rodape">
+            <button type="button" class="exp-vis-seta" data-vis="-1" aria-label="Anterior">‹</button>
+            <span class="exp-vis-nome"></span>
+            <button type="button" class="exp-vis-baixar" data-vis="baixar">Baixar</button>
+            <button type="button" class="exp-vis-seta" data-vis="1" aria-label="Próximo">›</button>
+          </div>
+        </div>`;
+      document.body.appendChild(v);
+      const corpo = v.querySelector('.exp-vis-corpo');
+      const fechar = () => {
+        if (link) URL.revokeObjectURL(link);
+        document.removeEventListener('keydown', teclas, true);
+        v.remove();
+      };
+      async function mostrar() {
+        const atual = lista[pos];
+        const tipo = tipoVisual(atual.obj);
+        v.querySelector('.exp-vis-nome').textContent = atual.obj.nome + (lista.length > 1 ? `  (${pos + 1} de ${lista.length})` : '');
+        v.querySelectorAll('.exp-vis-seta').forEach((b) => { b.hidden = lista.length < 2; });
+        corpo.innerHTML = '<div class="exp-vis-carregando">Carregando...</div>';
+        try {
+          const blob = await buscarArquivo(atual.obj, tipo);
+          if (lista[pos] !== atual) return;
+          if (link) URL.revokeObjectURL(link);
+          link = URL.createObjectURL(blob);
+          corpo.innerHTML = tipo.startsWith('image/')
+            ? `<img class="exp-vis-imagem" alt="">`
+            : `<iframe class="exp-vis-quadro" title="Visualização"></iframe>`;
+          corpo.firstElementChild.src = link;
+          corpo.firstElementChild.alt = atual.obj.nome;
+        } catch (e) {
+          corpo.innerHTML = '<div class="exp-vis-carregando"></div>';
+          corpo.firstElementChild.textContent = e.message;
+        }
+      }
+      function passar(d) { if (lista.length > 1) { pos = (pos + d + lista.length) % lista.length; mostrar(); } }
+      function teclas(e) {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fechar(); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); passar(-1); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); passar(1); }
+      }
+      document.addEventListener('keydown', teclas, true);
+      v.addEventListener('click', (e) => {
+        const acao = e.target.closest('[data-vis]')?.dataset.vis;
+        if (acao === 'fechar') fechar();
+        else if (acao === 'baixar') abrir(lista[pos], true);
+        else if (acao) passar(Number(acao));
+      });
+      mostrar();
     }
 
     async function novaPasta(pai) {
