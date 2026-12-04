@@ -3403,6 +3403,11 @@ html.sem-animacoes *, html.sem-animacoes *::before, html.sem-animacoes *::after 
 .fr-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 18px 20px 10px; border-bottom: 1px solid #eef1f4; }
 .fr-cabeca h3 { margin: 0; font-size: 18px; color: #1F2D3D; }
 .fr-sub { color: #64748b; font-size: 13px; }
+.fr-topo-botoes { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.fr-compartilhar { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0;
+  border: 1.5px solid #1a1a1a; border-radius: 50%; background: #fff; color: #1a1a1a; cursor: pointer; }
+.fr-compartilhar[hidden] { display: none; }
+.fr-compartilhar:hover { background: #f3f1ec; }
 .fr-fechar { border: none; background: none; font-size: 26px; line-height: 1; color: #64748b; cursor: pointer; padding: 0 4px; }
 .fr-conteudo { padding: 14px 20px; overflow-y: auto; }
 .fr-campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px 18px; margin: 0; }
@@ -3525,6 +3530,20 @@ body.fr-aberta { overflow: hidden; }
 .mi-filtro:empty { display: none; }
 .mi-filtro input { width: auto; margin: 0; padding: 0; }
 .mi-filtro label { display: flex; white-space: nowrap; align-items: center; gap: 4px; cursor: pointer; }
+/* Botão de filtro: só no celular, onde a caixa começa recolhida. */
+.mi-abrir { display: none; }
+@media (max-width: 768px) {
+  .mi-ctl { position: relative; padding: 6px 6px 6px 6px; font-size: 12px; }
+  .mi-ctl:not(.mi-recolhido) { padding-top: 40px; }
+  .mi-abrir { display: flex; align-items: center; justify-content: center; position: absolute; top: 4px; right: 4px;
+    width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #1F2D3D; cursor: pointer; }
+  .mi-abrir.mi-filtrando::after { content: ''; position: absolute; top: 5px; right: 5px; width: 8px; height: 8px;
+    border-radius: 50%; background: var(--cor-primaria, #a8864f); }
+  .mi-ctl.mi-recolhido { width: auto; padding: 0; }
+  .mi-ctl.mi-recolhido > :not(.mi-abrir) { display: none !important; }
+  .mi-ctl.mi-recolhido .mi-abrir { position: static; width: 36px; height: 36px; }
+  .mi-busca, .mi-contrato { padding: 5px 7px; }
+}
 
 /* Baixar planilha (SCRIPT/exportar-tabela.js): ícone ao lado do funil */
 .et-th { padding-right: 70px !important; }

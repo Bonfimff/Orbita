@@ -2698,6 +2698,7 @@ async function abrirFichaOS(id) {
     ],
     acoes: [{ rotulo: 'Ver relatório (PDF)', mostrar: finalizada, fn: () => abrirRelatorioOS(os.id) }],
     editar: () => abrirModalEdicao(os.id),
+    compartilhar: () => compartilharLinkOS(os.id, os.numero_os),
     rotuloEditar: status === 'Finalizada' || status === 'Cancelada' ? 'Ver atendimento' : 'Abrir atendimento',
     excluir: async () => {
       const resp = await fetch(osApiUrl(`ordens/excluir/${os.id}`), { method: 'DELETE', headers: authHeaders() });
@@ -4151,11 +4152,11 @@ async function compartilharNoAparelho(dados) {
   }
 }
 
-async function compartilharLinkOS() {
-  const id = document.getElementById('edit-os-id')?.value;
+async function compartilharLinkOS(idInformado, numeroInformado) {
+  const id = idInformado || document.getElementById('edit-os-id')?.value;
   if (!id) return;
   const url = linkDaOS(id);
-  const numero = numeroOSModal;
+  const numero = idInformado ? (numeroInformado || '') : numeroOSModal;
   if (await compartilharNoAparelho({ title: numero ? 'O.S. ' + numero : 'Ordem de Serviço', url })) return;
   if (await copiarTexto(url)) avisoLinkCopiado('Link da O.S. copiado');
   else window.prompt('Copie o link da O.S.:', url);

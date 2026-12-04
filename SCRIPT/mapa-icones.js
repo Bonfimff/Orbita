@@ -214,9 +214,14 @@
     const Ctl = L.Control.extend({
       options: { position: 'topright' },
       onAdd() {
-        const box = L.DomUtil.create('div', 'mi-ctl');
+        // Celular: a caixa começa recolhida num ícone de filtro.
+        const celular = window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
+        const box = L.DomUtil.create('div', 'mi-ctl' + (celular ? ' mi-recolhido' : ''));
         const rotulo = mapa._miTipos.length > 1 ? 'Buscar veículo ou base' : (mapa._miTipos[0] === 'base' ? 'Buscar base' : 'Buscar veículo');
-        box.innerHTML = '<select class="mi-contrato" aria-label="Contrato"><option value="">Todos os contratos</option></select>'
+        const ICONE_FILTRO = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>';
+        const ICONE_FECHAR = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>';
+        box.innerHTML = '<button type="button" class="mi-abrir" aria-label="Filtros do mapa" title="Filtros do mapa"></button>'
+          + '<select class="mi-contrato" aria-label="Contrato"><option value="">Todos os contratos</option></select>'
           + `<input type="search" class="mi-busca" placeholder="${rotulo}" aria-label="${rotulo}">`
           + '<div class="mi-resultados" hidden></div>'
           + '<div class="mi-filtro">'
@@ -224,12 +229,28 @@
           + '</div>';
         L.DomEvent.disableClickPropagation(box);
         L.DomEvent.disableScrollPropagation(box);
+        const abrir = box.querySelector('.mi-abrir');
+        const marcarAbrir = () => {
+          const recolhido = box.classList.contains('mi-recolhido');
+          abrir.innerHTML = recolhido ? ICONE_FILTRO : ICONE_FECHAR;
+          abrir.setAttribute('aria-expanded', String(!recolhido));
+          const filtrando = !!mapa._miContrato || Object.values(mapa._miOcultos || {}).some(Boolean);
+          abrir.classList.toggle('mi-filtrando', filtrando);
+        };
+        abrir.addEventListener('click', () => {
+          box.classList.toggle('mi-recolhido');
+          marcarAbrir();
+          if (!box.classList.contains('mi-recolhido')) box.querySelector('.mi-busca').focus({ preventScroll: true });
+        });
+        marcarAbrir();
         const input = box.querySelector('.mi-busca');
         const res = box.querySelector('.mi-resultados');
         const ir = (m) => {
           mapa.setView(m.getLatLng(), Math.max(mapa.getZoom(), 15));
           if (m.getPopup && m.getPopup()) setTimeout(() => m.openPopup(), 300);
           res.hidden = true;
+          // Celular: recolhe a caixa para o mapa aparecer inteiro.
+          if (celular) { box.classList.add('mi-recolhido'); marcarAbrir(); }
         };
         const buscar = () => {
           const q = sem(input.value.trim());
@@ -257,6 +278,7 @@
           else mapa._mi.forEach((m) => { if (m._miTipo === c.dataset.tipo) m.closePopup && m.closePopup(); });
           ajustar(mapa);
           buscar();
+          marcarAbrir();
         }));
         // Seletor de contrato: todos os liberados para o usuário, ou um só.
         const selContrato = box.querySelector('.mi-contrato');
@@ -273,6 +295,7 @@
           ajustar(mapa);
           enquadrar(mapa);
           buscar();
+          marcarAbrir();
         });
         return box;
       },

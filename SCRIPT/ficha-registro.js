@@ -34,7 +34,10 @@
       <div class="fr-janela" role="dialog" aria-modal="true" aria-labelledby="fr-titulo">
         <div class="fr-topo">
           <div class="fr-cabeca"><h3 id="fr-titulo"></h3><small class="fr-sub"></small></div>
-          <button type="button" class="fr-fechar" aria-label="Fechar">&times;</button>
+          <div class="fr-topo-botoes">
+            <button type="button" class="fr-compartilhar" aria-label="Compartilhar link" title="Compartilhar link" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></button>
+            <button type="button" class="fr-fechar" aria-label="Fechar">&times;</button>
+          </div>
         </div>
         <div class="fr-conteudo">
           <dl class="fr-campos"></dl>
@@ -46,6 +49,7 @@
     document.body.appendChild(fundo);
     fundo.addEventListener('click', (e) => {
       if (e.target === fundo || e.target.closest('.fr-fechar')) fechar();
+      if (e.target.closest('.fr-compartilhar') && atual && atual.compartilhar) atual.compartilhar();
     });
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && fundo && !fundo.hidden) fechar();
@@ -72,6 +76,7 @@
     atual = o || {};
     fundo.querySelector('#fr-titulo').textContent = atual.titulo || 'Registro';
     fundo.querySelector('.fr-sub').textContent = atual.subtitulo || '';
+    fundo.querySelector('.fr-compartilhar').hidden = typeof atual.compartilhar !== 'function';
     fundo.querySelector('.fr-campos').innerHTML = (atual.campos || [])
       .filter((c) => c && c[1] !== undefined && c[1] !== null && String(c[1]).trim() !== '')
       .map((c) => `<div${c[2] && c[2].largo ? ' class="fr-largo"' : ''}><dt>${esc(c[0])}</dt><dd>${c[2] && c[2].html ? c[1] : esc(c[1])}</dd></div>`)

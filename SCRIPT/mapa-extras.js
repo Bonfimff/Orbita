@@ -52,6 +52,12 @@
       text-decoration: none; border: 1px solid #cbd5e1; background: #fff; color: #1F2D3D; }
     .mapa-link-acoes button { background: #1F2D3D; border-color: #1F2D3D; color: #fff; }
     .mapa-link-acoes button.copiado { background: #16a34a; border-color: #16a34a; }
+    @media (max-width: 768px) {
+      .leaflet-container .leaflet-popup-content { margin: 9px 11px; font-size: 12px; line-height: 1.35; }
+      .leaflet-container .leaflet-popup-content h3, .leaflet-container .leaflet-popup-content strong { font-size: 13px; }
+      .mapa-link-acoes { gap: 5px; margin-top: 6px; padding-top: 6px; }
+      .mapa-link-acoes button, .mapa-link-acoes a { padding: 5px 8px; font-size: 11px; }
+    }
   `;
   document.head.appendChild(estilo);
 
@@ -150,6 +156,7 @@
     }
   }
 
+  // Celular: expandir e localização ficam embaixo, longe dos popups.
   const ControleBarra = L.Control.extend({
     options: { position: 'topleft' },
     onAdd(mapa) {
@@ -285,13 +292,13 @@
     this.whenReady(() => mostrarGalpoes(this));
     this.on('popupopen', aoAbrirPopup);
     if (this.options.semExpandir) return;
-    // Computador: sem +/-; o zoom fica na roda do mouse.
+    // Sem +/-: no computador o zoom fica na roda do mouse; no celular, no gesto de pinça.
+    if (this.zoomControl) this.removeControl(this.zoomControl);
     if (ehComputador()) {
-      if (this.zoomControl) this.removeControl(this.zoomControl);
       this.options.scrollWheelZoom = true;
       this.whenReady(() => this.scrollWheelZoom.enable());
     }
-    this.addControl(new ControleBarra());
+    this.addControl(new ControleBarra({ position: ehComputador() ? 'topleft' : 'bottomleft' }));
     this.on('unload', () => { if (ativo && ativo.mapa === this) voltar(); });
   });
 
