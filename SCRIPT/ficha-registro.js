@@ -35,7 +35,7 @@
         <div class="fr-topo">
           <div class="fr-cabeca"><h3 id="fr-titulo"></h3><small class="fr-sub"></small></div>
           <div class="fr-topo-botoes">
-            <button type="button" class="fr-compartilhar" aria-label="Compartilhar link" title="Compartilhar link" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></button>
+            <button type="button" class="fr-compartilhar btn-compartilhar-padrao" aria-label="Compartilhar link" title="Compartilhar link" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 13.3l7.6 4.4M15.8 6.3l-7.6 4.4"/></svg></button>
             <button type="button" class="fr-fechar" aria-label="Fechar">&times;</button>
           </div>
         </div>

@@ -3404,10 +3404,14 @@ html.sem-animacoes *, html.sem-animacoes *::before, html.sem-animacoes *::after 
 .fr-cabeca h3 { margin: 0; font-size: 18px; color: #1F2D3D; }
 .fr-sub { color: #64748b; font-size: 13px; }
 .fr-topo-botoes { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
-.fr-compartilhar { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0;
-  border: 1.5px solid #1a1a1a; border-radius: 50%; background: #fff; color: #1a1a1a; cursor: pointer; }
-.fr-compartilhar[hidden] { display: none; }
-.fr-compartilhar:hover { background: #f3f1ec; }
+/* Compartilhar: mesma bolinha do X padrão (btn-fechar-padrao), com ícone de compartilhar. */
+button.btn-compartilhar-padrao { width: 34px !important; height: 34px !important; min-width: 34px !important; min-height: 34px !important;
+  padding: 0 !important; display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  border: 1.5px solid #1a1a1a !important; border-radius: 50% !important; background: #fff !important; color: #1a1a1a !important;
+  box-shadow: none !important; transform: none !important; cursor: pointer; }
+button.btn-compartilhar-padrao:hover { background: #f3f1ec !important; }
+button.btn-compartilhar-padrao svg { width: 16px; height: 16px; }
+button.btn-compartilhar-padrao[hidden] { display: none !important; }
 .fr-fechar { border: none; background: none; font-size: 26px; line-height: 1; color: #64748b; cursor: pointer; padding: 0 4px; }
 .fr-conteudo { padding: 14px 20px; overflow-y: auto; }
 .fr-campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px 18px; margin: 0; }
@@ -3531,17 +3535,21 @@ body.fr-aberta { overflow: hidden; }
 .mi-filtro input { width: auto; margin: 0; padding: 0; }
 .mi-filtro label { display: flex; white-space: nowrap; align-items: center; gap: 4px; cursor: pointer; }
 /* Botão de filtro: só no celular, onde a caixa começa recolhida. */
-.mi-abrir { display: none; }
+.mi-ctl button.mi-abrir { display: none !important; }
 @media (max-width: 768px) {
   .mi-ctl { position: relative; padding: 6px 6px 6px 6px; font-size: 12px; }
-  .mi-ctl:not(.mi-recolhido) { padding-top: 40px; }
-  .mi-abrir { display: flex; align-items: center; justify-content: center; position: absolute; top: 4px; right: 4px;
-    width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #1F2D3D; cursor: pointer; }
-  .mi-abrir.mi-filtrando::after { content: ''; position: absolute; top: 5px; right: 5px; width: 8px; height: 8px;
-    border-radius: 50%; background: var(--cor-primaria, #a8864f); }
-  .mi-ctl.mi-recolhido { width: auto; padding: 0; }
+  .mi-ctl:not(.mi-recolhido) { padding-top: 44px; }
+  /* Mesmo desenho do X padrão: bolinha branca com borda fina. */
+  .mi-ctl button.mi-abrir { display: inline-flex !important; align-items: center; justify-content: center; position: absolute;
+    top: 5px; right: 5px; width: 34px !important; height: 34px !important; min-width: 34px !important; padding: 0 !important;
+    border: 1.5px solid #1a1a1a !important; border-radius: 50% !important; background: #fff !important; color: #1a1a1a !important;
+    box-shadow: none !important; cursor: pointer; }
+  .mi-ctl button.mi-abrir svg { width: 16px; height: 16px; }
+  .mi-abrir.mi-filtrando::after { content: ''; position: absolute; top: -2px; right: -2px; width: 10px; height: 10px;
+    border-radius: 50%; border: 2px solid #fff; background: var(--cor-primaria, #a8864f); }
+  .mi-ctl.mi-recolhido { width: auto; padding: 0; border: 0; background: transparent; box-shadow: 0 2px 8px rgba(0,0,0,.2); border-radius: 50%; }
   .mi-ctl.mi-recolhido > :not(.mi-abrir) { display: none !important; }
-  .mi-ctl.mi-recolhido .mi-abrir { position: static; width: 36px; height: 36px; }
+  .mi-ctl.mi-recolhido button.mi-abrir { position: static; }
   .mi-busca, .mi-contrato { padding: 5px 7px; }
 }
 
