@@ -423,60 +423,6 @@
     }
   }
 
-  async function carregarSugestoes() {
-    const alvo = elemento('rel-sugestoes');
-    if (!alvo) return;
-    api.estadoCarregando(alvo);
-    try {
-      const itens = await api.buscar('/reincidencias/pendentes', {}, 'sugestoes');
-      if (!itens || !itens.length) {
-        return api.estadoVazio(alvo, 'Nenhuma sugestão pendente',
-          'O sistema avisa aqui quando detectar um problema que voltou no mesmo ponto.');
-      }
-      alvo.innerHTML = '<ul class="rel-sugestoes">' + itens.map((item) =>
-        '<li class="rel-sugestao" data-vinculo="' + item.id + '">'
-        + '<div class="rel-sugestao-texto">'
-        + '<strong>' + escapar(item.ponto_codigo || 'Ponto') + ' · '
-        + escapar(item.problema || 'Problema') + '</strong>'
-        + '<small>' + escapar(item.os_atual) + ' pode ser reincidência de '
-        + escapar(item.os_origem)
-        + (item.intervalo_dias !== null && item.intervalo_dias !== undefined
-           ? ' · ' + api.dias(item.intervalo_dias) + ' depois do encerramento' : '')
-        + '</small></div>'
-        + '<div class="rel-sugestao-acoes">'
-        + '<button type="button" class="rel-btn rel-btn-primario" data-decisao="Confirmada">Confirmar</button>'
-        + '<button type="button" class="rel-btn rel-btn-secundario" data-decisao="Descartada">Descartar</button>'
-        + '</div></li>').join('') + '</ul>';
-
-      alvo.querySelectorAll('[data-decisao]').forEach((botao) => {
-        botao.addEventListener('click', async () => {
-          const item = botao.closest('.rel-sugestao');
-          const decisao = botao.dataset.decisao;
-          let justificativa = null;
-          if (decisao === 'Descartada') {
-            justificativa = window.prompt(
-              'Por que esta sugestão não é uma reincidência?');
-            // Descarte sem justificativa é recusado pelo backend; abortar aqui
-            // evita uma ida à API só para receber o erro de volta.
-            if (!justificativa || !justificativa.trim()) return;
-          }
-          botao.disabled = true;
-          try {
-            await api.enviar('/reincidencias/' + item.dataset.vinculo + '/decisao',
-              'PUT', { status: decisao, justificativa: justificativa });
-            carregarSugestoes();
-            carregarReincidencia();
-          } catch (erro) {
-            alert(erro.message);
-            botao.disabled = false;
-          }
-        });
-      });
-    } catch (erro) {
-      api.estadoErro(alvo, erro.message);
-    }
-  }
-
   //=========================================================== DRILL-DOWN
   // Padrão das tabelas: a ficha do ponto abre na janela comum (FichaRegistro).
   async function abrirDetalhePonto(pontoId) {
@@ -598,7 +544,6 @@
 
     if (aba === 'analise') { carregarResumo(); carregarGraficos(); }
     else if (aba === 'ranking') { carregarRankingPontos(); carregarRankingProblemas(); carregarReincidencia(); }
-    else if (aba === 'pendentes') carregarSugestoes();
   }
 
   //=========================================================== INICIALIZACAO

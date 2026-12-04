@@ -148,7 +148,7 @@
         '<p class="os-pendencia-total"><strong>' + dados.pendentes
         + '</strong> ocorrência(s) aguardando classificação</p>'
         + '<ul class="os-mini-lista">' + motivos.map(function (par) {
-            return '<li data-motivo="' + par[0] + '">'
+            return '<li data-pendencia-motivo="' + par[0] + '" title="Ver as ocorrências">'
               + '<span class="os-mini-rotulo">' + par[1] + '</span>'
               + '<b>' + dados[par[0]] + '</b></li>';
           }).join('') + '</ul>'
@@ -157,16 +157,59 @@
              + ' sem equipamento informado <button type="button" class="ajuda-contextual" data-ajuda="relatorios-pendentes" aria-label="Ver no manual" title="Ver no manual">i</button></small>'
            : '');
 
-      alvoPendencias.querySelectorAll('[data-motivo]').forEach((linha) => {
-        linha.addEventListener('click', () => {
-          window.location.href = 'relatorios.html?pendentes=' + linha.dataset.motivo;
-        });
-      });
       alvoPendencias.closest('.os-painel-bloco').hidden = false;
     } catch (erro) {
       console.warn('[alertas] pendencias:', erro.message);
     }
   }
+
+  // Lista das ocorrências sem classificação, na janela de detalhe da própria
+  // tela de O.S. (não é relatório: é o que falta preencher). Clicar numa
+  // linha abre a ficha da O.S. Delegado no documento para valer também na
+  // cópia do painel que aparece no sino, no celular.
+  const FALTAS = [['falta_problema', 'problema'], ['falta_causa', 'causa'],
+                  ['falta_solucao', 'solução'], ['falta_resultado', 'resultado']];
+  async function abrirPendencias(motivo) {
+    if (typeof window.abrirDetalheOS !== 'function') return;
+    const titulo = 'Classificação pendente';
+    window.abrirDetalheOS(titulo, window.htmlCarregandoLogo ? window.htmlCarregandoLogo('Carregando...') : 'Carregando...');
+    try {
+      const params = new URLSearchParams({ periodo: '12m', limite: 50 });
+      if (motivo) params.set('motivo', motivo);
+      const resp = await fetch(urlApi('/classificacao/pendentes?' + params),
+        { headers: { Authorization: 'Bearer ' + localStorage.getItem('token') } });
+      const corpo = await resp.json();
+      if (!resp.ok || corpo.status !== 'ok') throw new Error(corpo.mensagem || 'Não foi possível carregar.');
+      const itens = (corpo.dados && corpo.dados.itens) || [];
+      const total = (corpo.dados && corpo.dados.total) || itens.length;
+      const linhas = itens.map(function (i) {
+        const falta = FALTAS.filter(function (f) { return i[f[0]]; }).map(function (f) { return f[1]; }).join(', ');
+        return '<tr class="os-linha-clicavel" data-pendencia-os="' + escapar(i.ordem_id) + '" tabindex="0" title="Abrir a O.S.">'
+          + '<td><strong>' + escapar(i.numero_os || i.ordem_id) + '</strong></td>'
+          + '<td>' + escapar(i.ponto_codigo || '-') + '</td>'
+          + '<td>' + escapar(dataCurta(i.detectado_em)) + '</td>'
+          + '<td>' + escapar(falta || '-') + '</td></tr>';
+      }).join('');
+      window.abrirDetalheOS(titulo, itens.length
+        ? '<p class="os-pendencia-total">' + total + ' ocorrência(s) dos últimos 12 meses. Abra a O.S. e preencha o que falta.</p>'
+          + '<table class="estilo-tabela"><thead><tr><th>O.S.</th><th>Base</th><th>Data</th><th>Falta</th></tr></thead>'
+          + '<tbody>' + linhas + '</tbody></table>'
+          + (total > itens.length ? '<small class="os-pendencia-nota">Mostrando as ' + itens.length + ' mais recentes.</small>' : '')
+        : '<p class="os-pendencia-total">Nenhuma ocorrência pendente.</p>');
+    } catch (erro) {
+      window.abrirDetalheOS(titulo, '<p class="os-pendencia-total">' + escapar(erro.message) + '</p>');
+    }
+  }
+
+  document.addEventListener('click', function (e) {
+    const motivo = e.target.closest('[data-pendencia-motivo]');
+    if (motivo) { e.preventDefault(); abrirPendencias(motivo.dataset.pendenciaMotivo); return; }
+    const linha = e.target.closest('[data-pendencia-os]');
+    if (linha && typeof window.abrirFichaOS === 'function') {
+      if (typeof window.fecharDetalheOS === 'function') window.fecharDetalheOS();
+      window.abrirFichaOS(linha.dataset.pendenciaOs);
+    }
+  });
 
   document.addEventListener('DOMContentLoaded', function () {
     carregar();

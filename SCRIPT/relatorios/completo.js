@@ -45,11 +45,6 @@
       dimensao('equipamento', 'Equipamentos'),
       dimensao('categoria', 'Categorias'),
     ] },
-    { aba: 'pendentes', nome: 'Classificações Pendentes', itens: [
-      { id: 'pendentes', nome: 'Classificações pendentes', antes: clicar('[data-motivo=""]'),
-        alvos: ['#rel-pendencias-kpis', '#rel-tabela-pendentes'], desmarcado: true },
-      { id: 'sugestoes', nome: 'Sugestões de reincidência aguardando revisão', alvos: ['#rel-sugestoes'], desmarcado: true },
-    ] },
   ];
 
   // Vários grupos moram na mesma aba: a caixa do grupo usa uma chave própria.

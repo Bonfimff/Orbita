@@ -4024,6 +4024,9 @@ function fecharDetalheOS() {
   modal.setAttribute('aria-hidden', 'true');
 }
 
+window.abrirDetalheOS = abrirDetalheOS;
+window.fecharDetalheOS = fecharDetalheOS;
+
 function linhaDetalheOS(rotulo, valor) {
   const texto = valor == null || valor === '' ? '-' : valor;
   return `<div class="os-detalhe-linha"><span>${escapeHtml(rotulo)}</span><strong>${texto}</strong></div>`;

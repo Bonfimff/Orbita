@@ -13,8 +13,7 @@
   const elemento = (id) => document.getElementById(id);
 
   let dimensaoAtual = 'causa';
-  let motivoAtual = '';
-  const paginas = { dimensao: 1, pendentes: 1 };
+  const paginas = { dimensao: 1 };
 
   const TITULO_DIMENSAO = {
     causa: 'Causas mais recorrentes',
@@ -175,102 +174,6 @@
     }
   }
 
-  //============================================================ PENDENTES
-  function cartaoPendencia(rotulo, valor, motivo, tom) {
-    return '<div class="painel-card rel-kpi rel-kpi-clicavel" data-motivo-kpi="'
-      + motivo + '" role="button" tabindex="0">'
-      + '<span class="painel-card-label">' + escapar(rotulo) + '</span>'
-      + '<strong class="painel-card-valor rel-kpi-' + (tom || 'neutro') + '-texto">'
-      + api.numero(valor) + '</strong></div>';
-  }
-
-  async function carregarPendentes() {
-    const alvoKpis = elemento('rel-pendencias-kpis');
-    const alvoTabela = elemento('rel-tabela-pendentes');
-    api.estadoCarregando(alvoKpis);
-    api.estadoCarregando(alvoTabela);
-
-    try {
-      const resumo = await api.buscar('/classificacao/resumo',
-        filtros.parametros(), 'pend-resumo');
-
-      alvoKpis.innerHTML = [
-        cartaoPendencia('Pendentes', resumo.pendentes, '', 'erro'),
-        cartaoPendencia('Sem problema', resumo.sem_problema, 'sem_problema', 'aviso'),
-        cartaoPendencia('Sem causa', resumo.sem_causa, 'sem_causa', 'aviso'),
-        cartaoPendencia('Sem solução', resumo.sem_solucao, 'sem_solucao', 'aviso'),
-        cartaoPendencia('Sem resultado', resumo.sem_resultado, 'sem_resultado', 'aviso'),
-        cartaoPendencia('Completas', resumo.completas, '', 'sucesso'),
-      ].join('')
-      + '<div class="rel-aviso rel-aviso-inline rel-pendencia-nota">'
-      + api.percentual(resumo.percentual_completo) + ' das ocorrências do período '
-      + 'estão com classificação completa. '
-      + api.numero(resumo.sem_equipamento) + ' sem equipamento informado '
-      + '<button type="button" class="ajuda-contextual" data-ajuda="relatorios-pendentes" aria-label="Ver no manual" title="Ver no manual">i</button></div>';
-
-      alvoKpis.querySelectorAll('[data-motivo-kpi]').forEach((cartao) => {
-        cartao.addEventListener('click', () => {
-          motivoAtual = cartao.dataset.motivoKpi;
-          document.querySelectorAll('#rel-subabas-motivo .top-tab2')
-            .forEach((b) => b.classList.toggle('ativo', b.dataset.motivo === motivoAtual));
-          paginas.pendentes = 1;
-          carregarLista();
-        });
-      });
-    } catch (erro) {
-      api.estadoErro(alvoKpis, erro.message);
-    }
-
-    carregarLista();
-  }
-
-  async function carregarLista() {
-    const alvo = elemento('rel-tabela-pendentes');
-    api.estadoCarregando(alvo);
-    try {
-      const dados = await api.buscar('/classificacao/pendentes',
-        filtros.parametros({ motivo: motivoAtual, limite: 25,
-                             pagina: paginas.pendentes }), 'pend-lista');
-
-      const falta = (item) => {
-        const faltas = [];
-        if (item.falta_problema) faltas.push('problema');
-        if (item.falta_causa) faltas.push('causa');
-        if (item.falta_solucao) faltas.push('solução');
-        if (item.falta_resultado) faltas.push('resultado');
-        return faltas.length
-          ? faltas.map((f) => '<span class="rel-tag rel-tag-erro">' + f + '</span>').join(' ')
-          : '<span class="rel-tag">completa</span>';
-      };
-
-      tabelaOuCards(alvo, dados.itens, [
-        { titulo: 'O.S.', ocultarCard: true,
-          valor: (i) => '<strong>' + escapar(i.numero_os || i.ordem_id) + '</strong>'
-            + '<br><small>' + escapar(i.status_os || '') + '</small>' },
-        { titulo: 'Ponto', valor: (i) => escapar(i.ponto_codigo || '-') },
-        { titulo: 'Data', valor: (i) => api.dataCurta(i.detectado_em) },
-        { titulo: 'Problema', valor: (i) => escapar(i.problema || '-') },
-        { titulo: 'Causa', valor: (i) => escapar(i.causa || '-') },
-        { titulo: 'Solução', valor: (i) => escapar(i.solucao || '-') },
-        { titulo: 'Resultado',
-          valor: (i) => escapar(i.resultado_nome || i.resultado_texto || '-') },
-        { titulo: 'Falta', valor: falta },
-      ], {
-        tituloCard: (i) => escapar(i.numero_os || ('O.S. ' + i.ordem_id)),
-        destaqueCard: (i) => api.dataCurta(i.detectado_em),
-        vazio: 'Nenhuma ocorrência pendente',
-        vazioDetalhe: 'Todas as ocorrências do período estão classificadas.',
-      });
-
-      paginacao(elemento('rel-paginacao-pendentes'), dados.total,
-        paginas.pendentes, 25, (nova) => {
-          paginas.pendentes = nova; carregarLista();
-        });
-    } catch (erro) {
-      api.estadoErro(alvo, erro.message);
-    }
-  }
-
   //======================================================== inicializacao
   document.addEventListener('DOMContentLoaded', function () {
     elemento('cr-aplicar')?.addEventListener('click', carregarCronicos);
@@ -289,19 +192,6 @@
       });
     }
 
-    const subabasMotivo = elemento('rel-subabas-motivo');
-    if (subabasMotivo) {
-      subabasMotivo.addEventListener('click', (evento) => {
-        const botao = evento.target.closest('[data-motivo]');
-        if (!botao) return;
-        subabasMotivo.querySelectorAll('.top-tab2').forEach((b) => b.classList.remove('ativo'));
-        botao.classList.add('ativo');
-        motivoAtual = botao.dataset.motivo;
-        paginas.pendentes = 1;
-        carregarLista();
-      });
-    }
-
     // Carga sob demanda por aba, no mesmo padrão das demais.
     const carregado = {};
     document.querySelectorAll('.tab-btn[data-tab]').forEach((botao) => {
@@ -310,7 +200,6 @@
         if (!aba || carregado[aba]) return;
         if (aba === 'ranking') { carregado[aba] = true; carregarCronicos(); }
         else if (aba === 'dimensoes') { carregado[aba] = true; carregarDimensao(); }
-        else if (aba === 'pendentes') { carregado[aba] = true; carregarPendentes(); }
       }, 0));
     });
 
@@ -320,20 +209,8 @@
         const aba = document.querySelector('.tab-content.active')?.id;
         if (aba === 'ranking') { carregado[aba] = true; carregarCronicos(); }
         else if (aba === 'dimensoes') { carregado[aba] = true; carregarDimensao(); }
-        else if (aba === 'pendentes') { carregado[aba] = true; carregarPendentes(); }
       });
     }
 
-    // Deep-link vindo do Painel Geral da O.S.
-    const parametros = new URLSearchParams(window.location.search);
-    if (parametros.get('pendentes')) {
-      const motivo = parametros.get('pendentes');
-      motivoAtual = motivo === '1' ? '' : motivo;
-      document.querySelector('.tab-btn[data-tab="pendentes"]')?.click();
-      document.querySelectorAll('#rel-subabas-motivo .top-tab2')
-        .forEach((b) => b.classList.toggle('ativo', b.dataset.motivo === motivoAtual));
-      carregado.pendentes = true;
-      carregarPendentes();
-    }
   });
 })();

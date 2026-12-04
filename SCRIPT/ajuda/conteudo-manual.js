@@ -591,7 +591,7 @@ window.OrbitaAjuda.registrarSecao({
       titulo: 'Relatórios de chamados',
       corpo: [
         { tipo: 'paragrafo', texto: 'Analisa as O.S. pelo período e pelos filtros escolhidos: chamados por problema, pontos que mais se repetem, reincidência, pontos crônicos e causas.' },
-        { tipo: 'paragrafo', texto: 'Os números dependem de as O.S. estarem classificadas. A aba **Classificação Pendente** mostra o que falta preencher.' },
+        { tipo: 'paragrafo', texto: 'Os números dependem de as O.S. estarem classificadas. O quadro **Classificação pendente**, no painel da tela de O.S., avisa o que falta preencher.' },
       ],
     },
     {
@@ -603,7 +603,7 @@ window.OrbitaAjuda.registrarSecao({
       corpo: [
         { tipo: 'paragrafo', texto: 'A lista de pontos com problemas repetidos vem do histórico: mesmo ponto e mesmo problema mais de uma vez no período.' },
         { tipo: 'paragrafo', texto: 'Fica na aba **Pontos e Problemas**, junto com os rankings de pontos e de problemas e os pontos crônicos, uma seção abaixo da outra.' },
-        { tipo: 'paragrafo', texto: 'As sugestões de reincidência vinculada são só sugestões do sistema e ficam em **Classificações Pendentes**. Apenas as confirmadas entram nos indicadores.' },
+        { tipo: 'paragrafo', texto: 'As sugestões de reincidência vinculada são só sugestões do sistema e são confirmadas ou descartadas na própria O.S. Apenas as confirmadas entram nos indicadores.' },
       ],
     },
     {
@@ -620,11 +620,10 @@ window.OrbitaAjuda.registrarSecao({
     {
       id: 'relatorios-pendentes',
       grupo: 'Relatórios',
-      pagina: 'relatorios',
-      aba: 'pendentes',
+      pagina: 'ordens',
       titulo: 'Classificações pendentes',
       corpo: [
-        { tipo: 'paragrafo', texto: 'Mostra as ocorrências que ainda não têm todos os campos de análise preenchidos.' },
+        { tipo: 'paragrafo', texto: 'O quadro Classificação pendente, no painel da tela de O.S., avisa as ocorrências que ainda não têm todos os campos de análise preenchidos. Clique num motivo ou em Ver todas para ver a lista e abrir cada O.S.' },
         { tipo: 'paragrafo', texto: 'Falta de equipamento não conta como pendência nem como erro: o equipamento pode não se aplicar ao atendimento.' },
       ],
     },

@@ -24,7 +24,6 @@
       <button class="tab-btn active" data-tab="analise" data-nav-label="Análise" data-nav-icone="relatorio">Análise de Chamados</button>
       <button class="tab-btn" data-tab="ranking" data-nav-label="Pontos" data-nav-icone="mapa">Pontos e Problemas</button>
       <button class="tab-btn" data-tab="dimensoes" data-nav-label="Dimensões" data-nav-icone="busca">Causas e Soluções</button>
-      <button class="tab-btn" data-tab="pendentes" data-nav-label="Pendentes" data-nav-icone="cadastros">Classificações Pendentes</button>
       <button class="tab-btn" data-tab="auditoria" data-nav-label="Auditoria" data-nav-icone="relatorio">Auditoria</button>
       <button class="tab-btn" data-tab="fotografico" data-nav-label="Fotográfico" data-nav-icone="relatorio">Relatório Fotográfico</button>
       <button class="tab-btn" data-tab="completo" data-nav-label="Completo" data-nav-icone="relatorio">Relatório Completo</button>
@@ -214,8 +213,7 @@
 
     <!-- ===== ABA: PONTOS E PROBLEMAS =====
          Rankings, reincidência e crônicos numa aba só, uma seção abaixo da
-         outra (dados reais do período; as sugestões de vínculo ficam em
-         Classificações Pendentes). -->
+         outra (dados reais do período). -->
     <div id="ranking" class="tab-content" data-secao="Pontos e Problemas">
       <div class="aba-legenda-linha">
         <h2 class="aba-legenda">Pontos e Problemas <button type="button" class="ajuda-contextual" data-ajuda="relatorios-reincidencia" aria-label="Ver no manual" title="Ver no manual">i</button></h2>
@@ -284,34 +282,6 @@
 
       <div class="rel-tabela-area" id="rel-tabela-dimensao"></div>
       <div class="rel-paginacao" id="rel-paginacao-dimensao"></div>
-    </div>
-
-    <!-- ===== ABA: CLASSIFICAÇÃO PENDENTE ===== -->
-    <div id="pendentes" class="tab-content" data-secao="Classificações Pendentes">
-      <div class="aba-legenda-linha">
-        <h2 class="aba-legenda">Classificações Pendentes <button type="button" class="ajuda-contextual" data-ajuda="relatorios-pendentes" aria-label="Ver no manual" title="Ver no manual">i</button></h2>
-      </div>
-      <hr class="aba-linha">
-
-      <div class="painel-cards" id="rel-pendencias-kpis"></div>
-
-      <div class="opcoes-abas rel-subabas" id="rel-subabas-motivo">
-        <button type="button" class="top-tab2 ativo" data-motivo="">Todas</button>
-        <button type="button" class="top-tab2" data-motivo="sem_problema">Sem problema</button>
-        <button type="button" class="top-tab2" data-motivo="sem_causa">Sem causa</button>
-        <button type="button" class="top-tab2" data-motivo="sem_solucao">Sem solução</button>
-        <button type="button" class="top-tab2" data-motivo="sem_resultado">Sem resultado</button>
-      </div>
-
-      <div class="rel-tabela-area" id="rel-tabela-pendentes"></div>
-      <div class="rel-paginacao" id="rel-paginacao-pendentes"></div>
-
-      <section class="rel-bloco" id="rel-bloco-sugestoes">
-        <div class="rel-bloco-cabecalho">
-          <h3>Sugestões aguardando revisão <button type="button" class="ajuda-contextual" data-ajuda="relatorios-reincidencia" aria-label="Ver no manual" title="Ver no manual">i</button></h3>
-        </div>
-        <div id="rel-sugestoes"></div>
-      </section>
     </div>
 
     <!-- A aba de Catálogos que existia aqui foi promovida para a página
@@ -431,10 +401,10 @@
   <script src="../SCRIPT/relatorios/api.js?v=2"></script>
   <script src="../SCRIPT/relatorios/graficos.js?v=3"></script>
   <script src="../SCRIPT/relatorios/filtros.js?v=8"></script>
-  <script src="../SCRIPT/relatorios/painel.js?v=12"></script>
-  <script src="../SCRIPT/relatorios/extras.js?v=7"></script>
+  <script src="../SCRIPT/relatorios/painel.js?v=13"></script>
+  <script src="../SCRIPT/relatorios/extras.js?v=8"></script>
   <script src="../SCRIPT/relatorios/exportar.js?v=5"></script>
-  <script src="../SCRIPT/relatorios/completo.js?v=4"></script>
+  <script src="../SCRIPT/relatorios/completo.js?v=5"></script>
   <script src="../SCRIPT/relatorios/fotografico.js?v=2"></script>
   <script src="../SCRIPT/cadastros/auditoria.js?v=3"></script>
   <script src="../SCRIPT/contexto/painel.js?v=2"></script>
