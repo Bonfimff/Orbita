@@ -2661,6 +2661,70 @@ async function abrirRelatorioOS(id) {
   }
 }
 
+// Fotos dos pontos em miniaturas lado a lado (rolagem para o lado);
+// clicar amplia.
+function galeriaFotosOS(os) {
+  const fotos = [];
+  const ROTULO = { inicio: 'Início', execucao: 'Execução', fechamento: 'Fechamento', extra: 'Extra' };
+  (os.pontos || []).forEach((p) => (p.fotos || []).forEach((f) => {
+    if (f && f.imagem_base64) fotos.push({ src: normalizarSrcImagem(f.imagem_base64), tipo: ROTULO[f.tipo] || '', legenda: f.legenda || '', data: f.criado_em || '' });
+  }));
+  if (!fotos.length) return '';
+  const caixa = document.createElement('div');
+  caixa.className = 'os-ficha-fotos';
+  caixa.innerHTML = '<div class="os-ficha-fotos-titulo">Fotos</div><div class="os-ficha-fotos-faixa"></div>';
+  const faixa = caixa.querySelector('.os-ficha-fotos-faixa');
+  fotos.forEach((f, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'os-ficha-foto';
+    b.title = [f.tipo, f.legenda, f.data].filter(Boolean).join(' · ');
+    b.innerHTML = '<img alt="" loading="lazy"><span></span>';
+    b.querySelector('img').src = f.src;
+    b.querySelector('img').alt = 'Foto ' + (f.tipo || (i + 1));
+    b.querySelector('span').textContent = f.tipo;
+    b.addEventListener('click', () => ampliarFotoOS(fotos, i));
+    faixa.appendChild(b);
+  });
+  return caixa;
+}
+
+function ampliarFotoOS(fotos, inicial) {
+  let atual = inicial;
+  const camada = document.createElement('div');
+  camada.className = 'os-foto-ampliada';
+  camada.setAttribute('role', 'dialog');
+  camada.setAttribute('aria-modal', 'true');
+  camada.innerHTML = '<button type="button" class="os-foto-ampliada-fechar" aria-label="Fechar">×</button>'
+    + '<button type="button" class="os-foto-ampliada-nav anterior" aria-label="Foto anterior">‹</button>'
+    + '<figure><img alt=""><figcaption></figcaption></figure>'
+    + '<button type="button" class="os-foto-ampliada-nav proxima" aria-label="Próxima foto">›</button>';
+  const img = camada.querySelector('img');
+  const legenda = camada.querySelector('figcaption');
+  const mostrar = () => {
+    const f = fotos[atual];
+    img.src = f.src;
+    img.alt = 'Foto ' + (f.tipo || '');
+    legenda.textContent = [f.tipo, f.legenda, f.data].filter(Boolean).join(' · ') + '  (' + (atual + 1) + '/' + fotos.length + ')';
+    camada.querySelectorAll('.os-foto-ampliada-nav').forEach((n) => { n.hidden = fotos.length < 2; });
+  };
+  const fechar = () => { camada.remove(); document.removeEventListener('keydown', teclas, true); };
+  const ir = (passo) => { atual = (atual + passo + fotos.length) % fotos.length; mostrar(); };
+  const teclas = (e) => {
+    if (e.key === 'Escape') { e.stopPropagation(); fechar(); }
+    if (e.key === 'ArrowLeft') ir(-1);
+    if (e.key === 'ArrowRight') ir(1);
+  };
+  camada.addEventListener('click', (e) => {
+    if (e.target === camada || e.target.closest('.os-foto-ampliada-fechar')) fechar();
+    else if (e.target.closest('.anterior')) ir(-1);
+    else if (e.target.closest('.proxima')) ir(1);
+  });
+  document.addEventListener('keydown', teclas, true);
+  document.body.appendChild(camada);
+  mostrar();
+}
+
 async function abrirFichaOS(id) {
   const F = window.FichaRegistro;
   let os;
@@ -2678,6 +2742,13 @@ async function abrirFichaOS(id) {
   const pontos = (os.pontos || []).map((p) => escapeHtml([p.endereco || '', p.complemento || '', p.status || ''].filter(Boolean).join(' · '))).filter(Boolean);
   // Base de atendimento: a base de cada ponto (sem repetir).
   const bases = [...new Set((os.pontos || []).map((p) => p.base_codigo || p.id_cliente).filter(Boolean))];
+  // Chegada: a primeira entre os pontos; fechamento: o da O.S. ou o último ponto concluído.
+  const ordemData = (t) => { const m = String(t || '').match(/(\d{2})\/(\d{2})\/(\d{4})(?: (\d{2}):(\d{2}))?/); return m ? m[3] + m[2] + m[1] + (m[4] || '00') + (m[5] || '00') : ''; };
+  const datasPontos = (campo) => (os.pontos || []).map((p) => p[campo]).filter(Boolean).sort((a, b) => ordemData(a).localeCompare(ordemData(b)));
+  const chegada = datasPontos('data_chegada')[0] || '';
+  const concluidos = datasPontos('data_conclusao');
+  const todosEncerrados = (os.pontos || []).length > 0 && (os.pontos || []).every((p) => p.status === 'Finalizado' || p.status === 'Cancelado');
+  const fechamento = os.data_fechamento || (todosEncerrados ? concluidos[concluidos.length - 1] || '' : '');
   F.abrir({
     titulo: os.numero_os || ('O.S. ' + os.id),
     subtitulo: status === 'Chegada no Local' ? 'Em Atuação no Local' : status,
@@ -2688,7 +2759,7 @@ async function abrirFichaOS(id) {
       ['Base de atendimento', bases.join(', ') || 'Não informada', { largo: true }],
       ['Responsável técnico / da equipe', tecnicoExibicao(os)],
       ['Equipe em atendimento', parseListaTexto(os.equipe_membros).concat(parseListaTexto(os.equipe_adicionais)).join(', ')],
-      ['Despacho', os.data_despacho], ['Fechamento', os.data_fechamento],
+      ['Chegada ao local', chegada], ['Fechamento', fechamento],
       ['Veículos', parseListaTexto(os.veiculos_despacho).join(', ')],
       ['Descrição', os.descricao, { largo: true }],
       ['Pontos de atendimento', pontos.join('<br>'), { html: true, largo: true }],
@@ -2696,6 +2767,7 @@ async function abrirFichaOS(id) {
       ['Procedimento executado', os.procedimento_executado, { largo: true }],
       ['Situação final', os.situacao_final, { largo: true }],
     ],
+    corpo: galeriaFotosOS(os),
     acoes: [{ rotulo: 'Ver relatório (PDF)', mostrar: finalizada, fn: () => abrirRelatorioOS(os.id) }],
     editar: () => abrirModalEdicao(os.id),
     compartilhar: () => compartilharLinkOS(os.id, os.numero_os),
@@ -4129,17 +4201,21 @@ document.addEventListener('DOMContentLoaded', () => {
     return botao;
   }
 
+  let alturaTopo = 0;
   function medir() {
     const raiz = document.documentElement;
     const modal = document.getElementById('modal-editar-os');
     const celular = window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
     const aberto = Boolean(celular && modal && modal.style.display && modal.style.display !== 'none');
     if (aberto) botaoVoltar();
+    // Altura do topo medida no estado normal (fixo no modo edição ele mudaria).
+    const topoNormal = document.querySelector('.top-bar');
+    if (topoNormal && !document.body.classList.contains('os-edicao-aberta')) alturaTopo = topoNormal.offsetHeight;
     document.body.classList.toggle('os-edicao-aberta', aberto);
     const topo = document.querySelector('.top-bar');
     const base = document.querySelector('.nav-inferior');
     const visivel = (el) => el && getComputedStyle(el).display !== 'none';
-    raiz.style.setProperty('--os-area-topo', (visivel(topo) ? topo.offsetHeight : 0) + 'px');
+    raiz.style.setProperty('--os-area-topo', (visivel(topo) ? (alturaTopo || topo.offsetHeight) : 0) + 'px');
     raiz.style.setProperty('--os-area-base', (visivel(base) ? base.offsetHeight : 0) + 'px');
   }
   window.addEventListener('resize', medir);
@@ -4240,10 +4316,10 @@ async function compartilharResumoOS() {
 async function abrirOSDoLink() {
   const id = new URLSearchParams(window.location.search).get('os');
   if (!id || !/^\d+$/.test(id) || !localStorage.getItem('token')) return;
-  const abriu = await abrirModalEdicao(id);
+  // Abre a visualização da O.S. (a ficha); dali dá para ir ao atendimento.
+  await abrirFichaOS(id);
   // Tira o parâmetro para um F5 depois de fechar não reabrir a O.S.
   try { history.replaceState(null, '', window.location.pathname + window.location.hash); } catch (e) { /* segue */ }
-  if (!abriu) alert('Não foi possível abrir esta O.S. Ela pode não existir ou não estar liberada para você.');
 }
 
 // Ao alocar equipe, veículo ou material, o servidor passa os pontos
