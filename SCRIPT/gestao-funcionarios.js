@@ -251,7 +251,16 @@
     el('func-email').value = f ? (f.email || '') : '';
     el('func-observacao').value = f ? (f.observacao || '') : '';
     el('func-ativo').checked = f ? !!f.ativo : true;
-    if (el('func-operacional')) el('func-operacional').checked = f ? f.operacional !== 0 : true;
+    if (el('func-operacional')) {
+      // Com conta de acesso, quem diz se é operacional é o perfil (Gestão › Perfis).
+      const pelo = !!(f && f.operacional_pelo_perfil);
+      el('func-operacional').checked = f ? f.operacional !== 0 : true;
+      el('func-operacional').disabled = pelo;
+      const rotulo = el('func-operacional').closest('label');
+      if (rotulo) rotulo.title = pelo
+        ? 'Definido pelo perfil de acesso do usuário (permissão "Operacional" em Gestão › Perfis)'
+        : 'Vai a campo: aparece na equipe e como motorista das O.S.';
+    }
     el('func-sangue').value = f ? (f.tipo_sanguineo || '') : '';
     const m = (f && f.medicas) || {};
     el('func-med-alergias').value = m.alergias || '';
@@ -320,7 +329,7 @@
       email: el('func-email').value,
       usuario_id: el('func-usuario').value || null,
       ativo: el('func-ativo').checked,
-      ...(el('func-operacional') ? { operacional: el('func-operacional').checked } : {}),
+      ...(el('func-operacional') && !el('func-operacional').disabled ? { operacional: el('func-operacional').checked } : {}),
       observacao: el('func-observacao').value,
       tipo_sanguineo: el('func-sangue').value,
       ...(window.FichaFuncionario ? window.FichaFuncionario.dadosAdmissao() : {}),
