@@ -201,6 +201,30 @@
     resumo.innerHTML = itens.join('');
   }
 
+  // Foco ao abrir o mapa: o maior grupo de veículos (num raio de 30 km). Se
+  // estão todos espalhados, os que estão em atendimento; sem nenhum, todos.
+  const RAIO_GRUPO_M = 30000;
+  let frotaMapaFoco = [];
+  function focarFrota() {
+    if (!frotaMapa || !frotaMapaFoco.length) return;
+    frotaMapa.invalidateSize();
+    const reais = frotaMapaFoco.filter((p) => p.real);
+    const pontos = reais.length ? reais : frotaMapaFoco;
+    let grupo = [];
+    pontos.forEach((p) => {
+      const perto = pontos.filter((q) => L.latLng(p.coords).distanceTo(q.coords) <= RAIO_GRUPO_M);
+      if (perto.length > grupo.length) grupo = perto;
+    });
+    let alvo = grupo;
+    if (grupo.length < 2) {
+      const emAtendimento = pontos.filter((p) => p.emOperacao);
+      alvo = emAtendimento.length ? emAtendimento : pontos;
+    }
+    const coords = alvo.map((p) => p.coords);
+    if (coords.length === 1) frotaMapa.setView(coords[0], 14);
+    else frotaMapa.fitBounds(coords, { padding: [40, 40], maxZoom: 15 });
+  }
+
   function renderMapaFrota(lista) {
     const mapaEl = document.getElementById('frota-mapa-regiao');
     const aviso = document.getElementById('frota-mapa-sem-biblioteca');
@@ -236,15 +260,15 @@
       return;
     }
 
-    const bounds = [];
+    frotaMapaFoco = [];
     lista.forEach((veiculo, indice) => {
       const coords = obterCoordenadasVeiculo(veiculo, indice);
-      bounds.push(coords);
       const status = situacaoOperacional(veiculo);
       const marker = window.MapaIcones.veiculo(coords, corMarcador(status)).addTo(frotaMapaCamada);
       const posicaoReal = Number.isFinite(Number(veiculo?.latitude ?? veiculo?.lat))
         && Number.isFinite(Number(veiculo?.longitude ?? veiculo?.lng));
       if (!posicaoReal) marker.options.semLinkMaps = true;
+      frotaMapaFoco.push({ coords, real: posicaoReal, emOperacao: status === 'Em operação' });
       window.MapaIcones.contratos(marker, veiculo.contratos);
       window.MapaIcones.registrar(frotaMapa, marker);
 
@@ -255,16 +279,9 @@
       `);
     });
 
-    if (bounds.length === 1) {
-      frotaMapa.setView(bounds[0], 12);
-    } else {
-      frotaMapa.fitBounds(bounds, { padding: [30, 30] });
-    }
-
+    focarFrota();
     atualizarResumoMapa(lista);
-    setTimeout(() => {
-      frotaMapa.invalidateSize();
-    }, 40);
+    setTimeout(focarFrota, 40);
   }
 
   function carregarLocal() {
@@ -1760,9 +1777,7 @@
         }
 
         if (tabId === 'gerenciamento' && frotaMapa) {
-          setTimeout(() => {
-            frotaMapa.invalidateSize();
-          }, 60);
+          setTimeout(focarFrota, 60);
         }
 
         if (legendaPrincipal) legendaPrincipal.textContent = this.textContent.trim();
