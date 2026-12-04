@@ -24,6 +24,7 @@
       <button class="tab-btn active" data-tab="analise" data-nav-label="Análise" data-nav-icone="relatorio">Análise de Chamados</button>
       <button class="tab-btn" data-tab="ranking" data-nav-label="Pontos" data-nav-icone="mapa">Pontos e Problemas</button>
       <button class="tab-btn" data-tab="dimensoes" data-nav-label="Dimensões" data-nav-icone="busca">Causas e Soluções</button>
+      <button class="tab-btn" data-tab="materiais" data-nav-label="Materiais" data-nav-icone="movimentacoes">Materiais</button>
       <button class="tab-btn" data-tab="auditoria" data-nav-label="Auditoria" data-nav-icone="relatorio">Auditoria</button>
       <button class="tab-btn" data-tab="fotografico" data-nav-label="Fotográfico" data-nav-icone="relatorio">Relatório Fotográfico</button>
       <button class="tab-btn" data-tab="completo" data-nav-label="Completo" data-nav-icone="relatorio">Relatório Completo</button>
@@ -284,6 +285,36 @@
       <div class="rel-paginacao" id="rel-paginacao-dimensao"></div>
     </div>
 
+    <!-- ===== ABA: MATERIAIS (SCRIPT/relatorios/materiais.js) ===== -->
+    <div id="materiais" class="tab-content" data-secao="Materiais">
+      <div class="aba-legenda-linha">
+        <h2 class="aba-legenda">Materiais</h2>
+      </div>
+      <hr class="aba-linha">
+      <p class="rel-ajuda rel-resumo" id="rel-mat-resumo"></p>
+
+      <section class="rel-bloco">
+        <div class="rel-bloco-cabecalho"><h3>Materiais aplicados por item</h3></div>
+        <div class="rel-grafico" id="rel-mat-grafico"></div>
+        <div class="rel-tabela-area" id="rel-mat-itens"></div>
+      </section>
+
+      <section class="rel-bloco">
+        <div class="rel-bloco-cabecalho"><h3>Materiais por base</h3></div>
+        <div class="rel-tabela-area" id="rel-mat-bases"></div>
+      </section>
+
+      <section class="rel-bloco">
+        <div class="rel-bloco-cabecalho"><h3>Por tipo de serviço</h3></div>
+        <div class="rel-tabela-area" id="rel-mat-tipos"></div>
+      </section>
+
+      <section class="rel-bloco">
+        <div class="rel-bloco-cabecalho"><h3>Estoque no período</h3></div>
+        <div class="rel-tabela-area" id="rel-mat-estoque"></div>
+      </section>
+    </div>
+
     <!-- A aba de Catálogos que existia aqui foi promovida para a página
          Cadastros (HTML/cadastros.html), com autoria, auditoria, busca,
          ativar/desativar e mais catálogos. A versão antiga foi removida para
@@ -399,12 +430,13 @@
   <script src="../SCRIPT/ajuda/central.js?v=43"></script>
   <script src="../SCRIPT/gestao-nav.js?v=15"></script>
   <script src="../SCRIPT/relatorios/api.js?v=2"></script>
-  <script src="../SCRIPT/relatorios/graficos.js?v=3"></script>
+  <script src="../SCRIPT/relatorios/graficos.js?v=4"></script>
   <script src="../SCRIPT/relatorios/filtros.js?v=8"></script>
   <script src="../SCRIPT/relatorios/painel.js?v=13"></script>
   <script src="../SCRIPT/relatorios/extras.js?v=8"></script>
   <script src="../SCRIPT/relatorios/exportar.js?v=5"></script>
-  <script src="../SCRIPT/relatorios/completo.js?v=5"></script>
+  <script src="../SCRIPT/relatorios/materiais.js?v=1"></script>
+  <script src="../SCRIPT/relatorios/completo.js?v=6"></script>
   <script src="../SCRIPT/relatorios/fotografico.js?v=2"></script>
   <script src="../SCRIPT/cadastros/auditoria.js?v=3"></script>
   <script src="../SCRIPT/contexto/painel.js?v=2"></script>

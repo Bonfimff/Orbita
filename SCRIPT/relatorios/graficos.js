@@ -203,7 +203,8 @@
         class: 'rel-svg-rotulo', 'text-anchor': 'end',
       });
       const texto = String(item.rotulo || '');
-      rotulo.textContent = texto.length > 26 ? texto.slice(0, 25) + '…' : texto;
+      // Corta em 22: em maiúsculas, 26 letras passavam da margem e sumiam à esquerda.
+      rotulo.textContent = texto.length > 22 ? texto.slice(0, 21) + '…' : texto;
       const tituloRotulo = criar('title');
       tituloRotulo.textContent = texto;
       rotulo.appendChild(tituloRotulo);

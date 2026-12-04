@@ -1,0 +1,102 @@
+//======================================================================================================
+// RELATORIOS - Materiais
+// O que foi aplicado nas O.S. do período (por item, por base e por tipo de
+// serviço) e como o estoque se movimentou. Mesmo filtro e período das outras
+// abas. Tabela para valor exato; barras só para comparar os itens mais usados.
+//======================================================================================================
+(function () {
+  'use strict';
+
+  const api = window.RelatoriosApi;
+  const graficos = window.RelatoriosGraficos;
+  const filtros = window.RelatoriosFiltros;
+  const escapar = api.escaparHtml;
+  const elemento = (id) => document.getElementById(id);
+  const qtd = (n, um, varios) => api.numero(n) + ' ' + (Number(n) === 1 ? um : varios);
+
+  function tabela(alvo, colunas, linhas, vazio) {
+    if (!linhas.length) return api.estadoVazio(alvo, vazio);
+    alvo.innerHTML = '<table class="rel-tabela"><thead><tr>'
+      + colunas.map((c) => '<th' + (c.numerica ? ' class="rel-num"' : '') + '>' + escapar(c.titulo) + '</th>').join('')
+      + '</tr></thead><tbody>'
+      + linhas.map((l) => '<tr>' + colunas.map((c) => '<td' + (c.numerica ? ' class="rel-num"' : '') + '>'
+          + c.valor(l) + '</td>').join('') + '</tr>').join('')
+      + '</tbody></table>';
+  }
+
+  const quantidade = (l) => api.numero(l.quantidade) + (l.unidade ? ' ' + escapar(l.unidade) : '');
+
+  async function carregar() {
+    const ids = ['rel-mat-resumo', 'rel-mat-grafico', 'rel-mat-itens', 'rel-mat-bases', 'rel-mat-tipos', 'rel-mat-estoque'];
+    ids.forEach((id) => api.estadoCarregando(elemento(id)));
+    try {
+      const d = await api.buscar('/analitico/materiais', filtros.parametros(), 'materiais');
+      const r = d.resumo || {};
+
+      elemento('rel-mat-resumo').textContent = r.ordens
+        ? qtd(r.itens, 'material diferente aplicado', 'materiais diferentes aplicados') + ' em '
+          + qtd(r.ordens, 'O.S.', 'O.S.') + ' e ' + qtd(r.bases, 'base', 'bases') + ' no período.'
+        : 'Nenhum material aplicado em O.S. no período.';
+
+      const itens = d.por_item || [];
+      // Barras só com a mesma unidade em todos: metro de cabo e unidade de
+      // bloco não se comparam no mesmo eixo.
+      const unidades = new Set(itens.map((l) => (l.unidade || '').toUpperCase()));
+      if (itens.length > 1 && unidades.size === 1) {
+        graficos.barras(elemento('rel-mat-grafico'), itens.map((l) => ({
+          rotulo: l.material, valor: l.quantidade,
+        })));
+      } else {
+        elemento('rel-mat-grafico').innerHTML = '';
+      }
+      tabela(elemento('rel-mat-itens'), [
+        { titulo: 'Material', valor: (l) => escapar(l.material) },
+        { titulo: 'Quantidade', valor: quantidade, numerica: true },
+        { titulo: 'O.S.', valor: (l) => api.numero(l.ordens), numerica: true },
+        { titulo: 'Bases', valor: (l) => api.numero(l.bases), numerica: true },
+      ], itens, 'Nenhum material aplicado no período');
+
+      // Base repetida só na primeira linha dela: lê-se como a lista de
+      // materiais de cada base.
+      let anterior = null;
+      tabela(elemento('rel-mat-bases'), [
+        { titulo: 'Base', valor: (l) => {
+          const nova = l.base !== anterior; anterior = l.base;
+          return nova ? '<strong>' + escapar(l.base) + '</strong>' + (l.base_nome ? ' · ' + escapar(l.base_nome) : '') : '';
+        } },
+        { titulo: 'Material', valor: (l) => escapar(l.material) },
+        { titulo: 'Quantidade', valor: quantidade, numerica: true },
+        { titulo: 'O.S.', valor: (l) => api.numero(l.ordens), numerica: true },
+        { titulo: 'Última aplicação', valor: (l) => api.dataCurta(l.ultima) },
+      ], d.por_base || [], 'Nenhum material aplicado em base no período');
+
+      tabela(elemento('rel-mat-tipos'), [
+        { titulo: 'Tipo de serviço', valor: (l) => escapar(l.tipo) },
+        { titulo: 'O.S. com material', valor: (l) => api.numero(l.ordens), numerica: true },
+        { titulo: 'Materiais diferentes', valor: (l) => api.numero(l.itens), numerica: true },
+        { titulo: 'Bases', valor: (l) => api.numero(l.bases), numerica: true },
+      ], d.por_tipo || [], 'Nenhum material aplicado no período');
+
+      tabela(elemento('rel-mat-estoque'), [
+        { titulo: 'Material', valor: (l) => escapar(l.material) },
+        { titulo: 'Entradas no período', valor: (l) => api.numero(l.entradas), numerica: true },
+        { titulo: 'Saídas no período', valor: (l) => api.numero(l.saidas), numerica: true },
+        { titulo: 'Saldo atual', valor: (l) => api.numero(l.saldo) + (l.unidade ? ' ' + escapar(l.unidade) : ''), numerica: true },
+      ], d.estoque || [], 'Nenhum material em estoque');
+    } catch (erro) {
+      ids.forEach((id) => api.estadoErro(elemento(id), erro.message));
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    if (!elemento('materiais')) return;
+    let carregado = false;
+    const ativa = () => document.querySelector('.tab-content.active')?.id === 'materiais';
+    document.querySelectorAll('.tab-btn[data-tab]').forEach((b) => b.addEventListener('click', () => setTimeout(() => {
+      if (ativa() && !carregado) { carregado = true; carregar(); }
+    }, 0)));
+    if (filtros && typeof filtros.aoMudar === 'function') {
+      filtros.aoMudar(() => { carregado = false; if (ativa()) { carregado = true; carregar(); } });
+    }
+  });
+})();

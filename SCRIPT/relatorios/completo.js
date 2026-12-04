@@ -45,6 +45,12 @@
       dimensao('equipamento', 'Equipamentos'),
       dimensao('categoria', 'Categorias'),
     ] },
+    { aba: 'materiais', nome: 'Materiais', itens: [
+      { id: 'mat-itens', nome: 'Materiais aplicados por item', alvos: ['#rel-mat-resumo', '#rel-mat-grafico', '#rel-mat-itens'] },
+      { id: 'mat-bases', nome: 'Materiais por base', alvos: ['#rel-mat-bases'] },
+      { id: 'mat-tipos', nome: 'Por tipo de serviço', alvos: ['#rel-mat-tipos'] },
+      { id: 'mat-estoque', nome: 'Estoque no período', alvos: ['#rel-mat-estoque'] },
+    ] },
   ];
 
   // Vários grupos moram na mesma aba: a caixa do grupo usa uma chave própria.
