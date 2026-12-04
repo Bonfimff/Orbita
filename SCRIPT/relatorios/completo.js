@@ -24,7 +24,7 @@
       { id: 'gr-problemas', nome: 'Problemas mais recorrentes', alvos: ['#rel-gr-problemas'] },
       { id: 'gr-pontos', nome: 'Pontos com mais chamados', alvos: ['#rel-gr-pontos'] },
       { id: 'categorias', nome: 'Distribuição por categoria', alvos: ['#rel-gr-categorias'] },
-      { id: 'gr-reincidencias', nome: 'Evolução das reincidências', alvos: ['#rel-gr-reincidencias'] },
+      { id: 'gr-reincidencias', nome: 'Reincidências no período', alvos: ['#rel-gr-reincidencias'] },
     ] },
     { aba: 'ranking-pontos', nome: 'Ranking de Pontos', itens: [
       { id: 'ranking-pontos', nome: 'Ranking de pontos', alvos: ['#rel-tabela-pontos'] },

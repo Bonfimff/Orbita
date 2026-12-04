@@ -110,35 +110,27 @@
   }
 
   //=============================================================== GRAFICOS
+  // Evolução em TABELA (valor exato por período); a linha só aparece acima
+  // dela quando há períodos suficientes para mostrar tendência (6 ou mais).
+  // Com poucos pontos o gráfico não diz nada que a tabela não diga melhor.
+  const MINIMO_TENDENCIA = 6;
+
   async function carregarGraficos() {
     const alvoEvolucao = elemento('rel-gr-evolucao');
     const alvoReincidencia = elemento('rel-gr-reincidencias');
     api.estadoCarregando(alvoEvolucao);
     api.estadoCarregando(alvoReincidencia);
+    let serie = [];
     try {
-      let usada = granularidade;
-      let dados = await api.buscar('/analitico/evolucao',
-        filtros.parametros({ granularidade: usada }), 'evolucao');
-      // Por mês com um mês só não mostra evolução nenhuma: passa sozinho para
-      // dia (o chip acompanha; a escolha da pessoa continua valendo depois).
-      if (usada === 'mes' && (dados.serie || []).length < 2) {
-        const porDia = await api.buscar('/analitico/evolucao',
-          filtros.parametros({ granularidade: 'dia' }), 'evolucao');
-        if ((porDia.serie || []).length >= 2) { dados = porDia; usada = 'dia'; }
-      }
-      document.querySelectorAll('#rel-granularidade [data-granularidade]').forEach((c) =>
-        c.classList.toggle('rel-chip-ativo', c.dataset.granularidade === usada));
-      graficos.linhas(alvoEvolucao, dados.serie, [
-        { campo: 'aberturas', nome: 'Aberturas', cor: graficos.CORES[0] },
-        { campo: 'encerramentos', nome: 'Encerramentos', cor: graficos.CORES[1] },
-      ]);
-      graficos.linhas(alvoReincidencia, dados.serie, [
-        { campo: 'reincidencias', nome: 'Reincidências', cor: graficos.CORES[5] },
-      ]);
+      const dados = await api.buscar('/analitico/evolucao',
+        filtros.parametros({ granularidade: granularidade }), 'evolucao');
+      serie = (dados.serie || []).map((p) => Object.assign({}, p,
+        { rotulo: graficos.rotuloPeriodo(p.rotulo || p.chave) }));
+      renderizarEvolucao(alvoEvolucao, serie);
     } catch (erro) {
       api.estadoErro(alvoEvolucao, erro.message);
-      api.estadoErro(alvoReincidencia, erro.message);
     }
+    carregarReincidenciasPeriodo(alvoReincidencia, serie);
 
     const alvoProblemas = elemento('rel-gr-problemas');
     api.estadoCarregando(alvoProblemas);
@@ -166,15 +158,88 @@
       api.estadoErro(alvoPontos, erro.message);
     }
 
+    // Barras e não rosca: comparar fatias de um círculo é impreciso; o
+    // comprimento da barra com o número e o percentual ao lado lê-se direto.
     const alvoCategorias = elemento('rel-gr-categorias');
     api.estadoCarregando(alvoCategorias);
     try {
       const dados = await api.buscar('/analitico/categorias', filtros.parametros(), 'categorias');
-      graficos.rosca(alvoCategorias, (dados || []).map((item) => ({
-        rotulo: item.categoria, valor: item.ocorrencias,
+      const total = (dados || []).reduce((soma, item) => soma + (Number(item.ocorrencias) || 0), 0);
+      graficos.barras(alvoCategorias, (dados || []).map((item) => ({
+        rotulo: item.categoria || 'Sem categoria', valor: item.ocorrencias,
+        complemento: total ? Math.round((item.ocorrencias / total) * 100) + '%' : '',
       })));
     } catch (erro) {
       api.estadoErro(alvoCategorias, erro.message);
+    }
+  }
+
+  function renderizarEvolucao(alvo, serie) {
+    if (!serie.length) return api.estadoVazio(alvo, 'Nenhum chamado no período');
+    alvo.innerHTML = '<div class="rel-evolucao-grafico"></div><div class="rel-evolucao-tabela"></div>';
+    if (serie.length >= MINIMO_TENDENCIA) {
+      graficos.linhas(alvo.querySelector('.rel-evolucao-grafico'), serie, [
+        { campo: 'aberturas', nome: 'Aberturas', cor: graficos.CORES[0] },
+        { campo: 'encerramentos', nome: 'Encerramentos', cor: graficos.CORES[1] },
+      ]);
+    }
+    const soma = (campo) => serie.reduce((t, p) => t + (Number(p[campo]) || 0), 0);
+    const linhas = serie.concat(serie.length > 1 ? [{
+      rotulo: 'Total', aberturas: soma('aberturas'), encerramentos: soma('encerramentos'),
+      reincidencias: soma('reincidencias'), total: true,
+    }] : []);
+    const negrito = (p, v) => (p.total ? '<strong>' + v + '</strong>' : v);
+    renderizarColecao(alvo.querySelector('.rel-evolucao-tabela'), linhas, [
+      { titulo: 'Período', valor: (p) => negrito(p, escapar(p.rotulo)), ocultarCard: true },
+      { titulo: 'Aberturas', valor: (p) => negrito(p, api.numero(p.aberturas)), numerica: true },
+      { titulo: 'Encerramentos', valor: (p) => negrito(p, api.numero(p.encerramentos)), numerica: true },
+      { titulo: 'Saldo (abertas − encerradas)', numerica: true,
+        valor: (p) => negrito(p, api.numero((Number(p.aberturas) || 0) - (Number(p.encerramentos) || 0))) },
+      { titulo: 'Reincidências', valor: (p) => negrito(p, api.numero(p.reincidencias)), numerica: true },
+    ], {
+      tituloCard: (p) => negrito(p, escapar(p.rotulo)),
+      destaqueCard: (p) => api.numero(p.aberturas) + ' abertura(s)',
+    });
+  }
+
+  // Reincidência = mesmo ponto + mesmo problema de novo. Mostra o que se
+  // repetiu, onde, quando, quando tinha sido a vez anterior e o período com
+  // mais casos (este sai da mesma série da evolução, na mesma granularidade).
+  async function carregarReincidenciasPeriodo(alvo, serie) {
+    if (!alvo) return;
+    try {
+      const dados = await api.buscar('/analitico/reincidencias-detalhe', filtros.parametros(), 'reinc-detalhe');
+      if (!dados.total) {
+        return api.estadoVazio(alvo, 'Nenhuma reincidência no período',
+          'Reincidência = o mesmo problema voltar no mesmo ponto.');
+      }
+      const pico = serie.reduce((m, p) => ((Number(p.reincidencias) || 0) > (m ? m.reincidencias : 0) ? p : m), null);
+      const mais = dados.problema_mais_repetido;
+      alvo.innerHTML = '<div class="painel-cards">'
+        + cartao({ rotulo: 'Reincidências', valor: api.numero(dados.total), icone: 'reincidencia', tom: 'erro',
+                   detalhe: api.numero(dados.pontos) + ' ponto(s)' })
+        + (pico ? cartao({ rotulo: 'Período com mais', valor: escapar(pico.rotulo), icone: 'relogio',
+                           tom: 'neutro', detalhe: api.numero(pico.reincidencias) + ' reincidência(s)' }) : '')
+        + (mais ? cartao({ rotulo: 'Problema que mais voltou', valor: escapar(mais.problema), icone: 'problema',
+                           tom: 'neutro', detalhe: api.numero(mais.vezes) + ' vez(es)' }) : '')
+        + '</div><div class="rel-reinc-tabela"></div>'
+        + (dados.total > dados.itens.length
+          ? '<p class="rel-aviso rel-aviso-inline">Mostrando as ' + dados.itens.length + ' mais recentes de '
+            + api.numero(dados.total) + '. A lista completa está na aba Reincidência.</p>' : '');
+      renderizarColecao(alvo.querySelector('.rel-reinc-tabela'), dados.itens, [
+        { titulo: 'Quando', valor: (i) => api.dataCurta(i.detectado_em) },
+        { titulo: 'Ponto', valor: (i) => escapar(i.codigo + (i.ponto_nome ? ' · ' + i.ponto_nome : '')), ocultarCard: true },
+        { titulo: 'Problema', valor: (i) => escapar(i.problema) },
+        { titulo: 'Vez anterior', valor: (i) => api.dataCurta(i.anterior) },
+        { titulo: 'Intervalo', valor: (i) => api.dias(i.intervalo_dias), numerica: true },
+        { titulo: 'O.S.', valor: (i) => escapar(i.numero_os || '-') },
+      ], {
+        acao: 'ponto', id: (i) => i.ponto_id,
+        tituloCard: (i) => escapar(i.codigo) + ' · ' + escapar(i.problema),
+        destaqueCard: (i) => api.dataCurta(i.detectado_em),
+      });
+    } catch (erro) {
+      api.estadoErro(alvo, erro.message);
     }
   }
 

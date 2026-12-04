@@ -177,7 +177,8 @@
           + (config.acao ? ' data-acao="' + escapar(config.acao) + '"' : '')
           + '><div class="rel-barra-card-topo">'
           + '<span class="rel-barra-card-rotulo">' + escapar(item.rotulo) + '</span>'
-          + '<strong>' + window.RelatoriosApi.numero(item.valor) + '</strong></div>'
+          + '<strong>' + window.RelatoriosApi.numero(item.valor)
+          + (item.complemento ? ' · ' + escapar(item.complemento) : '') + '</strong></div>'
           + '<div class="rel-barra-trilho"><span style="width:' + largura.toFixed(1)
           + '%;background:' + CORES[ordem % CORES.length] + '"></span></div>'
           + (item.detalhe ? '<small>' + escapar(item.detalhe) + '</small>' : '')
@@ -227,7 +228,8 @@
         x: margemEsq + largura + 8, y: y + alturaBarra / 2 + 4,
         class: 'rel-svg-valor',
       });
-      numero.textContent = window.RelatoriosApi.numero(valor);
+      numero.textContent = window.RelatoriosApi.numero(valor)
+        + (item.complemento ? ' · ' + item.complemento : '');
       grupo.appendChild(numero);
       svg.appendChild(grupo);
     });
@@ -312,6 +314,7 @@
     linhas: linhas,
     barras: barras,
     rosca: rosca,
+    rotuloPeriodo: rotuloPeriodo,
     CORES: CORES,
     ehCelular: ehCelular,
   };
