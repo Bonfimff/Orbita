@@ -610,29 +610,18 @@
 .gestao-caps-link { padding: 0; border: 0; background: none; font: inherit; font-size: 12px; font-weight: 700; color: var(--cor-primaria, #A8864F); cursor: pointer; white-space: nowrap; }
 .gestao-caps-link:hover { text-decoration: underline; }
 
-/* "i" de cada permissão: explicação do que ela libera, aberta abaixo da linha */
+/* "i" de cada permissão: abre o manual no tópico do grupo */
 /* Mesmo "i" (bolinha) do resto do site: vence as regras gerais de botão dos modais */
 .gestao-matriz-permissoes .ajuda-contextual {
   display: inline-flex !important; align-items: center; justify-content: center;
   width: 16px !important; height: 16px !important; min-width: 0 !important; min-height: 0 !important;
   margin: 0 0 0 5px !important; padding: 0 !important;
   border: 1px solid var(--cor-primaria) !important; border-radius: 50% !important;
-  background: none !important; color: var(--cor-primaria) !important; box-shadow: none !important;
+  background: #fff !important; color: var(--cor-primaria) !important; box-shadow: none !important;
   font-size: 11px !important; font-weight: 700; font-style: italic; line-height: 1 !important;
   vertical-align: middle; flex: 0 0 auto;
 }
-.gestao-matriz-permissoes .ajuda-contextual:hover,
-.gestao-matriz-permissoes .ajuda-contextual[aria-expanded="true"] { background: var(--cor-primaria) !important; color: #fff !important; }
-.gestao-matriz-detalhe {
-  padding: 8px 12px 10px 24px;
-  border-bottom: 1px solid #f0f0f0;
-  background: #faf8f4;
-  color: #4b5563;
-  font-size: 12.5px;
-  line-height: 1.5;
-  white-space: pre-line;
-}
-.gestao-matriz-detalhe[hidden] { display: none; }
+.gestao-matriz-permissoes .ajuda-contextual:hover { background: #fff !important; box-shadow: 0 0 0 3px rgba(168, 134, 79, .2) !important; }
 
 /* Contratos do perfil: Contrato | Ver | Somente leitura */
 .gestao-matriz-contratos .gestao-matriz-linha { grid-template-columns: minmax(0, 1fr) 76px 110px; }

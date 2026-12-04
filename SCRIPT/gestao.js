@@ -244,13 +244,10 @@
     caixa.innerHTML = `
       <div class="gestao-matriz-linha gestao-matriz-cabecalho"><span>Contrato</span><span>Ver</span><span>Somente leitura</span></div>
       <div class="gestao-matriz-linha gestao-contrato-todos">
-        <span>Todos os contratos <button type="button" class="ajuda-contextual gestao-perm-info" aria-expanded="false" aria-label="O que isto libera" title="O que isto libera">i</button></span>
+        <span>Todos os contratos <button type="button" class="ajuda-contextual" data-ajuda="permissoes-contratos" aria-label="Ver no manual" title="Ver no manual">i</button></span>
         <input type="checkbox" id="perfil-contratos-todos" aria-label="Ver todos os contratos" ${todos ? 'checked' : ''}>
         <span class="gestao-matriz-vazio" aria-hidden="true"></span>
       </div>
-      <div class="gestao-matriz-detalhe" data-detalhe="contratos-todos" hidden>Ver: marcado, o perfil enxerga os dados de todos os contratos, inclusive os criados depois. Desmarque para escolher contrato por contrato.
-Somente leitura: o perfil vê os dados daquele contrato, mas não altera nada nele (vale também com Todos os contratos).
-O usuário que tiver contratos marcados no próprio cadastro usa os dele, não os do perfil.</div>
       ${nomes.length ? nomes.map((n) => `
         <div class="gestao-matriz-linha" data-contrato="${escContrato(n)}">
           <span>${escContrato(n)}</span>
@@ -258,7 +255,6 @@ O usuário que tiver contratos marcados no próprio cadastro usa os dele, não o
           <input type="checkbox" class="perfil-contrato-leitura" aria-label="Somente leitura: ${escContrato(n)}" ${so.has(n) ? 'checked' : ''}>
         </div>`).join('') : '<div class="gestao-matriz-linha"><span>Nenhum contrato cadastrado ainda.</span></div>'}
     `;
-    caixa.querySelector('.gestao-contrato-todos').dataset.modulo = 'contratos-todos';
   }
   document.addEventListener('change', (e) => {
     const caixa = e.target.closest('#perfil-contratos-matriz');
