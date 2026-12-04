@@ -89,7 +89,7 @@
       const os = v.operacao && !v.operacao.reservado
         ? `<br>${escapar(v.operacao.numero_os || 'O.S. #' + v.operacao.ordem_id)}`
         : '';
-      const ponto = window.MapaIcones.veiculo([Number(v.latitude), Number(v.longitude)], CORES[sit]).addTo(camadas.veiculos);
+      const ponto = window.MapaIcones.veiculo([Number(v.latitude), Number(v.longitude)], CORES[sit], { placa: v.placa }).addTo(camadas.veiculos);
       window.MapaIcones.contratos(ponto, v.contratos);
       window.MapaIcones.registrar(mapa, ponto);
       ponto.bindPopup(

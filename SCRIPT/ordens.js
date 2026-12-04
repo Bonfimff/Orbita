@@ -416,7 +416,7 @@ async function renderizarMapaBasesGerenciamento() {
     const [lat, lng] = temPosicao ? [Number(veiculo.latitude), Number(veiculo.longitude)] : coordenadaEstimativaVeiculo(veiculo.placa, indice);
     const situacao = (veiculo.status === 'Ativo' && veiculo.operacao && !veiculo.operacao.reservado) ? 'Em operação' : (veiculo.status || '-');
     const cor = corMarcadorVeiculo(situacao);
-    const marcador = window.MapaIcones.veiculo([lat, lng], cor).addTo(basesMapaLeafletCamada);
+    const marcador = window.MapaIcones.veiculo([lat, lng], cor, { placa: veiculo.placa }).addTo(basesMapaLeafletCamada);
     if (!temPosicao) marcador.options.semLinkMaps = true;
     window.MapaIcones.contratos(marcador, veiculo.contratos);
     window.MapaIcones.registrar(basesMapaLeaflet, marcador);

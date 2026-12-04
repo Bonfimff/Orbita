@@ -138,9 +138,62 @@
     return mapa;
   }
 
+  // Posição dos veículos ao vivo: a cada 30 s busca a lista de novo e move os
+  // marcadores que já estão no mapa (pela placa), sem recarregar a página nem
+  // mexer no zoom. O servidor guarda a posição por 60 s, então várias telas
+  // abertas não multiplicam as consultas ao rastreador. Aba escondida não busca.
+  const INTERVALO_POSICAO = 30000;
+  const RE_POSICAO = /(<br>)?<em style="font-size:11px;color:#888;">(?:Posição de [^<]*|Última posição|Posição estimada)<\/em>/;
+
+  async function buscarPosicoes() {
+    if (typeof window.apiUrl !== 'function') return null;
+    const r = await fetch(window.apiUrl('frota/veiculos?mapa=1'), { headers: { Authorization: 'Bearer ' + localStorage.getItem('token') } });
+    const d = await r.json().catch(() => ({}));
+    return r.ok && d.status === 'ok' && Array.isArray(d.veiculos) ? d.veiculos : null;
+  }
+
+  async function atualizarPosicoes(mapa) {
+    if (document.hidden || !mapa._mi || !mapa.getContainer().isConnected) return;
+    const marcadores = mapa._mi.filter((m) => m._miTipo === 'veiculo' && m.options.placa && mapa.hasLayer(m));
+    if (!marcadores.length) return;
+    let lista;
+    try { lista = await buscarPosicoes(); } catch (e) { return; }
+    if (!lista) return;
+    const porPlaca = new Map(lista.map((v) => [String(v.placa || '').toUpperCase(), v]));
+    marcadores.forEach((m) => {
+      const v = porPlaca.get(String(m.options.placa).toUpperCase());
+      if (!v || v.latitude == null || v.longitude == null) return;
+      const lat = Number(v.latitude);
+      const lng = Number(v.longitude);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+      const atual = m.getLatLng();
+      if (atual.lat !== lat || atual.lng !== lng) m.setLatLng([lat, lng]);
+      m.options.semLinkMaps = false;
+      // Atualiza só a linha "Posição de ..." do balão, se houver.
+      const popup = m.getPopup && m.getPopup();
+      const conteudo = popup && popup.getContent();
+      if (typeof conteudo === 'string') {
+        const novo = textoPosicao(v);
+        const trocado = novo ? conteudo.replace(RE_POSICAO, (_, br) => (br ? novo : novo.slice(4))) : conteudo;
+        if (trocado !== conteudo) popup.setContent(trocado);
+      }
+    });
+  }
+
+  function acompanharPosicoes(mapa) {
+    if (mapa._miPosicoes) return;
+    mapa._miPosicoes = setInterval(() => {
+      if (!mapa.getContainer().isConnected) { clearInterval(mapa._miPosicoes); return; }
+      atualizarPosicoes(mapa);
+    }, INTERVALO_POSICAO);
+    // Voltou para a aba depois de um tempo: atualiza na hora.
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) atualizarPosicoes(mapa); });
+  }
+
   function registrar(mapa, marcador) {
     if (!mapa || !marcador) return marcador;
     preparar(mapa);
+    if (marcador._miTipo === 'veiculo' && marcador.options.placa) acompanharPosicoes(mapa);
     mapa._mi = mapa._mi.filter((m) => mapa.hasLayer(m));
     mapa._mi.push(marcador);
     clearTimeout(mapa._miT);

@@ -264,7 +264,7 @@
     lista.forEach((veiculo, indice) => {
       const coords = obterCoordenadasVeiculo(veiculo, indice);
       const status = situacaoOperacional(veiculo);
-      const marker = window.MapaIcones.veiculo(coords, corMarcador(status)).addTo(frotaMapaCamada);
+      const marker = window.MapaIcones.veiculo(coords, corMarcador(status), { placa: veiculo.placa }).addTo(frotaMapaCamada);
       const posicaoReal = Number.isFinite(Number(veiculo?.latitude ?? veiculo?.lat))
         && Number.isFinite(Number(veiculo?.longitude ?? veiculo?.lng));
       if (!posicaoReal) marker.options.semLinkMaps = true;
