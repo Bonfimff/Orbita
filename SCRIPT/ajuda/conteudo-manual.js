@@ -286,7 +286,7 @@ window.OrbitaAjuda.registrarSecao({
       titulo: 'Bases e cronograma',
       corpo: [
         { tipo: 'paragrafo', texto: 'Uma base é um local atendido, com endereço, contratos e materiais instalados. Cadastre em **Cadastros › Base**. Na aba Bases, clicar numa linha abre os detalhes, com Editar e Excluir. Uma base com pontos de atendimento ligados não pode ser excluída.' },
-        { tipo: 'paragrafo', texto: 'A **Situação** da base muda a cor do alfinete no mapa: **Ativa** fica azul e **Suspensa** fica laranja (ex.: o semáforo daquele ponto foi retirado). Escreva o motivo na **Observação**, que aparece ao clicar na base no mapa.' },
+        { tipo: 'paragrafo', texto: 'A **Situação** da base muda a cor do alfinete no mapa: **Modernizada** (azul), **Sem Modernização** (vermelho), **Revitalização** (verde), **Não Iniciada** (cinza) e **Suspensa** (laranja). **Oculta** não aparece no mapa. Escreva o motivo na **Observação**, que aparece ao clicar na base no mapa.' },
         { tipo: 'paragrafo', texto: 'No Cronograma, o botão **+ Agendar** abre o formulário de agendamento. Um agendamento ligado a uma O.S. acompanha a situação dela.' },
       ],
     },

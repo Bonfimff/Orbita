@@ -392,7 +392,8 @@ async function renderizarMapaBasesGerenciamento() {
 
   salvarCacheGeocodificacaoBases(cacheGeo);
 
-  const basesValidas = basesComPosicao.filter(item => item.posicao);
+  // Base "Oculta" não aparece no mapa.
+  const basesValidas = basesComPosicao.filter(item => item.posicao && window.MapaIcones.visivel(item.base.situacao));
 
   basesValidas.forEach(({ base, posicao }) => {
     const id = String(base.id || '').trim() || 'Base';
@@ -400,9 +401,8 @@ async function renderizarMapaBasesGerenciamento() {
     const marcador = window.MapaIcones.base([posicao.lat, posicao.lng], { situacao: base.situacao }).addTo(basesMapaLeafletCamada);
     window.MapaIcones.contratos(marcador, base.contratos);
     window.MapaIcones.registrar(basesMapaLeaflet, marcador);
-    const suspensa = base.situacao === 'suspensa'
-      ? `<br><strong style="color:#c2410c;">Suspensa</strong>${base.obs ? ': ' + escapeHtml(base.obs) : ''}` : '';
-    const topoBase = `<strong>${escapeHtml(id)}</strong><br><span>${escapeHtml(enderecoExibicao)}</span>${suspensa}`;
+    const situacaoBase = window.MapaIcones.textoSituacao(base.situacao, base.obs, escapeHtml);
+    const topoBase = `<strong>${escapeHtml(id)}</strong><br><span>${escapeHtml(enderecoExibicao)}</span>${situacaoBase}`;
     if (window.EquipamentosDaBase) window.EquipamentosDaBase.ligar(marcador, id, topoBase, {
       base,
       aoEditar: () => { preencherFormularioBase(base); abrirCadastroOS('os-sub-base', 'base-endereco'); },
@@ -2284,7 +2284,7 @@ async function cadastrarBase(event) {
   const endereco = String(document.getElementById('base-endereco')?.value || '').trim();
   const complemento = String(document.getElementById('base-complemento')?.value || '').trim();
   const obs = String(document.getElementById('base-obs')?.value || '').trim();
-  const situacao = document.getElementById('base-situacao')?.value || 'ativa';
+  const situacao = document.getElementById('base-situacao')?.value || 'modernizada';
   const contratos = window.coletarContratosSelecionados(document.getElementById('base-contratos-lista'));
 
   if (!id || !endereco) {
@@ -4108,7 +4108,7 @@ function preencherFormularioBase(b) {
   definir('base-endereco', b.endereco);
   definir('base-complemento', b.complemento);
   definir('base-obs', b.obs);
-  definir('base-situacao', b.situacao || 'ativa');
+  definir('base-situacao', b.situacao === 'ativa' || !b.situacao ? 'modernizada' : b.situacao);
   window.popularChecklistContratos(document.getElementById('base-contratos-lista'), b.contratos || []);
   materiaisBasesAdicionados = (b.materiais || []).map(m => ({ ...m }));
   renderizarBaseMateriaisLista();

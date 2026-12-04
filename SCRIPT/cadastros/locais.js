@@ -17,6 +17,16 @@
   let carregado = false;
   let editandoRegiao = false;
 
+  // Situação da base: cor do alfinete no mapa (mesma lista de O.S. › Cadastros › Base).
+  const SITUACOES = {
+    modernizada: 'Modernizada (azul)',
+    sem_modernizacao: 'Sem Modernização (vermelho)',
+    revitalizacao: 'Revitalização (verde)',
+    nao_iniciada: 'Não Iniciada (cinza)',
+    suspensa: 'Suspensa (laranja)',
+    oculta: 'Oculta (não aparece no mapa)',
+  };
+
   //---------------------------------------------------------------- campos
   function camposPonto() {
     return [
@@ -36,9 +46,9 @@
       { nome: 'link_localizacao', rotulo: 'Link do mapa', max: 512, largo: true },
       { nome: 'latitude', rotulo: 'Latitude', tipo: 'number' },
       { nome: 'longitude', rotulo: 'Longitude', tipo: 'number' },
-      { nome: 'situacao', rotulo: 'Situação', tipo: 'select', padrao: 'ativa', obrigatorio: true,
-        opcoes: [{ valor: 'ativa', texto: 'Ativa' }, { valor: 'suspensa', texto: 'Suspensa (laranja no mapa)' }],
-        ajuda: 'Base suspensa aparece em laranja no mapa (ex.: o semáforo do ponto foi retirado). Escreva o motivo na observação.' },
+      { nome: 'situacao', rotulo: 'Situação', tipo: 'select', padrao: 'modernizada', obrigatorio: true,
+        opcoes: Object.keys(SITUACOES).map((v) => ({ valor: v, texto: SITUACOES[v] })),
+        ajuda: 'A situação define a cor da base no mapa. "Oculta" não aparece no mapa. Escreva o motivo na observação.' },
       { nome: 'observacao', rotulo: 'Observação', tipo: 'textarea', largo: true },
       { nome: 'ativo', rotulo: 'Ativo', tipo: 'checkbox', padrao: 1 },
     ];
@@ -53,7 +63,8 @@
   const COLUNAS_PONTO = [
     { titulo: 'Código', ocultarCard: true,
       valor: (i) => '<strong>' + escapar(i.codigo) + '</strong>'
-        + (i.situacao === 'suspensa' ? ' <span class="rel-tag">suspensa</span>' : '')
+        + (SITUACOES[i.situacao] && i.situacao !== 'modernizada'
+          ? ' <span class="rel-tag">' + escapar(SITUACOES[i.situacao].replace(/ \(.*\)$/, '').toLowerCase()) + '</span>' : '')
         + (i.nome ? '<br><small>' + escapar(i.nome) + '</small>' : '') },
     { titulo: 'Endereço', valor: (i) => escapar(i.endereco || '-') },
     { titulo: 'Região', valor: (i) => escapar(i.regiao || '-') },

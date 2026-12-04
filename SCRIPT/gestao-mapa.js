@@ -71,13 +71,12 @@
     camadas.bases.clearLayers();
     camadas.veiculos.clearLayers();
 
-    bases.filter(temPosicao).forEach(b => {
+    // Base "Oculta" não aparece no mapa.
+    bases.filter(b => temPosicao(b) && window.MapaIcones.visivel(b.situacao)).forEach(b => {
       const marcador = window.MapaIcones.base([Number(b.latitude), Number(b.longitude)], { zIndexOffset: -100, situacao: b.situacao }).addTo(camadas.bases);
       window.MapaIcones.contratos(marcador, b.contratos);
       window.MapaIcones.registrar(mapa, marcador);
-      const suspensa = b.situacao === 'suspensa'
-        ? `<br><strong style="color:#c2410c;">Suspensa</strong>${b.obs ? ': ' + escapar(b.obs) : ''}` : '';
-      const topo = `<strong>${escapar(b.id)}</strong><br>${escapar(b.endereco)}${suspensa}`;
+      const topo = `<strong>${escapar(b.id)}</strong><br>${escapar(b.endereco)}${window.MapaIcones.textoSituacao(b.situacao, b.obs, escapar)}`;
       if (window.EquipamentosDaBase) window.EquipamentosDaBase.ligar(marcador, b.id, topo, {
         base: b,
         aoEditar: () => { location.href = 'cadastros.html#base-' + b.ponto_id; },

@@ -29,7 +29,24 @@
     return Math.max(0.4, Math.min(1.1, 0.4 + (zoom - 7) * 0.07));
   }
 
-  // Situação da base: muda só a cor do alfinete padrão (azul = ativa, laranja = suspensa).
+  // Situação da base: muda só a cor do alfinete padrão (CSS .mi-base-<situação>).
+  // 'oculta' não entra no mapa (quem desenha as bases filtra com MapaIcones.visivel).
+  const SITUACOES = {
+    modernizada: { rotulo: 'Modernizada', cor: '#2563eb' },
+    sem_modernizacao: { rotulo: 'Sem Modernização', cor: '#dc2626' },
+    revitalizacao: { rotulo: 'Revitalização', cor: '#16a34a' },
+    nao_iniciada: { rotulo: 'Não Iniciada', cor: '#64748b' },
+    suspensa: { rotulo: 'Suspensa', cor: '#c2410c' },
+    oculta: { rotulo: 'Oculta', cor: '#64748b' },
+  };
+  const situacaoDe = (s) => (SITUACOES[s] ? s : 'modernizada');
+  const visivel = (s) => situacaoDe(s) !== 'oculta';
+  // Linha do balão: situação (na cor dela) e a observação da base.
+  function textoSituacao(situacao, obs, escapar) {
+    const s = SITUACOES[situacaoDe(situacao)];
+    return '<br><strong style="color:' + s.cor + ';">' + s.rotulo + '</strong>' + (obs ? ': ' + escapar(obs) : '');
+  }
+
   function iconeBase(s, situacao) {
     const w = Math.round(PIN[0] * s);
     const h = Math.round(PIN[1] * s);
@@ -42,7 +59,7 @@
       popupAnchor: [0, -Math.round(h * 0.85)],
       shadowSize: [Math.round(41 * s), Math.round(41 * s)],
       shadowAnchor: [Math.round(13 * s), Math.round(41 * s)],
-      className: situacao && situacao !== 'ativa' ? 'mi-base-' + situacao : '',
+      className: situacaoDe(situacao) !== 'modernizada' ? 'mi-base-' + situacaoDe(situacao) : '',
     });
   }
 
@@ -52,7 +69,7 @@
 
   function base(latlng, opcoes) {
     const o = Object.assign({}, opcoes || {});
-    const situacao = o.situacao || 'ativa';
+    const situacao = situacaoDe(o.situacao);
     delete o.situacao;
     const m = L.marker(latlng, Object.assign({ icon: iconeBase(1, situacao) }, o));
     m._miTipo = 'base';
@@ -330,5 +347,5 @@
     });
   }
 
-  window.MapaIcones = { preparar, base, veiculo, registrar, ajustar, escala, contratos, enquadrar };
+  window.MapaIcones = { preparar, base, veiculo, registrar, ajustar, escala, contratos, enquadrar, visivel, textoSituacao };
 })();
