@@ -550,12 +550,9 @@ document.addEventListener('DOMContentLoaded', function () {
         tabelaProdutos.innerHTML = '';
         data.produtos.forEach(produto => {
           const row = document.createElement('tr');
-          function colunaVisivel(coluna) {
-            const grupo = getGrupoColunasAtivo();
-            if (!grupo.checkboxes || !grupo.checkboxes.length) return true;
-            const checkbox = Array.from(grupo.checkboxes).find(cb => cb.value === coluna);
-            return checkbox ? checkbox.checked : true;
-          }
+          // Todas as células são desenhadas; atualizarColunas esconde as desmarcadas
+          // (desenhar só algumas desalinhava as colunas com o cabeçalho).
+          const colunaVisivel = () => true;
           if (colunaVisivel('id')) row.innerHTML += `<td data-coluna="id">${produto.id}</td>`;
           if (colunaVisivel('nome-produto')) row.innerHTML += `<td data-coluna="nome-produto">${produto.nome_produto}</td>`;
           if (colunaVisivel('codigo')) row.innerHTML += `<td data-coluna="codigo">${produto.codigo || ''}</td>`;
@@ -581,6 +578,7 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('produtos-tabela-bloco').style.display = '';
         // Aplica qualquer filtro que esteja nos campos
         filtrarTabelaProdutos();
+        if (typeof atualizarColunas === 'function') atualizarColunas();
       } else {
         console.error('Erro ao buscar produtos:', data.mensagem);
       }
@@ -713,12 +711,9 @@ document.addEventListener('DOMContentLoaded', function () {
             tabelaProdutos.innerHTML = '';
             data.produtos.forEach(produto => {
               const row = document.createElement('tr');
-              function colunaVisivel(coluna) {
-                const grupo = getGrupoColunasAtivo();
-                if (!grupo.checkboxes || !grupo.checkboxes.length) return true;
-                const checkbox = Array.from(grupo.checkboxes).find(cb => cb.value === coluna);
-                return checkbox ? checkbox.checked : true;
-              }
+              // Todas as células são desenhadas; atualizarColunas esconde as desmarcadas
+              // (desenhar só algumas desalinhava as colunas com o cabeçalho).
+              const colunaVisivel = () => true;
               if (colunaVisivel('id')) row.innerHTML += `<td data-coluna="id">${produto.id}</td>`;
               if (colunaVisivel('nome-produto')) row.innerHTML += `<td data-coluna="nome-produto">${produto.nome_produto}</td>`;
               if (colunaVisivel('codigo')) row.innerHTML += `<td data-coluna="codigo">${produto.codigo || ''}</td>`;
@@ -743,6 +738,7 @@ document.addEventListener('DOMContentLoaded', function () {
             document.getElementById('produtos-tabela-bloco').style.display = '';
             // Aplica qualquer filtro que esteja nos campos
             filtrarTabelaProdutos();
+            if (typeof atualizarColunas === 'function') atualizarColunas();
           } else {
             alert('Erro ao buscar produtos: ' + data.mensagem);
           }
@@ -965,6 +961,20 @@ function preencherFormularioEdicao(produto) {
       }
     });
 
+    // Unidade: o banco guarda "UN" e a lista usa value "unidade" com texto "UN".
+    const unid = document.getElementById('unid-medida');
+    const unidValor = String(produto.unidade_medida || '').trim().toUpperCase();
+    if (unid && unidValor) {
+      const op = Array.from(unid.options).find((o) => o.value.toUpperCase() === unidValor || o.text.trim().toUpperCase() === unidValor);
+      if (op) unid.value = op.value; else { unid.add(new Option(produto.unidade_medida, produto.unidade_medida)); unid.value = produto.unidade_medida; }
+    }
+
+    // Local do estoque: o gravado no item; sem ele, o estoque onde o item tem saldo.
+    // A lista pode ainda estar carregando: parametros-estoque.js aplica quando chegar.
+    const localItem = (produto.local && produto.local !== 'N/A') ? produto.local
+      : ((Array.isArray(produto.estoques) && produto.estoques[0] && produto.estoques[0].estoque) || '');
+    if (window.ParametrosEstoque) window.ParametrosEstoque.escolherLocal('local-estoque-cadastro', localItem);
+
 // Preencher os campos de data corretamente usando a função formatarDataParaInput
 const camposDataEspecificos = [
   { id: 'data-compra', valor: produto.data_compra },
@@ -972,46 +982,13 @@ const camposDataEspecificos = [
   { id: 'garantia', valor: produto.termino_garantia }
 ];
 
+// Data do banco em UTC ("Mon, 01 Dec 2026 00:00:00 GMT" ou ISO): lida em UTC
+// para não voltar um dia; vazio fica vazio.
 camposDataEspecificos.forEach(campo => {
   const elemento = document.getElementById(campo.id);
-  if (elemento) {
-    const dataFormatada = formatarDataParaInput(campo.valor);
-    elemento.value = dataFormatada;
-  }
-const valorOriginalCompra = produto.data_compra;
-const valorOriginalValidae = produto.data_validade;
-const valorOriginalGarantia= produto.termino_garantia;
-
-const dataObj = new Date(valorOriginalCompra);
-if (!isNaN(dataObj.getTime())) {
-  const ano = dataObj.getFullYear();
-  const mes = String(dataObj.getMonth() + 1).padStart(2, '0');
-  const dia = String(dataObj.getDate()+1 ).padStart(2, '0');
-
-  const dataFormatada = `${ano}-${mes}-${dia}`;
-  document.getElementById('data-compra').value = dataFormatada;
-}
-
-const dataObj2 = new Date(valorOriginalValidae);
-if (!isNaN(dataObj2.getTime())) {
-  const ano = dataObj2.getFullYear();
-  const mes = String(dataObj2.getMonth() + 1).padStart(2, '0');
-  const dia = String(dataObj2.getDate()+1 ).padStart(2, '0');
-
-  const dataFormatada = `${ano}-${mes}-${dia}`;
-  document.getElementById('data-validade').value = dataFormatada;
-}
-
-const dataObj3 = new Date(valorOriginalGarantia);
-if (!isNaN(dataObj3.getTime())) {
-  const ano = dataObj3.getFullYear();
-  const mes = String(dataObj3.getMonth() + 1).padStart(2, '0');
-  const dia = String(dataObj3.getDate()+1 ).padStart(2, '0');
-
-  const dataFormatada = `${ano}-${mes}-${dia}`;
-  document.getElementById('garantia').value = dataFormatada;
-}
-
+  if (!elemento) return;
+  const data = campo.valor ? new Date(campo.valor) : null;
+  elemento.value = data && !isNaN(data.getTime()) ? data.toISOString().slice(0, 10) : '';
 });
 
 
@@ -1864,11 +1841,6 @@ document.querySelector("#Lista-dos-produtos").addEventListener("click", function
 
 });
 
-  // Função para converter a data no formato dd/MM/yyyy para yyyy-MM-dd
-  function formatarDataParaInput(data) {
-    const [dia, mes, ano] = data.split("/");
-    return `${ano}-${mes}-${dia}`;
-  }
 
  // Substitua o evento do botão (linhas 1185-1230) por esta versão:
 document.getElementById("btn-novoProduto").addEventListener("click", async function (event) {
@@ -1919,6 +1891,7 @@ document.getElementById("btn-novoProduto").addEventListener("click", async funct
     fornecedor: fornecedor,
     patrimonio: patrimonio,
     local_estoque: local_estoque,
+    estoque_id: document.getElementById('local-estoque-cadastro')?.selectedOptions[0]?.dataset.estoqueId || '',
     custo: custo,
     data_compra: dataCompra,
     data_validade: dataValidade,
@@ -2112,27 +2085,20 @@ if (previewImgEntrada && inputImagemEntrada) {
     return { toggleBtn: null, colunasDiv: null, checkboxes: [] };
   }
 
-  // Inicialização dinâmica conforme a aba ativa
+  // Botão "Escolha as colunas": liga uma vez só em cada botão. Antes ligava de novo a
+  // cada troca de aba e, com número par de ligações, o painel abria e fechava no mesmo clique.
   function inicializarColunasVisiveis() {
-    const grupo = getGrupoColunasAtivo();
-    if (!grupo.toggleBtn || !grupo.colunasDiv) return;
-    
-    // Remove o painel ao iniciar
-    grupo.colunasDiv.parentElement.classList.remove('ativo');
-    grupo.toggleBtn.classList.remove('ativo');
-
-    grupo.toggleBtn.addEventListener("click", function (e) {
-      e.preventDefault();
-      const container = grupo.colunasDiv.parentElement;
-      
-      // Toggle da classe 'ativo'
-      if (container.classList.contains('ativo')) {
-        container.classList.remove('ativo');
-        grupo.toggleBtn.classList.remove('ativo');
-      } else {
-        container.classList.add('ativo');
-        grupo.toggleBtn.classList.add('ativo');
-      }
+    document.querySelectorAll('#toggle-colunas').forEach((btn) => {
+      if (btn.dataset.ligado) return;
+      btn.dataset.ligado = '1';
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        const painel = btn.parentElement.querySelector('.colunas-selector-container');
+        if (!painel) return;
+        const abrir = !painel.classList.contains('ativo');
+        painel.classList.toggle('ativo', abrir);
+        btn.classList.toggle('ativo', abrir);
+      });
     });
   }
 
@@ -2148,8 +2114,7 @@ if (previewImgEntrada && inputImagemEntrada) {
     const tabela = document.getElementById('Lista-dos-produtos');
     const thead = tabela ? tabela.querySelector('thead') : null;
     const tbody = tabela ? tabela.querySelector('tbody') : null;
-    const grupo = getGrupoColunasAtivo();
-    const checkboxes = grupo.checkboxes;
+    const checkboxes = document.querySelectorAll('#colunas-visiveis-busca input[type="checkbox"]');
     if (!tabela || !thead || !tbody) return;
 
     // Sempre exibe as colunas conforme a checagem dos checkboxes, independente do contexto
@@ -2189,52 +2154,32 @@ if (previewImgEntrada && inputImagemEntrada) {
 
   // ===== FUNÇÕES PARA SALVAR/CARREGAR PREFERÊNCIAS DE COLUNAS NO LOCALSTORAGE =====
   
-  // Salva quais colunas devem ser exibidas no localStorage
-  function salvarPreferenciaColunas() {
-    const grupo = getGrupoColunasAtivo();
-    const colunasSelecionadas = {};
-    grupo.checkboxes.forEach(checkbox => {
-      colunasSelecionadas[checkbox.value] = checkbox.checked;
-    });
-    const abaBuscaAtiva = document.getElementById('busca')?.classList.contains('active');
-    const chaveArmazenamento = abaBuscaAtiva ? 'coluna-visiveis-busca' : 'coluna-visiveis-produtos';
-    localStorage.setItem(chaveArmazenamento, JSON.stringify(colunasSelecionadas));
+  // Preferência de colunas da consulta de produtos, por usuário, até ele mudar.
+  function chaveColunas() {
+    let u = localStorage.getItem('usuario') || localStorage.getItem('username') || '';
+    try { const o = JSON.parse(u); if (o && typeof o === 'object') u = o.id || o.login || o.usuario || o.nome || ''; } catch (e) { /* texto simples */ }
+    return 'colunas-produtos:' + u;
   }
-
-  // Carrega as preferências de colunas do localStorage
+  function salvarPreferenciaColunas() {
+    const marcadas = {};
+    document.querySelectorAll('#colunas-visiveis-busca input[type="checkbox"]').forEach((c) => { marcadas[c.value] = c.checked; });
+    localStorage.setItem(chaveColunas(), JSON.stringify(marcadas));
+  }
   function carregarPreferenciaColunas() {
-    const grupo = getGrupoColunasAtivo();
-    const abaBuscaAtiva = document.getElementById('busca')?.classList.contains('active');
-    const chaveArmazenamento = abaBuscaAtiva ? 'coluna-visiveis-busca' : 'coluna-visiveis-produtos';
-    const preferencias = localStorage.getItem(chaveArmazenamento);
-    
-    if (preferencias) {
-      const colunasSelecionadas = JSON.parse(preferencias);
-      grupo.checkboxes.forEach(checkbox => {
-        // Se existe preferência, usa ela; se não, mantém o padrão do checkbox
-        if (colunasSelecionadas.hasOwnProperty(checkbox.value)) {
-          checkbox.checked = colunasSelecionadas[checkbox.value];
-        }
-      });
-    }
+    let pref = null;
+    try { pref = JSON.parse(localStorage.getItem(chaveColunas()) || localStorage.getItem('coluna-visiveis-busca') || 'null'); } catch (e) { pref = null; }
+    if (!pref) return;
+    document.querySelectorAll('#colunas-visiveis-busca input[type="checkbox"]').forEach((c) => {
+      if (Object.prototype.hasOwnProperty.call(pref, c.value)) c.checked = !!pref[c.value];
+    });
   }
 
   // Função para adicionar listeners aos checkboxes do grupo ativo
   function adicionarListenersCheckboxes() {
-    const grupo = getGrupoColunasAtivo();
-    const tabela = document.getElementById('Lista-dos-produtos');
-    grupo.checkboxes.forEach(checkbox => {
-      checkbox.addEventListener("change", function() {
-        salvarPreferenciaColunas(); // Salva ao mudar qualquer checkbox
-        atualizarColunas();
-        if (tabela && tabela.style.display === "none") {
-          const abaTabela = document.getElementById('aba-tabela-produtos') || document.querySelector('.tab-content.tabela-produtos');
-          if (abaTabela) abaTabela.style.display = 'none';
-        } else {
-          const abaTabela = document.getElementById('aba-tabela-produtos') || document.querySelector('.tab-content.tabela-produtos');
-          if (abaTabela) abaTabela.style.display = '';
-        }
-      });
+    document.querySelectorAll('#colunas-visiveis-busca input[type="checkbox"]').forEach((checkbox) => {
+      if (checkbox.dataset.ligado) return;
+      checkbox.dataset.ligado = '1';
+      checkbox.addEventListener('change', () => { salvarPreferenciaColunas(); atualizarColunas(); });
     });
   }
 

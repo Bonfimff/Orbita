@@ -22,6 +22,7 @@
   };
   const COM_ENDERECO = ['localEstoque'];
   let cadastrados = [];
+  let estoques = [];   // estoques cadastrados (GET /estoques)
 
   function feedback(msg, tipo) {
     const f = el('parametros-feedback');
@@ -38,7 +39,16 @@
       cfg.ids.forEach((id) => {
         const sel = el(id);
         if (!sel || sel.tagName !== 'SELECT') return;
-        const atual = sel.value;
+        const atual = sel.dataset.desejado != null ? sel.dataset.desejado : sel.value;
+        if (tipo === 'localEstoque') {
+          // Estoques cadastrados primeiro (com o id), depois os locais de parâmetro que não repetem.
+          const nomes = new Set(estoques.map((e) => String(e.nome).toUpperCase()));
+          sel.innerHTML = '<option value="">' + esc(cfg.vazio) + '</option>' +
+            estoques.map((e) => '<option value="' + esc(e.nome) + '" data-estoque-id="' + esc(e.id) + '">' + esc(e.nome) + '</option>').join('') +
+            valores.filter((v) => !nomes.has(v.toUpperCase())).map((v) => '<option value="' + esc(v) + '">' + esc(v) + '</option>').join('');
+          marcarLocal(sel, atual);
+          return;
+        }
         if (cfg.somar) {
           // Unidade de medida: mantém as unidades fixas e acrescenta as cadastradas.
           const existentes = new Set(Array.from(sel.options).map((o) => o.value.toUpperCase()));
@@ -51,6 +61,26 @@
     });
   }
 
+  // Marca o local na lista: o pedido (sem diferenciar maiúsculas); sem pedido ou
+  // não encontrado, o estoque padrão. Local antigo que não existe mais entra na lista.
+  function marcarLocal(sel, valor) {
+    const v = String(valor || '').trim();
+    const op = v && Array.from(sel.options).find((o) => o.value && o.value.toUpperCase() === v.toUpperCase());
+    if (op) { sel.value = op.value; return; }
+    if (v && !estoques.length) { sel.add(new Option(v, v)); sel.value = v; return; }
+    const padrao = estoques.find((e) => Number(e.padrao) === 1) || (estoques.length === 1 ? estoques[0] : null);
+    sel.value = padrao ? padrao.nome : '';
+  }
+
+  // Chamado pela edição do produto: guarda o pedido para quando a lista chegar.
+  function escolherLocal(id, valor) {
+    const sel = el(id);
+    if (!sel) return;
+    sel.dataset.desejado = valor || '';
+    marcarLocal(sel, valor);
+  }
+  window.ParametrosEstoque = { escolherLocal };
+
   function desenharTabela() {
     const corpo = document.querySelector('#tabela-parametros tbody');
     if (!corpo) return;
@@ -59,7 +89,16 @@
       : '<tr><td colspan="4">Nenhum parâmetro cadastrado.</td></tr>';
   }
 
+  async function carregarEstoques() {
+    try {
+      const r = await fetch(url('/estoques'), { headers: cabecalhos() });
+      const d = await r.json();
+      estoques = r.ok && d.status === 'ok' ? (d.estoques || []).filter((e) => Number(e.ativo) !== 0) : [];
+    } catch (e) { estoques = []; }
+  }
+
   async function carregar() {
+    await carregarEstoques();
     try {
       const r = await fetch(url('/parametros/cadastro'), { headers: cabecalhos() });
       const d = await r.json();
@@ -67,9 +106,11 @@
       cadastrados = d.parametros || [];
       desenharTabela();
       preencherListas();
+      DESTINOS.localEstoque.ids.forEach((id) => { if (el(id)) delete el(id).dataset.desejado; });
     } catch (e) {
       const corpo = document.querySelector('#tabela-parametros tbody');
       if (corpo) corpo.innerHTML = '<tr><td colspan="4">' + esc(e.message) + '</td></tr>';
+      preencherListas();   // os estoques entram mesmo sem os parâmetros
     }
   }
 

@@ -2135,13 +2135,8 @@ function debugTabelasProdutos() {
 // Adicione esta linha no DOMContentLoaded existente:
 
 // Dentro do DOMContentLoaded, adicione:
-document.addEventListener('DOMContentLoaded', function() {
-    // Configura tabelas após carregamento inicial
-    setTimeout(() => {
-        configurarTodasTabelasProdutos();
-        observarTabelasProdutos();
-    }, 2000);
-});
+// Clique na linha NÃO preenche mais os filtros da consulta (o item ficava preso
+// no filtro ao voltar). A ficha do produto é aberta pelo almoxarifado.js.
 
 // FUNÇÕES PARA INICIALIZAÇÃO MANUAL (caso necessário)
 function inicializarTabelasProdutos() {
