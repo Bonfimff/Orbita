@@ -88,6 +88,7 @@
         + (campo.obrigatorio ? ' required' : '')
         + (campo.max ? ' maxlength="' + campo.max + '"' : '')
         + (campo.min !== undefined ? ' min="' + campo.min + '"' : '')
+        + (campo.tipo === 'number' ? ' step="any"' : '')
         + (campo.placeholder ? ' placeholder="' + escapar(campo.placeholder) + '"' : '')
         + ' value="' + escapar(valor ?? '') + '" autocomplete="off">';
     }

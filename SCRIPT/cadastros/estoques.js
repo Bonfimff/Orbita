@@ -20,7 +20,11 @@
     return [
       { nome: 'nome', rotulo: 'Nome do estoque', obrigatorio: true, max: 120,
         placeholder: 'Ex.: Estoque Centro' },
-      { nome: 'endereco', rotulo: 'Endereço', max: 255 },
+      { nome: 'endereco', rotulo: 'Endereço', obrigatorio: true, max: 255,
+        ajuda: 'O estoque aparece no mapa no endereço informado, com o mesmo ícone do galpão (só para funcionários da empresa). Sem latitude e longitude, a posição é buscada pelo endereço ao salvar.',
+        topico: 'estoque-estoques' },
+      { nome: 'latitude', rotulo: 'Latitude', tipo: 'number', placeholder: 'Ex.: -22.7723' },
+      { nome: 'longitude', rotulo: 'Longitude', tipo: 'number', placeholder: 'Ex.: -43.2900' },
       { nome: 'contratos_ids', rotulo: 'Contratos', tipo: 'checklist', obrigatorio: true,
         numerico: true, largo: true,
         opcoes: contratos.map((c) => ({ valor: c.id, texto: c.nome })),
@@ -44,13 +48,45 @@
     { titulo: 'Quantidade total', numerica: true, valor: (i) => api.numero(i.total_itens || 0) },
   ];
 
+  // Posição pelo endereço (mesmo serviço que o mapa usa para as bases).
+  async function posicaoPeloEndereco(endereco) {
+    try {
+      const resp = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=br&q='
+        + encodeURIComponent(endereco), { headers: { 'Accept-Language': 'pt-BR' } });
+      if (!resp.ok) return null;
+      const lista = await resp.json();
+      if (!Array.isArray(lista) || !lista.length) return null;
+      const lat = Number(lista[0].lat);
+      const lng = Number(lista[0].lon);
+      return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
   async function salvar(dados, registro) {
+    // Endereço novo ou alterado sem coordenadas: busca a posição para o mapa.
+    const enderecoMudou = !registro || (registro.endereco || '') !== (dados.endereco || '');
+    let semPosicao = false;
+    if (dados.endereco && (dados.latitude == null || dados.longitude == null)) {
+      const pos = enderecoMudou || registro.latitude == null ? await posicaoPeloEndereco(dados.endereco) : null;
+      if (pos) {
+        dados.latitude = Number(pos.lat.toFixed(7));
+        dados.longitude = Number(pos.lng.toFixed(7));
+      } else if (!enderecoMudou && registro.latitude != null) {
+        dados.latitude = registro.latitude;
+        dados.longitude = registro.longitude;
+      } else {
+        semPosicao = true;
+      }
+    }
+    const aviso = semPosicao ? ' Não foi possível achar a posição pelo endereço: informe latitude e longitude para ele aparecer no mapa.' : '';
     if (registro) {
       await api.enviar('/estoques/' + registro.id, 'PUT', dados);
-      form.feedback('est-feedback', 'Estoque "' + dados.nome + '" atualizado.', 'ok');
+      form.feedback('est-feedback', 'Estoque "' + dados.nome + '" atualizado.' + aviso, semPosicao ? 'erro' : 'ok');
     } else {
       await api.enviar('/estoques', 'POST', dados);
-      form.feedback('est-feedback', 'Estoque "' + dados.nome + '" cadastrado.', 'ok');
+      form.feedback('est-feedback', 'Estoque "' + dados.nome + '" cadastrado.' + aviso, semPosicao ? 'erro' : 'ok');
     }
     carregar();
   }

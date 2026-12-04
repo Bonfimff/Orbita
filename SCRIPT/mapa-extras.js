@@ -284,7 +284,8 @@
       mapa._galpoes = L.layerGroup(galpoes.map((g) => L.marker([g.latitude, g.longitude], {
         icon: ICONE_GALPAO, pane: 'galpoes', title: g.nome, keyboard: false,
       }).bindPopup('<strong>' + escaparHtml(g.nome) + '</strong><br>' + escaparHtml(g.endereco)
-        + '<br><em style="font-size:11px;color:#888;">Galpão da empresa</em>', { minWidth: 240, maxWidth: 280 }))).addTo(mapa);
+        + '<br><em style="font-size:11px;color:#888;">' + (g.tipo === 'estoque' ? 'Estoque' : 'Galpão da empresa') + '</em>',
+        { minWidth: 240, maxWidth: 280 }))).addTo(mapa);
     });
   }
 
