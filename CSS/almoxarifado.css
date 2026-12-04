@@ -1085,7 +1085,9 @@
    transbordarem por cima do seletor dentro de uma linha de 62px. */
 #form-outros #campos-dinamicos { display: contents; }
 #form-outros #campos-dinamicos > div { display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; min-width: 0; }
-#form-outros #campos-dinamicos > div:has(textarea) { grid-row: span 2; justify-content: flex-start; }
+#form-outros #campos-dinamicos > div:has(textarea) { grid-column: 1 / -1; grid-row: span 2; justify-content: flex-start; }
+/* Parâmetros: tipo, nome e endereço lado a lado; observações embaixo, na largura toda */
+#form-outros > .linha > .form-coluna { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 24px; }
 .mov-alto2 { grid-row: span 2; }
 .mov-alto3 { grid-row: span 3; }
 .mov-alto4 { grid-row: span 4; }
@@ -1107,6 +1109,7 @@
   :is(#form-entrada-produto, #form-retiradas, #form-devolucao, #form-baixa, #form-transferencia, #form-requisitantes, #form-fornecedores, #form-cadastro-produto, #form-kits, #form-outros) > .linha > .form-coluna { grid-auto-rows: auto; }
   .mov-alto2 { min-height: 150px; }
   .mov-alto3, .mov-alto4 { grid-row: auto; }
+  #form-outros > .linha > .form-coluna { grid-template-columns: 1fr; }
   :is(#form-retiradas, #form-devolucao, #form-baixa, #form-transferencia, #form-requisitantes, #form-fornecedores, #form-cadastro-produto, #form-outros) .form-coluna textarea { min-height: 100px; }
 }
 

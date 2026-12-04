@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="stylesheet" href="../CSS/geral.css?v=95" />
   <link rel="stylesheet" href="../CSS/campo-item.css?v=3" />
-  <link rel="stylesheet" href="../CSS/almoxarifado.css?v=15" />
+  <link rel="stylesheet" href="../CSS/almoxarifado.css?v=16" />
   <link rel="stylesheet" href="../CSS/ajuda.css?v=5" />
   <link rel="icon" href="../IMG/Icone.png" type="image/png">
   <title>Estoque</title>
@@ -316,7 +316,7 @@
                 <th data-coluna="categoria">Categoria</th>
                 <th data-coluna="unidade-medida">Unidade de Medida</th>
                 <th data-coluna="numero-serie">Número de Série</th>
-                <th data-coluna="patrimonio">Patrimônio</th>
+                
                 <th data-coluna="local">Local</th>
                 <th data-coluna="estoque">Estoque</th>
                 <th data-coluna="quantidade">Quantidade</th>
@@ -559,14 +559,6 @@
                 <option value="Fornecedor X">BMB MATERIAL DE CONSTRUCAO S.A.</option>
 
                 <option value="Fornecedor Y">Fornecedor Y</option>
-              </select>
-            </div>
-            <div>
-              <label for="patrimonio-entrada">PATRIMÔNIO</label>
-              <select id="patrimonio" name="patrimonio" required>
-                <option value="">Selecione</option>
-                <option value="Duque de caxias">Contrato 1</option>
-                <option value="Volta redonda">Contrato 2</option>
               </select>
             </div>
             <div>
@@ -1208,7 +1200,7 @@
             <label><input type="checkbox" value="categoria" checked> Categoria</label>
             <label><input type="checkbox" value="unidade-medida" checked> Unidade de Medida</label>
             <label><input type="checkbox" value="numero-serie"> Número de Série</label>
-            <label><input type="checkbox" value="patrimonio"> Patrimônio</label>
+            
             <label><input type="checkbox" value="local"> Local de estoque</label>
             <label><input type="checkbox" value="estoque"> Estoque</label>
             <label><input type="checkbox" value="quantidade" checked> Quantidade</label>
@@ -1430,14 +1422,6 @@
             <input type="date" id="data-compra" name="data-compra" />
             </div>
             <div>
-            <label for="patrimonio-cadastro">PATRIMÔNIO</label>
-            <select id="patrimonio-cadastro" name="patrimonio" required>
-                <option value="">Selecione</option>
-                <option value="Duque de caxias">Contrato Duque de caxias</option>
-                <option value="Volta redonda">Contrato Volta redonda</option>
-            </select>
-            </div>
-            <div>
             <label for="local-estoque-cadastro">LOCAL ESTOQUE</label>
             <select id="local-estoque-cadastro" name="local-estoque" required>
                 <option value="">Selecione</option>
@@ -1526,7 +1510,7 @@
             <option value="">Selecione</option>
             <option value="categoria">Categoria</option>
             <option value="unidadeMedida">Unidade de medida</option>
-            <option value="patrimonio">Patrimônio</option>
+            
             <option value="localEstoque">Local de estoque</option>
             <option value="finalidade">Finalidade</option>
           </select>
@@ -1579,7 +1563,7 @@
  <script src="../SCRIPT/config.js?v=3"></script>
  <script src="../SCRIPT/xlsx.full.min.js"></script>
  <script src="../SCRIPT/exportar-tabela.js?v=3"></script>
- <script src="../SCRIPT/almoxarifado.js?v=13"></script>
+ <script src="../SCRIPT/almoxarifado.js?v=14"></script>
 <script>
 // Exibe campos extras de produtos apenas quando "produtos" está selecionado
 document.addEventListener('DOMContentLoaded', function() {
@@ -1613,11 +1597,11 @@ document.addEventListener('DOMContentLoaded', function() {
   <script src="../SCRIPT/outos.js?v=6"></script>
   <script src="../SCRIPT/editor-imagem.js?v=4"></script>
   <script src="../SCRIPT/imagem-item.js?v=1"></script>
-  <script src="../SCRIPT/estoque-contratos.js?v=6"></script>
+  <script src="../SCRIPT/estoque-contratos.js?v=7"></script>
   <script src="../SCRIPT/entrada-nota.js?v=2"></script>
   <script src="../SCRIPT/estoque-baixa.js?v=2"></script>
   <script src="../SCRIPT/estoque-transferencia.js?v=2"></script>
-  <script src="../SCRIPT/parametros-estoque.js?v=1"></script>
+  <script src="../SCRIPT/parametros-estoque.js?v=3"></script>
   <script src="../SCRIPT/estoque-devolucoes-os.js?v=1"></script>
   <script src="../SCRIPT/pre-tranferencia.js"></script>
 

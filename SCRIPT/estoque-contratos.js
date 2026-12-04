@@ -107,12 +107,12 @@
     'id-entrada': 'id', 'codigo-entrada': 'codigo', 'nome-produto-entrada': 'nome_produto',
     'categoria-entrada': 'categoria', 'quantidade-entrada': 'quantidade', 'numero-serie-entrada': 'numero_serie',
     'unid-medida-entrada': 'unid_medida', 'estoque-minimo-entrada': 'estoque_minimo',
-    'numero-nota-entrada': 'numero_nota', 'fornecedor-entrada': 'fornecedor', 'patrimonio': 'patrimonio',
+    'numero-nota-entrada': 'numero_nota', 'fornecedor-entrada': 'fornecedor',
     'local-estoque': 'local_estoque', 'custo-entrada': 'custo', 'garantia-entrada': 'garantia',
     'data-validade-entrada': 'data_validade', 'data-compra-entrada': 'data_compra',
   };
   // Dados da nota: continuam preenchidos ao acrescentar o próximo item.
-  const DA_NOTA = ['numero-nota-entrada', 'fornecedor-entrada', 'data-compra-entrada', 'local-estoque', 'patrimonio'];
+  const DA_NOTA = ['numero-nota-entrada', 'fornecedor-entrada', 'data-compra-entrada', 'local-estoque'];
   const SEM_IMAGEM = '../IMG/Sem_imagem.png';
   const lista = [];
   let editando = null;      // índice do item da lista em edição

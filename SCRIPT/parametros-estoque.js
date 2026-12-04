@@ -1,7 +1,7 @@
 //======================================================================================================
 // ESTOQUE › CADASTROS › PARÂMETROS
 // Grava de verdade no banco (/parametros/cadastro) e atualiza na hora as listas que usam cada
-// parâmetro: categoria, unidade de medida, patrimônio, local de estoque e finalidade.
+// parâmetro: categoria, unidade de medida, local de estoque e finalidade.
 // Clicar num parâmetro cadastrado abre a ficha; Excluir fica dentro dela (com permissão).
 // Local de destino da retirada não é parâmetro: são as bases cadastradas.
 //======================================================================================================
@@ -17,11 +17,10 @@
   const DESTINOS = {
     categoria: { ids: ['categoria-produto-consulta', 'categoria-entrada', 'categoria', 'categoria-kit'], vazio: 'Selecione uma categoria' },
     unidadeMedida: { ids: ['unid-medida-entrada', 'unid-medida'], vazio: 'Selecione', somar: true },
-    patrimonio: { ids: ['patrimonio-entrada', 'patrimonio', 'patrimonio-cadastro', 'patrimonio-consulta'], vazio: 'Selecione um patrimônio' },
     localEstoque: { ids: ['local-estoque', 'local-estoque-cadastro', 'local-estoque-entrada'], vazio: 'Selecione um local de estoque' },
     finalidade: { ids: ['retirada-finalidade', 'finalidade', 'finalidade-entrada', 'finalidade-consulta'], vazio: 'Selecione uma finalidade' },
   };
-  const COM_ENDERECO = ['patrimonio', 'localEstoque'];
+  const COM_ENDERECO = ['localEstoque'];
   let cadastrados = [];
 
   function feedback(msg, tipo) {

@@ -563,7 +563,6 @@ document.addEventListener('DOMContentLoaded', function () {
           if (colunaVisivel('categoria')) row.innerHTML += `<td data-coluna="categoria">${produto.categoria || ''}</td>`;
           if (colunaVisivel('unidade-medida')) row.innerHTML += `<td data-coluna="unidade-medida">${produto.unidade_medida || ''}</td>`;
           if (colunaVisivel('numero-serie')) row.innerHTML += `<td data-coluna="numero-serie">${produto.numero_serie || ''}</td>`;
-          if (colunaVisivel('patrimonio')) row.innerHTML += `<td data-coluna="patrimonio">${produto.patrimonio || ''}</td>`;
           if (colunaVisivel('local')) row.innerHTML += `<td data-coluna="local">${produto.local || ''}</td>`;
           if (colunaVisivel('estoque')) row.innerHTML += `<td data-coluna="estoque">${textoEstoquesProduto(produto)}</td>`;
           if (colunaVisivel('quantidade')) row.innerHTML += `<td data-coluna="quantidade">${produto.quantidade || ''}</td>`;
@@ -727,7 +726,6 @@ document.addEventListener('DOMContentLoaded', function () {
               if (colunaVisivel('categoria')) row.innerHTML += `<td data-coluna="categoria">${produto.categoria || ''}</td>`;
               if (colunaVisivel('unidade-medida')) row.innerHTML += `<td data-coluna="unidade-medida">${produto.unidade_medida || ''}</td>`;
               if (colunaVisivel('numero-serie')) row.innerHTML += `<td data-coluna="numero-serie">${produto.numero_serie || ''}</td>`;
-              if (colunaVisivel('patrimonio')) row.innerHTML += `<td data-coluna="patrimonio">${produto.patrimonio || ''}</td>`;
               if (colunaVisivel('local')) row.innerHTML += `<td data-coluna="local">${produto.local || ''}</td>`;
               if (colunaVisivel('estoque')) row.innerHTML += `<td data-coluna="estoque">${textoEstoquesProduto(produto)}</td>`;
               if (colunaVisivel('quantidade')) row.innerHTML += `<td data-coluna="quantidade">${produto.quantidade || ''}</td>`;
@@ -954,7 +952,6 @@ function preencherFormularioEdicao(produto) {
       { id: 'estoque-minimo', valor: produto.estoque_minimo },
       { id: 'numero-nota', valor: produto.numero_nota },
       { id: 'fornecedor', valor: produto.fornecedor },
-      { id: 'patrimonio-cadastro', valor: produto.patrimonio },
       { id: 'local-estoque-cadastro', valor: produto.local },
       { id: 'custo', valor: produto.custo },
       { id: 'observacoes-cadastro', valor: produto.outras_informacoes }
@@ -1896,7 +1893,7 @@ document.getElementById("btn-novoProduto").addEventListener("click", async funct
   const estoqueMinimo = document.getElementById("estoque-minimo").value;
   const numeroNota = document.getElementById("numero-nota").value;
   const fornecedor = document.getElementById("fornecedor").value;
-  const patrimonio = document.getElementById("patrimonio-cadastro").value;
+  const patrimonio = document.getElementById("patrimonio-cadastro")?.value || "";
   const local_estoque = document.getElementById("local-estoque-cadastro").value;
   const marca = document.getElementById("marca-cadastro").value;
    
@@ -2061,7 +2058,6 @@ if (previewImgEntrada && inputImagemEntrada) {
     { id: 'categoria', label: 'Categoria' },
     { id: 'unidade-medida', label: 'Unidade de Medida' },
     { id: 'numero-serie', label: 'Número de Série' },
-    { id: 'patrimonio', label: 'Patrimônio' },
     { id: 'local', label: 'Local' },
     { id: 'estoque', label: 'Estoque' },
     { id: 'quantidade', label: 'Quantidade' },
