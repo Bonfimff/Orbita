@@ -19,9 +19,10 @@
 
   // Situação da base: cor do alfinete no mapa (mesma lista de O.S. › Cadastros › Base).
   const SITUACOES = {
+    nao_definida: 'Não definida (azul)',
     modernizada: 'Modernizada (azul)',
-    sem_modernizacao: 'Sem Modernização (vermelho)',
-    revitalizacao: 'Revitalização (verde)',
+    sem_modernizacao: 'Sem Modernização (azul)',
+    revitalizacao: 'Revitalização (azul)',
     nao_iniciada: 'Não Iniciada (cinza)',
     suspensa: 'Suspensa (laranja)',
     oculta: 'Oculta (não aparece no mapa)',
@@ -46,7 +47,7 @@
       { nome: 'link_localizacao', rotulo: 'Link do mapa', max: 512, largo: true },
       { nome: 'latitude', rotulo: 'Latitude', tipo: 'number' },
       { nome: 'longitude', rotulo: 'Longitude', tipo: 'number' },
-      { nome: 'situacao', rotulo: 'Situação', tipo: 'select', padrao: 'modernizada', obrigatorio: true,
+      { nome: 'situacao', rotulo: 'Situação', tipo: 'select', padrao: 'nao_definida', obrigatorio: true,
         opcoes: Object.keys(SITUACOES).map((v) => ({ valor: v, texto: SITUACOES[v] })),
         ajuda: 'A situação define a cor da base no mapa. "Oculta" não aparece no mapa. Escreva o motivo na observação.' },
       { nome: 'observacao', rotulo: 'Observação', tipo: 'textarea', largo: true },
@@ -63,7 +64,7 @@
   const COLUNAS_PONTO = [
     { titulo: 'Código', ocultarCard: true,
       valor: (i) => '<strong>' + escapar(i.codigo) + '</strong>'
-        + (SITUACOES[i.situacao] && i.situacao !== 'modernizada'
+        + (SITUACOES[i.situacao] && i.situacao !== 'nao_definida'
           ? ' <span class="rel-tag">' + escapar(SITUACOES[i.situacao].replace(/ \(.*\)$/, '').toLowerCase()) + '</span>' : '')
         + (i.nome ? '<br><small>' + escapar(i.nome) + '</small>' : '') },
     { titulo: 'Endereço', valor: (i) => escapar(i.endereco || '-') },

@@ -2284,7 +2284,7 @@ async function cadastrarBase(event) {
   const endereco = String(document.getElementById('base-endereco')?.value || '').trim();
   const complemento = String(document.getElementById('base-complemento')?.value || '').trim();
   const obs = String(document.getElementById('base-obs')?.value || '').trim();
-  const situacao = document.getElementById('base-situacao')?.value || 'modernizada';
+  const situacao = document.getElementById('base-situacao')?.value || 'nao_definida';
   const contratos = window.coletarContratosSelecionados(document.getElementById('base-contratos-lista'));
 
   if (!id || !endereco) {
@@ -4108,7 +4108,7 @@ function preencherFormularioBase(b) {
   definir('base-endereco', b.endereco);
   definir('base-complemento', b.complemento);
   definir('base-obs', b.obs);
-  definir('base-situacao', b.situacao === 'ativa' || !b.situacao ? 'modernizada' : b.situacao);
+  definir('base-situacao', b.situacao === 'ativa' || !b.situacao ? 'nao_definida' : b.situacao);
   window.popularChecklistContratos(document.getElementById('base-contratos-lista'), b.contratos || []);
   materiaisBasesAdicionados = (b.materiais || []).map(m => ({ ...m }));
   renderizarBaseMateriaisLista();

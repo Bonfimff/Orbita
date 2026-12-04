@@ -31,19 +31,24 @@
 
   // Situação da base: muda só a cor do alfinete padrão (CSS .mi-base-<situação>).
   // 'oculta' não entra no mapa (quem desenha as bases filtra com MapaIcones.visivel).
+  // Azul (alfinete padrão): Não definida, Modernizada, Sem Modernização e Revitalização.
   const SITUACOES = {
-    modernizada: { rotulo: 'Modernizada', cor: '#2563eb' },
-    sem_modernizacao: { rotulo: 'Sem Modernização', cor: '#dc2626' },
-    revitalizacao: { rotulo: 'Revitalização', cor: '#16a34a' },
+    nao_definida: { rotulo: 'Não definida', cor: '#2563eb', azul: true },
+    modernizada: { rotulo: 'Modernizada', cor: '#2563eb', azul: true },
+    sem_modernizacao: { rotulo: 'Sem Modernização', cor: '#2563eb', azul: true },
+    revitalizacao: { rotulo: 'Revitalização', cor: '#2563eb', azul: true },
     nao_iniciada: { rotulo: 'Não Iniciada', cor: '#64748b' },
     suspensa: { rotulo: 'Suspensa', cor: '#c2410c' },
     oculta: { rotulo: 'Oculta', cor: '#64748b' },
   };
-  const situacaoDe = (s) => (SITUACOES[s] ? s : 'modernizada');
+  const situacaoDe = (s) => (SITUACOES[s] ? s : 'nao_definida');
   const visivel = (s) => situacaoDe(s) !== 'oculta';
   // Linha do balão: situação (na cor dela) e a observação da base.
+  // "Não definida" não ganha rótulo: só a observação, se houver.
   function textoSituacao(situacao, obs, escapar) {
-    const s = SITUACOES[situacaoDe(situacao)];
+    const chave = situacaoDe(situacao);
+    const s = SITUACOES[chave];
+    if (chave === 'nao_definida') return obs ? '<br>' + escapar(obs) : '';
     return '<br><strong style="color:' + s.cor + ';">' + s.rotulo + '</strong>' + (obs ? ': ' + escapar(obs) : '');
   }
 
@@ -59,7 +64,7 @@
       popupAnchor: [0, -Math.round(h * 0.85)],
       shadowSize: [Math.round(41 * s), Math.round(41 * s)],
       shadowAnchor: [Math.round(13 * s), Math.round(41 * s)],
-      className: situacaoDe(situacao) !== 'modernizada' ? 'mi-base-' + situacaoDe(situacao) : '',
+      className: SITUACOES[situacaoDe(situacao)].azul ? '' : 'mi-base-' + situacaoDe(situacao),
     });
   }
 
