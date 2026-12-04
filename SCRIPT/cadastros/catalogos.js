@@ -28,10 +28,12 @@
     solucoes: 'solução / procedimento',
     resultados: 'resultado da O.S.',
     'tipos-equipamento': 'tipo de equipamento',
+    'tipos-servico': 'tipo de serviço',
   };
   const ABAS = [
     ['categorias', 'Categorias'], ['problemas', 'Problemas'], ['causas', 'Causas'],
     ['solucoes', 'Soluções'], ['resultados', 'Resultados'], ['tipos-equipamento', 'Tipos de equipamento'],
+    ['tipos-servico', 'Tipos de serviço'],
   ];
 
   const TIPOS_CAUSA = ['Desgaste natural', 'Falha de componente', 'Uso indevido',
@@ -101,6 +103,14 @@
       { nome: 'descricao', rotulo: 'Descrição', tipo: 'textarea', largo: true },
       { nome: 'ativo', rotulo: 'Ativo', tipo: 'checkbox', padrao: 1 },
     ],
+    'tipos-servico': () => [
+      { nome: 'nome', rotulo: 'Nome do tipo de serviço', obrigatorio: true, max: 120, largo: true },
+      { nome: 'descricao', rotulo: 'Descrição', tipo: 'textarea', largo: true },
+      { nome: 'ordem', rotulo: 'Ordem de exibição', tipo: 'number', min: 0, padrao: 0 },
+      { nome: 'dispensa_diagnostico', rotulo: 'Dispensa problema, causa e solução (ex.: implantação, vistoria)',
+        tipo: 'checkbox', padrao: 0 },
+      { nome: 'ativo', rotulo: 'Ativo', tipo: 'checkbox', padrao: 1 },
+    ],
   };
 
   //--------------------------------------------------------------- colunas
@@ -130,6 +140,10 @@
         { titulo: 'Resolvido?', valor: (i) => i.considera_resolvido ? 'Sim' : 'Não' },
         { titulo: 'Encerra O.S.?', valor: (i) => i.encerra_os ? 'Sim' : 'Não' },
         { titulo: 'Exige retorno?', valor: (i) => i.exige_retorno ? 'Sim' : 'Não' });
+    } else if (catalogo === 'tipos-servico') {
+      base.push(
+        { titulo: 'Problema/causa/solução', valor: (i) => i.dispensa_diagnostico ? 'Dispensa' : 'Exige' },
+        { titulo: 'O.S.', valor: (i) => api.numero(i.total_ordens || 0), numerica: true });
     } else if (catalogo === 'tipos-equipamento') {
       base.push(
         { titulo: 'Categoria', valor: (i) => escapar(i.categoria || '-') },

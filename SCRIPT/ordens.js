@@ -2801,11 +2801,35 @@ async function abrirModalEdicao(id) {
 
 // Implantação e vistoria não têm problema, causa e solução: esses campos
 // somem do atendimento (e a O.S. não fica pendente de classificação).
-const TIPOS_SEM_DIAGNOSTICO = ['Implantação', 'Vistoria'];
+// A lista real vem de Cadastros › Parâmetros › Tipos de serviço
+// (carregarTiposServico); esta é só a inicial, caso a consulta falhe.
+let TIPOS_SEM_DIAGNOSTICO = ['Implantação', 'Vistoria'];
 function tipoSemDiagnostico(tipo) {
   return TIPOS_SEM_DIAGNOSTICO.includes(String(tipo || '').trim());
 }
 window.tipoSemDiagnostico = tipoSemDiagnostico;
+async function carregarTiposServico() {
+  try {
+    const resp = await fetch(osApiUrl('ordens/tipos-servico'), { headers: authHeaders() });
+    const data = await resp.json();
+    const tipos = resp.ok && Array.isArray(data.dados) ? data.dados : null;
+    if (!tipos || !tipos.length) return;
+    TIPOS_SEM_DIAGNOSTICO = tipos.filter((t) => t.dispensa_diagnostico).map((t) => t.nome);
+    const preencher = (id, primeira) => {
+      const sel = document.getElementById(id);
+      if (!sel) return;
+      const atual = sel.value;
+      sel.innerHTML = primeira + tipos.map((t) => '<option value="' + escapeHtml(t.nome) + '">'
+        + escapeHtml(t.nome) + '</option>').join('');
+      if (atual && tipos.some((t) => t.nome === atual)) sel.value = atual;
+    };
+    preencher('os-tipo', '<option value="">Selecione...</option>');
+    preencher('filtro-os-tipo', '<option value="">Todos</option>');
+  } catch (e) {
+    console.warn('Tipos de serviço: usando a lista padrão.', e);
+  }
+}
+
 function aplicarTipoAtendimentoModal(tipo) {
   const modal = document.getElementById('modal-editar-os');
   if (modal) modal.classList.toggle('os-sem-diagnostico', tipoSemDiagnostico(tipo));
@@ -3538,6 +3562,8 @@ async function confirmarExclusao(id) {
 // ============================================================
 
 document.addEventListener('DOMContentLoaded', async function () {
+
+  carregarTiposServico();
 
   // Pré-carrega produtos para o datalist de despacho
   carregarProdutosParaDespacho();
