@@ -489,12 +489,20 @@ function removerItemLista(containerId, index) {
 //  GERENCIAMENTO DE ITENS DE DESPACHO
 // ============================================================
 
+// Unidade de medida do item, pelo cadastro do estoque (lista de sugestões).
+function unidadeDoItemDespacho(nome) {
+  const alvo = String(nome || '').trim().toLowerCase();
+  const op = Array.from(document.querySelectorAll('#lista-itens-estoque option'))
+    .find((o) => o.value.trim().toLowerCase() === alvo);
+  return op ? (op.dataset.unidade || '') : '';
+}
+
 function renderizarTabelaItensDespacho() {
   const tbody = document.getElementById('tabela-itens-despacho');
   if (!tbody) return;
   
   if (despachoItens.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="4" style="padding: 12px; text-align: center; color: #999;">Nenhum item adicionado.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="5" style="padding: 12px; text-align: center; color: #999;">Nenhum item adicionado.</td></tr>';
     return;
   }
   
@@ -510,6 +518,7 @@ function renderizarTabelaItensDespacho() {
     return '<tr' + estiloLinha + '>' +
       '<td style="padding: 8px; border: 1px solid #ddd;">' + escapeHtml(item.nome) + '</td>' +
       '<td style="padding: 8px; text-align: center; border: 1px solid #ddd;">' + item.quantidade + '</td>' +
+      '<td style="padding: 8px; text-align: center; border: 1px solid #ddd;">' + escapeHtml(item.unidade || unidadeDoItemDespacho(item.nome) || '-') + '</td>' +
       '<td style="padding: 8px; text-align: center; border: 1px solid #ddd; color: #666;">' + idRetiradaDisplay + '</td>' +
       '<td style="padding: 8px; text-align: center; border: 1px solid #ddd;">' + botaoAcao + '</td>' +
       '</tr>';
@@ -560,6 +569,7 @@ async function carregarProdutosParaDespacho() {
     };
     // Despacho: itens sem saldo aparecem (em cinza), mas não podem ser escolhidos.
     if (datalist) datalist.innerHTML = itens.map((p) => opcao(p, true)).join('');
+    if (datalist) renderizarTabelaItensDespacho();
     if (baseDatalist) baseDatalist.innerHTML = itens.map((p) => opcao(p, false)).join('');
   } catch (e) {
     console.error('Erro ao carregar produtos para despacho:', e);
@@ -589,9 +599,12 @@ function adicionarItemDespacho() {
   // Usa o mesmo ID de retirada manual para todos os itens da mesma O.S.
   const idRetirada = obterIdRetiradaManualDespacho();
   
-  despachoItens.push({ nome, quantidade: qtd, id_retirada: idRetirada });
+  const unInput = document.getElementById('edit-despacho-item-un');
+  const unidade = unidadeDoItemDespacho(nome) || (unInput ? unInput.value.trim() : '');
+  despachoItens.push({ nome, quantidade: qtd, unidade, id_retirada: idRetirada });
   nomeInput.value = '';
   qtdInput.value = '';
+  if (unInput) unInput.value = '';
   renderizarTabelaItensDespacho();
 }
 
@@ -796,6 +809,7 @@ async function buscarItensRetirada(idRetirada) {
           despachoItens.push({
             nome: nomeItem,
             quantidade: qtdItem,
+            unidade: unidadeDoItemDespacho(nomeItem),
             id_retirada: idRetirada,
           });
           totalCarregado++;
@@ -1920,8 +1934,10 @@ async function enviarFotoPonto(form) {
         nome_arquivo: arquivo.name,
         mime_type: arquivo.type,
         imagem_base64: imagemBase64,
+        chegou_local: form.dataset.chegouLocal === '1',
       }),
     });
+    delete form.dataset.chegouLocal;
     const data = await resp.json();
     if (!resp.ok || data.status !== 'ok') {
       alert(data.mensagem || 'Erro ao salvar foto do ponto.');
@@ -3132,6 +3148,17 @@ function renderizarPontosModal(pontos, ordemId) {
       if (!form || !arquivo) return;
       const confirmado = await confirmarFotoPonto(form, arquivo);
       if (!confirmado) { this.value = ''; return; }
+      // Foto de início = equipe já no local. Antes de sair para o atendimento,
+      // confirma a chegada; ao confirmar, o ponto passa para "Em Atuação no Local".
+      const tipoEscolhido = form.querySelector('.ponto-foto-tipo')?.value;
+      const selStatus = document.querySelector(`.ponto-status-select[data-ponto-id="${form.dataset.pontoId}"]`);
+      const statusPonto = selStatus ? (selStatus.dataset.statusAtual || selStatus.value) : '';
+      delete form.dataset.chegouLocal;
+      if (tipoEscolhido === 'inicio' && ['Pendente', 'Em Preparo'].includes(statusPonto)) {
+        const noLocal = await perguntarSeNoLocal();
+        if (!noLocal) { this.value = ''; return; }
+        form.dataset.chegouLocal = '1';
+      }
       await enviarFotoPonto(form);
     });
   });
@@ -3540,6 +3567,11 @@ document.addEventListener('DOMContentLoaded', async function () {
 
   // Listeners para gerenciamento de itens de despacho
   document.getElementById('btn-adicionar-item-despacho')?.addEventListener('click', adicionarItemDespacho);
+  // Unidade acompanha o item digitado/escolhido (vem do cadastro do estoque).
+  document.getElementById('edit-despacho-item-nome')?.addEventListener('input', (e) => {
+    const un = document.getElementById('edit-despacho-item-un');
+    if (un) un.value = unidadeDoItemDespacho(e.target.value);
+  });
   document.getElementById('tabela-itens-despacho')?.addEventListener('click', event => {
     if (event.target.matches('.btn-remover-item-despacho')) {
       const index = Number(event.target.dataset.index);
@@ -3953,6 +3985,40 @@ function confirmarFotoPonto(form, arquivo) {
     document.addEventListener('keydown', teclas);
     fundo.querySelector('.foto-confirma-cancelar').addEventListener('click', () => fechar(false));
     fundo.querySelector('.foto-confirma-enviar').addEventListener('click', () => fechar(true));
+    fundo.addEventListener('click', e => { if (e.target === fundo) fechar(false); });
+  });
+}
+
+// Pergunta se a equipe já chegou ao local (foto de início com o ponto em preparo).
+function perguntarSeNoLocal() {
+  return new Promise(resolve => {
+    const fundo = document.createElement('div');
+    fundo.className = 'foto-confirma-fundo';
+    fundo.innerHTML = `
+      <div class="foto-confirma" role="alertdialog" aria-modal="true" aria-labelledby="no-local-titulo" aria-describedby="no-local-texto">
+        <h4 id="no-local-titulo">Já está no local de atendimento?</h4>
+        <p id="no-local-texto" style="margin:0 0 14px;font-size:14px;line-height:1.45;color:#475569;">
+          A foto de início só deve ser enviada quando a equipe já chegou ao local.
+          Ao confirmar, o ponto passa para <strong>Em Atuação no Local</strong>.
+        </p>
+        <div class="foto-confirma-acoes">
+          <button type="button" class="foto-confirma-cancelar">Não, ainda não</button>
+          <button type="button" class="foto-confirma-enviar">Sim, estou no local</button>
+        </div>
+      </div>`;
+    document.body.appendChild(fundo);
+    requestAnimationFrame(() => fundo.classList.add('visivel'));
+    const sim = fundo.querySelector('.foto-confirma-enviar');
+    sim.focus();
+    function fechar(ok) {
+      document.removeEventListener('keydown', teclas);
+      fundo.remove();
+      resolve(ok);
+    }
+    function teclas(e) { if (e.key === 'Escape') fechar(false); }
+    document.addEventListener('keydown', teclas);
+    fundo.querySelector('.foto-confirma-cancelar').addEventListener('click', () => fechar(false));
+    sim.addEventListener('click', () => fechar(true));
     fundo.addEventListener('click', e => { if (e.target === fundo) fechar(false); });
   });
 }
