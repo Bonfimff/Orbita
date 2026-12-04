@@ -537,6 +537,9 @@ body.ajuda-aberta {
 .ajuda-dica { margin: 10px 2px 0; font-size: 12px; color: #94a3b8; }
 
 /* (i) ao lado de títulos e dentro de componentes */
+/* A legenda das abas (.aba-legenda) pinta o texto com gradiente e deixa a cor
+   transparente; sem isto o "i" do botão herdava a transparência e sumia. */
+.ajuda-contextual { -webkit-text-fill-color: currentColor; }
 h2 > .ajuda-contextual, h3 > .ajuda-contextual { width: 18px; height: 18px; font-size: 12px; margin-left: 6px; }
 .exp-ajuda { margin-left: 4px; align-self: center; }
 .eqi-ajuda { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--cor-texto-suave, #64748b); display: flex; align-items: center; }

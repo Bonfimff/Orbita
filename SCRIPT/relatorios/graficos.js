@@ -45,6 +45,14 @@
     return svg;
   }
 
+  // Desenha na largura real do bloco: com largura fixa o SVG era esticado e,
+  // num bloco de largura inteira, o texto e as barras ficavam com o dobro do
+  // tamanho dos gráficos ao lado. Aba ainda oculta (largura 0) usa o padrão.
+  function larguraDe(alvo, padrao) {
+    const largura = Math.floor(alvo.getBoundingClientRect().width);
+    return largura >= 320 ? largura : padrao;
+  }
+
   function vazio(alvo, mensagem) {
     window.RelatoriosApi.estadoVazio(alvo, mensagem || 'Sem dados no período');
   }
@@ -73,7 +81,7 @@
     }
 
     const celular = ehCelular();
-    const L = 720, A = celular ? 240 : 280;
+    const L = larguraDe(alvo, 720), A = celular ? 240 : 280;
     const margem = { topo: 18, dir: 14, baixo: 34, esq: 42 };
     const larguraUtil = L - margem.esq - margem.dir;
     const alturaUtil = A - margem.topo - margem.baixo;
@@ -188,7 +196,7 @@
     }
 
     const alturaBarra = 26, espaco = 12;
-    const L = 720;
+    const L = larguraDe(alvo, 720);
     const margemEsq = 190;
     const A = lista.length * (alturaBarra + espaco) + 16;
     const svg = envelope(L, A);
