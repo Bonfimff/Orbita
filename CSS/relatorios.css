@@ -794,3 +794,24 @@ body.rel-filtros-aberto .rel-filtros {
   .rel-cronicos-parametros { flex-direction: column; align-items: stretch; }
   .rel-cronicos-parametros .rel-btn { width: 100%; }
 }
+
+/* Exportar (PDF, Excel, Word): menu curto abaixo do botão */
+.rel-exportar { position: relative; display: inline-block; }
+.rel-exportar-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; min-width: 140px; padding: 4px; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--cor-borda); border-radius: 8px; box-shadow: 0 8px 20px rgba(0,0,0,.12); }
+.rel-exportar-menu[hidden] { display: none; }
+.rel-exportar-menu button { text-align: left; background: none; border: 0; border-radius: 6px; padding: 8px 10px; font: inherit; font-size: 14px; color: var(--cor-destaque-escura); cursor: pointer; }
+.rel-exportar-menu button:hover, .rel-exportar-menu button:focus { background: #f4f1ea; }
+
+/* Impressão (Ctrl+P): só o conteúdo da aba ativa, sem menu, barras e filtros.
+   Antes saía em branco: a página usa grade de tela cheia com rolagem interna. */
+@media print {
+  @page { size: A4; margin: 12mm; }
+  html, body { height: auto !important; overflow: visible !important; }
+  body { display: block !important; zoom: 1 !important; min-height: 0 !important; background: #fff !important; }
+  body > *:not(.content) { display: none !important; }
+  .content { display: block !important; overflow: visible !important; height: auto !important; max-height: none !important; padding: 0 !important; width: 100% !important; }
+  .content > .tab-content:not(.active) { display: none !important; }
+  .rel-filtros-barra, .rel-filtros, .rel-filtros-overlay, .rel-granularidade, .subnav-abas, .aba-trilha, .rel-detalhe { display: none !important; }
+  .rel-bloco, .painel-card, .rel-tabela tr { break-inside: avoid; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

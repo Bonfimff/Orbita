@@ -1,0 +1,165 @@
+//======================================================================================================
+// RELATORIOS - Exportar (PDF, Excel e Word)
+// Monta o que a aba ativa está mostrando (indicadores, gráficos e tabelas, na
+// ordem da tela) e pede o arquivo ao servidor (POST /relatorios/exportar), que
+// coloca a logo da empresa no topo. Os gráficos vão como imagem.
+//======================================================================================================
+(function () {
+  'use strict';
+
+  const api = window.RelatoriosApi;
+  const elemento = (id) => document.getElementById(id);
+  const FORMATOS = { pdf: 'PDF', xlsx: 'Excel', docx: 'Word' };
+  const texto = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
+  const visivel = (el) => !!(el && el.getClientRects().length);
+
+  // Gráfico SVG -> PNG. Os estilos vêm do CSS da página: copia os calculados
+  // para dentro do SVG antes de desenhar no canvas.
+  const PROPS = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'opacity', 'fill-opacity',
+    'font-size', 'font-weight', 'font-family', 'text-anchor', 'dominant-baseline'];
+  function svgParaPng(svg) {
+    return new Promise((resolve) => {
+      try {
+        const copia = svg.cloneNode(true);
+        const origem = [svg, ...svg.querySelectorAll('*')];
+        const destino = [copia, ...copia.querySelectorAll('*')];
+        origem.forEach((el, i) => {
+          const calc = getComputedStyle(el);
+          destino[i].setAttribute('style', PROPS.map((p) => p + ':' + calc.getPropertyValue(p)).join(';'));
+        });
+        const caixa = svg.viewBox && svg.viewBox.baseVal && svg.viewBox.baseVal.width
+          ? svg.viewBox.baseVal : svg.getBoundingClientRect();
+        const largura = Math.round(caixa.width) || 720;
+        const altura = Math.round(caixa.height) || 280;
+        copia.setAttribute('width', largura);
+        copia.setAttribute('height', altura);
+        copia.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+        const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(copia));
+        const img = new Image();
+        img.onload = () => {
+          const escala = 2;
+          const canvas = document.createElement('canvas');
+          canvas.width = largura * escala;
+          canvas.height = altura * escala;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/png'));
+        };
+        img.onerror = () => resolve(null);
+        img.src = url;
+      } catch (e) {
+        resolve(null);
+      }
+    });
+  }
+
+  function tabela(t) {
+    const cabecalho = Array.from(t.querySelectorAll('thead th')).map(texto);
+    const linhas = Array.from(t.querySelectorAll('tbody tr'))
+      .filter(visivel)
+      .map((tr) => Array.from(tr.children).map(texto));
+    return { tipo: 'tabela', cabecalho, linhas };
+  }
+
+  function indicadores(caixa) {
+    const itens = Array.from(caixa.querySelectorAll('.painel-card')).filter(visivel).map((c) => ({
+      rotulo: texto(c.querySelector('.painel-card-label')),
+      valor: texto(c.querySelector('.painel-card-valor')),
+      detalhe: texto(c.querySelector('.rel-kpi-detalhe')),
+    })).filter((i) => i.rotulo || i.valor);
+    return itens.length ? { tipo: 'indicadores', itens } : null;
+  }
+
+  // Percorre a aba na ordem da tela.
+  async function montar() {
+    const aba = document.querySelector('.content > .tab-content.active');
+    if (!aba) return null;
+    const blocos = [];
+    const itens = aba.querySelectorAll('h3, .painel-cards, svg.rel-svg, table.rel-tabela');
+    for (const el of itens) {
+      if (!visivel(el) || el.closest('.rel-filtros, .rel-filtros-barra, .rel-detalhe')) continue;
+      if (el.matches('h3')) {
+        if (texto(el)) blocos.push({ tipo: 'titulo', texto: texto(el) });
+      } else if (el.matches('.painel-cards')) {
+        const b = indicadores(el);
+        if (b) blocos.push(b);
+      } else if (el.matches('svg')) {
+        const png = await svgParaPng(el);
+        if (png) blocos.push({ tipo: 'imagem', png });
+      } else {
+        blocos.push(tabela(el));
+      }
+    }
+    // Título solto sem nada depois (bloco vazio) não vai para o arquivo.
+    const limpos = blocos.filter((b, i) => b.tipo !== 'titulo' || (blocos[i + 1] && blocos[i + 1].tipo !== 'titulo'));
+    return {
+      titulo: aba.dataset.secao || texto(aba.querySelector('.aba-legenda')) || 'Relatório',
+      subtitulo: texto(elemento('rel-periodo-resumo')),
+      blocos: limpos,
+    };
+  }
+
+  async function exportar(formato, botao) {
+    const original = botao.textContent;
+    botao.disabled = true;
+    botao.textContent = 'Gerando...';
+    try {
+      const conteudo = await montar();
+      if (!conteudo || !conteudo.blocos.length) throw new Error('Não há dados nesta aba para exportar.');
+      const resposta = await fetch(api.urlApi('/relatorios/exportar'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + localStorage.getItem('token') },
+        body: JSON.stringify({ formato, conteudo }),
+      });
+      if (!resposta.ok) {
+        const erro = await resposta.json().catch(() => ({}));
+        throw new Error(erro.mensagem || 'Não foi possível gerar o arquivo.');
+      }
+      const arquivo = await resposta.blob();
+      const data = new Date().toLocaleDateString('pt-BR').replace(/\//g, '-');
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(arquivo);
+      link.download = conteudo.titulo + ' - ' + data + '.' + formato;
+      document.body.appendChild(link);
+      link.click();
+      setTimeout(() => { URL.revokeObjectURL(link.href); link.remove(); }, 1000);
+    } catch (erro) {
+      alert(erro.message);
+    } finally {
+      botao.disabled = false;
+      botao.textContent = original;
+    }
+  }
+
+  function fecharMenu() {
+    const menu = elemento('rel-exportar-menu');
+    if (menu) menu.hidden = true;
+    elemento('rel-exportar')?.setAttribute('aria-expanded', 'false');
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const botao = elemento('rel-exportar');
+    const menu = elemento('rel-exportar-menu');
+    if (!botao || !menu) return;
+    menu.innerHTML = Object.keys(FORMATOS).map((f) =>
+      '<button type="button" role="menuitem" data-formato="' + f + '">' + FORMATOS[f] + '</button>').join('');
+    botao.addEventListener('click', (e) => {
+      e.stopPropagation();
+      menu.hidden = !menu.hidden;
+      botao.setAttribute('aria-expanded', String(!menu.hidden));
+    });
+    menu.addEventListener('click', (e) => {
+      const opcao = e.target.closest('[data-formato]');
+      if (!opcao) return;
+      e.stopPropagation();
+      fecharMenu();
+      exportar(opcao.dataset.formato, botao);
+    });
+    document.addEventListener('click', fecharMenu);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharMenu(); });
+  });
+
+  window.RelatoriosExportar = { montar };
+})();

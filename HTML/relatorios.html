@@ -5,7 +5,7 @@
   <script src="../SCRIPT/escala-tela.js?v=1"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="stylesheet" href="../CSS/geral.css?v=102" />
-  <link rel="stylesheet" href="../CSS/relatorios.css?v=11" />
+  <link rel="stylesheet" href="../CSS/relatorios.css?v=12" />
   <link rel="stylesheet" href="../CSS/cadastros.css?v=1" />
   <link rel="stylesheet" href="../CSS/gestao-nav.css?v=4" />
   <link rel="stylesheet" href="../CSS/ajuda.css?v=5" />
@@ -82,6 +82,11 @@
       </button>
       <span class="rel-periodo-resumo" id="rel-periodo-resumo"></span>
       <button type="button" class="rel-btn rel-btn-secundario" id="rel-atualizar">Atualizar</button>
+      <!-- Exportar a aba ativa em PDF, Excel ou Word (SCRIPT/relatorios/exportar.js) -->
+      <span class="rel-exportar">
+        <button type="button" class="rel-btn rel-btn-secundario" id="rel-exportar" aria-haspopup="menu" aria-expanded="false">Exportar</button>
+        <span class="rel-exportar-menu" id="rel-exportar-menu" role="menu" hidden></span>
+      </span>
     </div>
 
     <div class="rel-filtros-overlay" id="rel-filtros-overlay" hidden></div>
@@ -392,6 +397,7 @@
   <script src="../SCRIPT/relatorios/filtros.js?v=8"></script>
   <script src="../SCRIPT/relatorios/painel.js?v=8"></script>
   <script src="../SCRIPT/relatorios/extras.js?v=6"></script>
+  <script src="../SCRIPT/relatorios/exportar.js?v=1"></script>
   <script src="../SCRIPT/cadastros/auditoria.js?v=3"></script>
   <script src="../SCRIPT/contexto/painel.js?v=2"></script>
   <script src="../SCRIPT/contexto/relatorios.js?v=2"></script>
