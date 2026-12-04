@@ -83,7 +83,14 @@
     if (e.detail && String(e.detail.ordem) === String(ordemAtual)) preencherMotoristas(e.detail.membros);
   });
 
+  // Informa o resto da tela se já há veículo com motorista (libera "Em Deslocamento").
+  function avisarMotorista(temMotorista) {
+    window.OSFrota.temVeiculoComMotorista = !!temMotorista;
+    document.dispatchEvent(new CustomEvent('os-frota-atualizada'));
+  }
+
   function renderLista(veiculos) {
+    avisarMotorista((veiculos || []).some((v) => v.motorista_nome));
     const container = elemento('os-op-frota-lista');
     if (!container) return;
     if (!veiculos || !veiculos.length) {
@@ -125,6 +132,7 @@
 
   async function carregar(ordemId) {
     ordemAtual = ordemId;
+    avisarMotorista(false);
     const secao = elemento('os-op-frota-secao');
     if (!secao || !ordemId) return;
     try {
@@ -162,5 +170,5 @@
     inicializar();
   }
 
-  window.OSFrota = { carregar };
+  window.OSFrota = { carregar, temVeiculoComMotorista: false };
 })();

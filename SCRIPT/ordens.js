@@ -1715,10 +1715,21 @@ function atualizarOpcoesStatusPonto(selectEl) {
   permitidos.add(statusReferencia);
   permitidos.add(String(selectEl.value || statusReferencia));
 
+  // "Em Deslocamento" só depois de alocar veículo com motorista (etapa 2).
+  const semMotorista = !(window.OSFrota && window.OSFrota.temVeiculoComMotorista);
   selectEl.querySelectorAll('option').forEach(opcao => {
-    opcao.disabled = !permitidos.has(opcao.value);
+    const travadoMotorista = opcao.value === 'Em Deslocamento' && statusReferencia !== 'Em Deslocamento' && semMotorista;
+    opcao.disabled = !permitidos.has(opcao.value) || travadoMotorista;
+    opcao.title = travadoMotorista ? 'Adicione um veículo com motorista na etapa 2. Veículos.' : '';
+    opcao.textContent = opcao.value === 'Em Deslocamento' && travadoMotorista
+      ? 'Em Deslocamento (falta veículo/motorista)'
+      : (opcao.value === 'Em Deslocamento' ? 'Em Deslocamento' : opcao.textContent);
   });
 }
+
+document.addEventListener('os-frota-atualizada', () => {
+  document.querySelectorAll('.ponto-status-select').forEach(atualizarOpcoesStatusPonto);
+});
 
 function normalizarSrcImagem(valor = '') {
   if (!valor) return '';
