@@ -159,12 +159,13 @@ document.addEventListener('DOMContentLoaded', async function () {
   }
 
   //======================================================================================================
-  // Logo da empresa (licença do usuário) discreta no topo, antes do nome.
-  // Guardada na sessão para não buscar de novo a cada página.
+  // Logo da empresa (licença do usuário) no painel lateral, no lugar da logo
+  // do KERNEL (que fica no cabeçalho da Central de Ajuda). Sem logo
+  // cadastrada, fica a do KERNEL. Guardada na sessão para não buscar de novo.
   //======================================================================================================
   (async function logoDaEmpresa() {
-    const area = document.querySelector('.top-bar .account-info');
-    if (!area || area.querySelector('.top-bar-empresa')) return;
+    const alvo = document.querySelector('.sidebar-right .logo');
+    if (!alvo) return;
     let logo = sessionStorage.getItem('kernel_logo_empresa_' + userId);
     if (logo === null) {
       try {
@@ -174,12 +175,12 @@ document.addEventListener('DOMContentLoaded', async function () {
         if (resp.ok) sessionStorage.setItem('kernel_logo_empresa_' + userId, logo);
       } catch (e) { logo = ''; }
     }
-    if (!logo) return;
-    const img = document.createElement('img');
-    img.className = 'top-bar-empresa';
-    img.alt = 'Logo da empresa';
-    img.src = logo;
-    area.insertBefore(img, area.firstChild);
+    if (logo) {
+      alvo.src = logo;
+      alvo.alt = 'Logo da empresa';
+      alvo.classList.add('logo-empresa');
+    }
+    alvo.classList.add('logo-pronta');
   })();
 
   //======================================================================================================

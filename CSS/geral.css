@@ -3649,18 +3649,8 @@ html.sem-clima .clima-palco .clima-face.logo { opacity: 1; transform: none; poin
 .devolucoes-os td { padding: 6px 8px; border-bottom: 1px solid #f1f5f9; }
 .devolucoes-os td.num { white-space: nowrap; }
 
-/* Logo da empresa (licença) no topo, discreta, ao lado do nome do usuário (geral.js). */
-.top-bar-empresa {
-  height: 34px;
-  width: auto;
-  max-width: 110px;
-  object-fit: contain;
-  background: #fff;
-  border-radius: 6px;
-  padding: 3px 6px;
-  margin-right: 12px;
-  flex: 0 0 auto;
-}
-@media (max-width: 768px) {
-  .top-bar-empresa { display: none; }
-}
+/* Logo da empresa (licença) no painel lateral (geral.js). Fica invisível até
+   saber qual logo mostrar, para não piscar a do KERNEL antes da troca. */
+.sidebar-right .logo { visibility: hidden; }
+.sidebar-right .logo.logo-pronta { visibility: visible; }
+.sidebar-right .logo.logo-empresa { max-height: 160px; }

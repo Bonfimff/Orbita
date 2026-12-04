@@ -269,6 +269,7 @@
     overlay.innerHTML =
       '<div class="ajuda-painel">' +
         '<header class="ajuda-cabecalho">' +
+          '<img src="../IMG/Logoescura.png" alt="KERNEL" class="ajuda-cabecalho-logo">' +
           '<div class="ajuda-cabecalho-texto">' +
             '<span class="ajuda-cabecalho-titulo">Informações e Ajuda</span>' +
             '<span class="ajuda-cabecalho-sub" id="ajuda-versao"></span>' +
