@@ -1,9 +1,9 @@
 //======================================================================================================
 // MATERIAIS do estoque vinculados a O.S. (integracao operacional)
 // Convive com o campo de texto livre "Materiais Utilizados" (legado).
-// Planejar um material NAO debita estoque - so "Confirmar utilização" debita
-// de verdade (produtos.quantidade) e gera movimentacao. Estorno gera
-// movimentacao reversa, nunca edita a original.
+// Só aceita material que saiu no despacho da O.S. O estoque já baixou no
+// despacho: "Confirmar utilização" apenas registra o uso, sem nova baixa.
+// A sobra volta ao estoque pela devolução da retirada.
 //======================================================================================================
 (function () {
   'use strict';
@@ -12,6 +12,7 @@
   let ordemAtual = null;
   let numeroOsAtual = null;
   let produtosCache = null;
+  let materiaisAtuais = [];
 
   function urlApi(caminho) {
     return (typeof window.apiUrl === 'function') ? window.apiUrl(caminho) : caminho;
@@ -59,13 +60,50 @@
     });
     const dados = await resposta.json();
     produtosCache = (dados && dados.produtos) || [];
-    const sel = elemento('os-op-materiais-produto');
-    if (sel) {
-      sel.innerHTML = '<option value="">Selecione o material...</option>'
-        + produtosCache.map((p) => '<option value="' + p.id + '">' + escapar(p.nome_produto) +
-          ' (saldo: ' + (p.quantidade == null ? '-' : p.quantidade) + ' ' + escapar(p.unidade_medida || '') + ')</option>').join('');
-    }
+    montarSelect();
   }
+
+  const normalizar = (t) => String(t || '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+  // Só o material que saiu no despacho da O.S. (etapa 3), com o que ainda resta lançar.
+  function despachados() {
+    const itens = (window.OSDespacho && window.OSDespacho.itens()) || [];
+    const porNome = new Map();
+    itens.forEach((i) => {
+      const chave = normalizar(i.nome);
+      if (!chave) return;
+      porNome.set(chave, (porNome.get(chave) || 0) + (Number(i.quantidade) || 0));
+    });
+    const lista = [];
+    porNome.forEach((qtd, chave) => {
+      const p = (produtosCache || []).find((x) => normalizar(x.nome_produto) === chave);
+      if (!p || qtd <= 0) return;
+      const lancado = materiaisAtuais
+        .filter((m) => Number(m.produto_id) === Number(p.id) && (m.status === 'planejado' || m.status === 'utilizado'))
+        .reduce((s, m) => s + (Number(m.quantidade) || 0), 0);
+      lista.push({ produto: p, despachado: qtd, restante: Math.max(0, qtd - lancado) });
+    });
+    return lista;
+  }
+
+  function montarSelect() {
+    const sel = elemento('os-op-materiais-produto');
+    if (!sel || !produtosCache) return;
+    const anterior = sel.value;
+    const lista = despachados();
+    sel.innerHTML = (lista.length
+      ? '<option value="">Selecione o material...</option>'
+      : '<option value="">Nenhum material despachado nesta O.S.</option>')
+      + lista.map((d) => {
+        const un = escapar(d.produto.unidade_medida || '');
+        return '<option value="' + d.produto.id + '" data-restante="' + d.restante + '"' + (d.restante <= 0 ? ' disabled' : '') + '>'
+          + escapar(d.produto.nome_produto) + ' (despachado: ' + d.despachado + ' ' + un
+          + (d.restante < d.despachado ? ' · resta: ' + d.restante : '') + ')</option>';
+      }).join('');
+    if (anterior && sel.querySelector('option[value="' + anterior + '"]:not([disabled])')) sel.value = anterior;
+  }
+
+  document.addEventListener('os-despacho-itens', montarSelect);
 
   const STATUS_ROTULO = {
     planejado: 'Planejado', utilizado: 'Utilizado', devolvido: 'Devolvido', estornado: 'Estornado',
@@ -75,6 +113,8 @@
   };
 
   function renderLista(materiais) {
+    materiaisAtuais = Array.isArray(materiais) ? materiais : [];
+    montarSelect();
     const container = elemento('os-op-materiais-lista');
     if (!container) return;
     if (!materiais || !materiais.length) {
@@ -103,7 +143,7 @@
       botao.addEventListener('click', async () => {
         try {
           await chamar('POST', '/ordens/materiais/' + botao.dataset.id + '/confirmar', { numero_os: numeroOsAtual });
-          feedback('Utilização confirmada e estoque baixado.', 'ok');
+          feedback('Utilização confirmada.', 'ok');
           await recarregarLista();
         } catch (erro) {
           feedback(erro.message, 'erro');
@@ -125,7 +165,7 @@
       botao.addEventListener('click', async () => {
         try {
           await chamar('POST', '/ordens/materiais/' + botao.dataset.id + '/estornar', {});
-          feedback('Material estornado e estoque creditado de volta.', 'ok');
+          feedback('Uso do material desfeito. A sobra volta ao estoque pela devolução do despacho.', 'ok');
           await recarregarLista();
         } catch (erro) {
           feedback(erro.message, 'erro');
@@ -167,11 +207,16 @@
         const quantidade = qtdCampo ? Number(qtdCampo.value) : 0;
         if (!ordemAtual || !produtoId) { feedback('Selecione um material.', 'erro'); return; }
         if (!quantidade || quantidade <= 0) { feedback('Informe uma quantidade válida.', 'erro'); return; }
+        const opcao = elemento('os-op-materiais-produto').selectedOptions[0];
+        const restante = opcao ? Number(opcao.dataset.restante) : NaN;
+        if (Number.isFinite(restante) && quantidade > restante) {
+          feedback('Quantidade maior que a despachada (resta ' + restante + ').', 'erro'); return;
+        }
         try {
           await chamar('POST', '/ordens/' + ordemAtual + '/materiais', {
             produto_id: Number(produtoId), quantidade,
           });
-          feedback('Material planejado (estoque ainda não baixado).', 'ok');
+          feedback('Material incluído. Confirme a utilização para registrar o uso.', 'ok');
           await recarregarLista();
         } catch (erro) {
           feedback(erro.message, 'erro');

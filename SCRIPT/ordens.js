@@ -494,7 +494,11 @@ function unidadeDoItemDespacho(nome) {
   return op ? (op.dataset.unidade || '') : '';
 }
 
+// O relatório (materiais utilizados) só oferece o que está no despacho.
+window.OSDespacho = { itens: () => despachoItens.map((i) => ({ ...i })) };
+
 function renderizarTabelaItensDespacho() {
+  queueMicrotask(() => document.dispatchEvent(new CustomEvent('os-despacho-itens')));
   const tbody = document.getElementById('tabela-itens-despacho');
   if (!tbody) return;
   
