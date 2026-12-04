@@ -22,10 +22,7 @@
          o menu vira gaveta) continuam aparecendo aqui normalmente. -->
     <div class="menu-subtabs">
       <button class="tab-btn active" data-tab="analise" data-nav-label="Análise" data-nav-icone="relatorio">Análise de Chamados</button>
-      <button class="tab-btn" data-tab="ranking-pontos" data-nav-label="Pontos" data-nav-icone="mapa">Ranking de Pontos</button>
-      <button class="tab-btn" data-tab="ranking-problemas" data-nav-label="Problemas" data-nav-icone="busca">Ranking de Problemas</button>
-      <button class="tab-btn" data-tab="reincidencia" data-nav-label="Reincidência" data-nav-icone="movimentacoes">Reincidência</button>
-      <button class="tab-btn" data-tab="cronicos" data-nav-label="Crônicos" data-nav-icone="relatorio">Pontos Crônicos</button>
+      <button class="tab-btn" data-tab="ranking" data-nav-label="Pontos" data-nav-icone="mapa">Pontos e Problemas</button>
       <button class="tab-btn" data-tab="dimensoes" data-nav-label="Dimensões" data-nav-icone="busca">Causas e Soluções</button>
       <button class="tab-btn" data-tab="pendentes" data-nav-label="Pendentes" data-nav-icone="cadastros">Classificações Pendentes</button>
       <button class="tab-btn" data-tab="auditoria" data-nav-label="Auditoria" data-nav-icone="relatorio">Auditoria</button>
@@ -215,59 +212,39 @@
       </section>
     </div>
 
-    <!-- ===== ABA: RANKING DE PONTOS ===== -->
-    <div id="ranking-pontos" class="tab-content" data-secao="Ranking de Pontos">
+    <!-- ===== ABA: PONTOS E PROBLEMAS =====
+         Rankings, reincidência e crônicos numa aba só, uma seção abaixo da
+         outra (dados reais do período; as sugestões de vínculo ficam em
+         Classificações Pendentes). -->
+    <div id="ranking" class="tab-content" data-secao="Pontos e Problemas">
       <div class="aba-legenda-linha">
-        <h2 class="aba-legenda">Ranking de Pontos</h2>
-      </div>
-      <hr class="aba-linha">
-      <div class="rel-tabela-area" id="rel-tabela-pontos"></div>
-      <div class="rel-paginacao" id="rel-paginacao-pontos"></div>
-    </div>
-
-    <!-- ===== ABA: RANKING DE PROBLEMAS ===== -->
-    <div id="ranking-problemas" class="tab-content" data-secao="Ranking de Problemas">
-      <div class="aba-legenda-linha">
-        <h2 class="aba-legenda">Ranking de Problemas</h2>
-      </div>
-      <hr class="aba-linha">
-      <div class="rel-tabela-area" id="rel-tabela-problemas"></div>
-      <div class="rel-paginacao" id="rel-paginacao-problemas"></div>
-    </div>
-
-    <!-- ===== ABA: REINCIDÊNCIA ===== -->
-    <div id="reincidencia" class="tab-content" data-secao="Reincidência">
-      <div class="aba-legenda-linha">
-        <h2 class="aba-legenda">Reincidência <button type="button" class="ajuda-contextual" data-ajuda="relatorios-reincidencia" aria-label="Ver no manual" title="Ver no manual">i</button></h2>
+        <h2 class="aba-legenda">Pontos e Problemas <button type="button" class="ajuda-contextual" data-ajuda="relatorios-reincidencia" aria-label="Ver no manual" title="Ver no manual">i</button></h2>
       </div>
       <hr class="aba-linha">
 
-      <section class="rel-bloco" id="rel-bloco-sugestoes">
-        <div class="rel-bloco-cabecalho">
-          <h3>Sugestões aguardando revisão <button type="button" class="ajuda-contextual" data-ajuda="relatorios-reincidencia" aria-label="Ver no manual" title="Ver no manual">i</button></h3>
-        </div>
-        <div id="rel-sugestoes"></div>
+      <section class="rel-bloco" id="rel-secao-pontos">
+        <div class="rel-bloco-cabecalho"><h3>Ranking de pontos</h3></div>
+        <div class="rel-tabela-area" id="rel-tabela-pontos"></div>
+        <div class="rel-paginacao" id="rel-paginacao-pontos"></div>
       </section>
 
-      <section class="rel-bloco">
+      <section class="rel-bloco" id="rel-secao-problemas">
+        <div class="rel-bloco-cabecalho"><h3>Ranking de problemas</h3></div>
+        <div class="rel-tabela-area" id="rel-tabela-problemas"></div>
+        <div class="rel-paginacao" id="rel-paginacao-problemas"></div>
+      </section>
+
+      <section class="rel-bloco" id="rel-secao-reincidencia">
         <div class="rel-bloco-cabecalho">
-          <h3>Pontos com problemas repetidos <button type="button" class="ajuda-contextual" data-ajuda="relatorios-reincidencia" aria-label="Ver no manual" title="Ver no manual">i</button></h3>
+          <h3>Reincidência: pontos com problemas repetidos <button type="button" class="ajuda-contextual" data-ajuda="relatorios-reincidencia" aria-label="Ver no manual" title="Ver no manual">i</button></h3>
         </div>
         <div class="rel-tabela-area" id="rel-tabela-reincidencia"></div>
         <div class="rel-paginacao" id="rel-paginacao-reincidencia"></div>
       </section>
-    </div>
 
-    <!-- ===== ABA: PONTOS CRÔNICOS ===== -->
-    <div id="cronicos" class="tab-content" data-secao="Pontos Crônicos">
-      <div class="aba-legenda-linha">
-        <h2 class="aba-legenda">Pontos Crônicos <button type="button" class="ajuda-contextual" data-ajuda="relatorios-cronicos" aria-label="Ver no manual" title="Ver no manual">i</button></h2>
-      </div>
-      <hr class="aba-linha">
-
-      <div class="rel-bloco">
+      <section class="rel-bloco" id="rel-secao-cronicos">
         <div class="rel-bloco-cabecalho">
-          <h3>Critério</h3>
+          <h3>Pontos crônicos <button type="button" class="ajuda-contextual" data-ajuda="relatorios-cronicos" aria-label="Ver no manual" title="Ver no manual">i</button></h3>
         </div>
         <div class="rel-cronicos-parametros">
           <div class="rel-campo">
@@ -281,9 +258,8 @@
           <button type="button" class="rel-btn rel-btn-primario" id="cr-aplicar">Aplicar</button>
         </div>
         <p class="rel-ajuda" id="cr-criterio-texto"></p>
-      </div>
-
-      <div class="rel-tabela-area" id="rel-tabela-cronicos"></div>
+        <div class="rel-tabela-area" id="rel-tabela-cronicos"></div>
+      </section>
     </div>
 
     <!-- ===== ABA: CAUSAS E SOLUÇÕES ===== -->
@@ -329,6 +305,13 @@
 
       <div class="rel-tabela-area" id="rel-tabela-pendentes"></div>
       <div class="rel-paginacao" id="rel-paginacao-pendentes"></div>
+
+      <section class="rel-bloco" id="rel-bloco-sugestoes">
+        <div class="rel-bloco-cabecalho">
+          <h3>Sugestões aguardando revisão <button type="button" class="ajuda-contextual" data-ajuda="relatorios-reincidencia" aria-label="Ver no manual" title="Ver no manual">i</button></h3>
+        </div>
+        <div id="rel-sugestoes"></div>
+      </section>
     </div>
 
     <!-- A aba de Catálogos que existia aqui foi promovida para a página
@@ -448,10 +431,10 @@
   <script src="../SCRIPT/relatorios/api.js?v=2"></script>
   <script src="../SCRIPT/relatorios/graficos.js?v=3"></script>
   <script src="../SCRIPT/relatorios/filtros.js?v=8"></script>
-  <script src="../SCRIPT/relatorios/painel.js?v=11"></script>
-  <script src="../SCRIPT/relatorios/extras.js?v=6"></script>
+  <script src="../SCRIPT/relatorios/painel.js?v=12"></script>
+  <script src="../SCRIPT/relatorios/extras.js?v=7"></script>
   <script src="../SCRIPT/relatorios/exportar.js?v=5"></script>
-  <script src="../SCRIPT/relatorios/completo.js?v=3"></script>
+  <script src="../SCRIPT/relatorios/completo.js?v=4"></script>
   <script src="../SCRIPT/relatorios/fotografico.js?v=2"></script>
   <script src="../SCRIPT/cadastros/auditoria.js?v=3"></script>
   <script src="../SCRIPT/contexto/painel.js?v=2"></script>

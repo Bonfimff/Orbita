@@ -598,18 +598,19 @@ window.OrbitaAjuda.registrarSecao({
       id: 'relatorios-reincidencia',
       grupo: 'Relatórios',
       pagina: 'relatorios',
-      aba: 'reincidencia',
+      aba: 'ranking',
       titulo: 'Reincidência',
       corpo: [
         { tipo: 'paragrafo', texto: 'A lista de pontos com problemas repetidos vem do histórico: mesmo ponto e mesmo problema mais de uma vez no período.' },
-        { tipo: 'paragrafo', texto: 'As sugestões de reincidência vinculada são só sugestões do sistema. Apenas as confirmadas entram nos indicadores.' },
+        { tipo: 'paragrafo', texto: 'Fica na aba **Pontos e Problemas**, junto com os rankings de pontos e de problemas e os pontos crônicos, uma seção abaixo da outra.' },
+        { tipo: 'paragrafo', texto: 'As sugestões de reincidência vinculada são só sugestões do sistema e ficam em **Classificações Pendentes**. Apenas as confirmadas entram nos indicadores.' },
       ],
     },
     {
       id: 'relatorios-cronicos',
       grupo: 'Relatórios',
       pagina: 'relatorios',
-      aba: 'cronicos',
+      aba: 'ranking',
       titulo: 'Pontos crônicos',
       corpo: [
         { tipo: 'paragrafo', texto: 'Um ponto é crônico quando teve pelo menos o mínimo de ocorrências escolhido, com intervalo médio entre elas abaixo do máximo informado. Ajuste os dois campos e clique em Aplicar.' },

@@ -26,17 +26,16 @@
       { id: 'categorias', nome: 'Distribuição por categoria', alvos: ['#rel-gr-categorias'] },
       { id: 'gr-reincidencias', nome: 'Reincidências no período', alvos: ['#rel-gr-reincidencias'] },
     ] },
-    { aba: 'ranking-pontos', nome: 'Ranking de Pontos', itens: [
+    { aba: 'ranking', nome: 'Ranking de Pontos', itens: [
       { id: 'ranking-pontos', nome: 'Ranking de pontos', alvos: ['#rel-tabela-pontos'] },
     ] },
-    { aba: 'ranking-problemas', nome: 'Ranking de Problemas', itens: [
+    { aba: 'ranking', nome: 'Ranking de Problemas', itens: [
       { id: 'ranking-problemas', nome: 'Ranking de problemas', alvos: ['#rel-tabela-problemas'] },
     ] },
-    { aba: 'reincidencia', nome: 'Reincidência', itens: [
+    { aba: 'ranking', nome: 'Reincidência', itens: [
       { id: 'repetidos', nome: 'Pontos com problemas repetidos', alvos: ['#rel-tabela-reincidencia'] },
-      { id: 'sugestoes', nome: 'Sugestões aguardando revisão', alvos: ['#rel-sugestoes'], desmarcado: true },
     ] },
-    { aba: 'cronicos', nome: 'Pontos Crônicos', itens: [
+    { aba: 'ranking', nome: 'Pontos Crônicos', itens: [
       { id: 'cronicos', nome: 'Pontos crônicos', alvos: ['#rel-tabela-cronicos'], texto: '#cr-criterio-texto' },
     ] },
     { aba: 'dimensoes', nome: 'Causas e Soluções', itens: [
@@ -49,8 +48,12 @@
     { aba: 'pendentes', nome: 'Classificações Pendentes', itens: [
       { id: 'pendentes', nome: 'Classificações pendentes', antes: clicar('[data-motivo=""]'),
         alvos: ['#rel-pendencias-kpis', '#rel-tabela-pendentes'], desmarcado: true },
+      { id: 'sugestoes', nome: 'Sugestões de reincidência aguardando revisão', alvos: ['#rel-sugestoes'], desmarcado: true },
     ] },
   ];
+
+  // Vários grupos moram na mesma aba: a caixa do grupo usa uma chave própria.
+  GRUPOS.forEach((g, n) => { g.chave = 'g' + n; });
 
   //------------------------------------------------------------------ tela
   function desenhar() {
@@ -59,13 +62,13 @@
     area.innerHTML = GRUPOS.map((g) => `
       <section class="rel-bloco rel-completo-grupo">
         <div class="rel-bloco-cabecalho">
-          <label class="rel-completo-grupo-titulo"><input type="checkbox" data-grupo="${g.aba}"> ${g.nome}</label>
+          <label class="rel-completo-grupo-titulo"><input type="checkbox" data-grupo="${g.chave}"> ${g.nome}</label>
         </div>
         <div class="rel-completo-itens">
-          ${g.itens.map((i) => `<label><input type="checkbox" data-item="${i.id}" data-grupo-item="${g.aba}"${i.desmarcado ? '' : ' checked'}> ${i.nome}</label>`).join('')}
+          ${g.itens.map((i) => `<label><input type="checkbox" data-item="${i.id}" data-grupo-item="${g.chave}"${i.desmarcado ? '' : ' checked'}> ${i.nome}</label>`).join('')}
         </div>
       </section>`).join('');
-    GRUPOS.forEach((g) => sincronizarGrupo(g.aba));
+    GRUPOS.forEach((g) => sincronizarGrupo(g.chave));
   }
 
   // Caixa do grupo = todas marcadas / algumas (traço) / nenhuma.

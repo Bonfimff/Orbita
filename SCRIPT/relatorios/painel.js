@@ -224,7 +224,7 @@
         + '<div class="rel-reinc-tabela"></div>'
         + (dados.total > dados.itens.length
           ? '<p class="rel-aviso rel-aviso-inline">Mostrando as ' + dados.itens.length + ' mais recentes de '
-            + api.numero(dados.total) + '. A lista completa está na aba Reincidência.</p>' : '');
+            + api.numero(dados.total) + '. A lista completa está na aba Pontos e Problemas.</p>' : '');
       renderizarColecao(alvo.querySelector('.rel-reinc-tabela'), dados.itens, [
         { titulo: 'Quando', valor: (i) => api.dataCurta(i.detectado_em) },
         { titulo: 'Ponto', valor: (i) => escapar(i.codigo + (i.ponto_nome ? ' · ' + i.ponto_nome : '')), ocultarCard: true },
@@ -421,8 +421,6 @@
     } catch (erro) {
       api.estadoErro(alvo, erro.message);
     }
-
-    carregarSugestoes();
   }
 
   async function carregarSugestoes() {
@@ -576,9 +574,15 @@
   }
 
   //============================================================== NAVEGACAO
+  // As antigas abas de ranking, reincidência e crônicos agora são seções da
+  // aba "Pontos e Problemas": abre a aba e rola até a seção.
+  const SECOES = { 'ranking-pontos': 'rel-secao-pontos', 'ranking-problemas': 'rel-secao-problemas',
+                   reincidencia: 'rel-secao-reincidencia', cronicos: 'rel-secao-cronicos' };
   function irParaAba(nomeAba) {
-    const botao = document.querySelector('.tab-btn[data-tab="' + nomeAba + '"]');
+    const secao = SECOES[nomeAba];
+    const botao = document.querySelector('.tab-btn[data-tab="' + (secao ? 'ranking' : nomeAba) + '"]');
     if (botao) botao.click();
+    if (secao) setTimeout(() => elemento(secao)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
   }
 
   function abaAtiva() {
@@ -593,9 +597,8 @@
     carregado[aba] = true;
 
     if (aba === 'analise') { carregarResumo(); carregarGraficos(); }
-    else if (aba === 'ranking-pontos') carregarRankingPontos();
-    else if (aba === 'ranking-problemas') carregarRankingProblemas();
-    else if (aba === 'reincidencia') carregarReincidencia();
+    else if (aba === 'ranking') { carregarRankingPontos(); carregarRankingProblemas(); carregarReincidencia(); }
+    else if (aba === 'pendentes') carregarSugestoes();
   }
 
   //=========================================================== INICIALIZACAO

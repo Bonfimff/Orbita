@@ -308,7 +308,7 @@
       botao.addEventListener('click', () => setTimeout(() => {
         const aba = document.querySelector('.tab-content.active')?.id;
         if (!aba || carregado[aba]) return;
-        if (aba === 'cronicos') { carregado[aba] = true; carregarCronicos(); }
+        if (aba === 'ranking') { carregado[aba] = true; carregarCronicos(); }
         else if (aba === 'dimensoes') { carregado[aba] = true; carregarDimensao(); }
         else if (aba === 'pendentes') { carregado[aba] = true; carregarPendentes(); }
       }, 0));
@@ -318,7 +318,7 @@
       filtros.aoMudar(() => {
         Object.keys(carregado).forEach((k) => { carregado[k] = false; });
         const aba = document.querySelector('.tab-content.active')?.id;
-        if (aba === 'cronicos') { carregado[aba] = true; carregarCronicos(); }
+        if (aba === 'ranking') { carregado[aba] = true; carregarCronicos(); }
         else if (aba === 'dimensoes') { carregado[aba] = true; carregarDimensao(); }
         else if (aba === 'pendentes') { carregado[aba] = true; carregarPendentes(); }
       });
