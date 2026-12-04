@@ -2833,12 +2833,16 @@ async function abrirModalEdicaoInterno(id) {
     // Carrega pontos de atendimento no modal
     renderizarPontosModal(os.pontos || [], id);
 
+    carregarItensDespachoDaOS(os);
+    renderizarTabelaItensDespacho();
+
     // Carrega dados de fechamento
     const diagElA = document.getElementById('fech-diagnostico');
     const procElA = document.getElementById('fech-procedimento');
     const sitElA = document.getElementById('fech-situacao');
     if (diagElA) diagElA.value = os.diagnostico_equipamento || '';
     if (procElA) procElA.value = os.procedimento_executado || '';
+    setTimeout(() => window.ajustarAlturaTextosOS && window.ajustarAlturaTextosOS(), 0);
     if (sitElA) sitElA.value = os.situacao_final || '';
     atualizarEstadoBotaoSalvarFechamento();
 
@@ -2979,6 +2983,42 @@ async function salvarItensManualSomeRetiradas(osId, numeroOS) {
   console.log('✓ Itens manuais processados');
 }
 
+// Itens do despacho salvo na O.S. (JSON em equipamentos_despacho). Precisa
+// rodar sempre que a O.S. é aberta: o salvamento automático ao sair grava
+// esta lista, e lista vazia apagaria o despacho.
+function carregarItensDespachoDaOS(os) {
+  // Carrega itens de despacho
+  despachoItens = [];
+  despachoIdRetiradaManual = null;
+  if (os.equipamentos_despacho) {
+    try {
+      const itensCarregados = JSON.parse(os.equipamentos_despacho);
+      if (Array.isArray(itensCarregados)) {
+        // Converte itens antigos (que usavam campo 'data') para novo formato (id_retirada)
+        const idManualExistente = itensCarregados.find(item => item.id_retirada && item.id_retirada.startsWith('MANU'))?.id_retirada || null;
+        if (idManualExistente) {
+          despachoIdRetiradaManual = idManualExistente;
+        }
+        despachoItens = itensCarregados.map(item => {
+          // Se já tem id_retirada, mantém
+          if (!item.id_retirada) {
+            // Se tem campo data antigo ou não tem id, gera um ID genérico
+            item.id_retirada = 'LEGACY-OS-' + (os.numero_os || 'XXXX');
+            // Remove o campo data antigo
+            delete item.data;
+          } else if (item.id_retirada.startsWith('MANU') && despachoIdRetiradaManual) {
+            item.id_retirada = despachoIdRetiradaManual;
+          }
+          return item;
+        });
+      }
+    } catch (e) {
+      // Se não for JSON, ignora (pode ser texto antigo)
+      console.log('Equipamentos em formato de texto');
+    }
+  }
+}
+
 async function recarregarDadosOrdemModal(id) {
   try {
     const resp = await fetch(osApiUrl(`ordens/buscar/${id}`), { headers: authHeaders() });
@@ -3001,36 +3041,7 @@ async function recarregarDadosOrdemModal(id) {
     document.getElementById('edit-despacho-integrante-input').value = '';
     document.getElementById('edit-despacho-veiculo-input').value = '';
     
-    // Carrega itens de despacho
-    despachoItens = [];
-    despachoIdRetiradaManual = null;
-    if (os.equipamentos_despacho) {
-      try {
-        const itensCarregados = JSON.parse(os.equipamentos_despacho);
-        if (Array.isArray(itensCarregados)) {
-          // Converte itens antigos (que usavam campo 'data') para novo formato (id_retirada)
-          const idManualExistente = itensCarregados.find(item => item.id_retirada && item.id_retirada.startsWith('MANU'))?.id_retirada || null;
-          if (idManualExistente) {
-            despachoIdRetiradaManual = idManualExistente;
-          }
-          despachoItens = itensCarregados.map(item => {
-            // Se já tem id_retirada, mantém
-            if (!item.id_retirada) {
-              // Se tem campo data antigo ou não tem id, gera um ID genérico
-              item.id_retirada = 'LEGACY-OS-' + (os.numero_os || 'XXXX');
-              // Remove o campo data antigo
-              delete item.data;
-            } else if (item.id_retirada.startsWith('MANU') && despachoIdRetiradaManual) {
-              item.id_retirada = despachoIdRetiradaManual;
-            }
-            return item;
-          });
-        }
-      } catch (e) {
-        // Se não for JSON, ignora (pode ser texto antigo)
-        console.log('Equipamentos em formato de texto');
-      }
-    }
+    carregarItensDespachoDaOS(os);
     renderizarTabelaItensDespacho();
     carregarProdutosParaDespacho();
 
@@ -3051,6 +3062,7 @@ async function recarregarDadosOrdemModal(id) {
     const sitElB = document.getElementById('fech-situacao');
     if (diagElB) diagElB.value = os.diagnostico_equipamento || '';
     if (procElB) procElB.value = os.procedimento_executado || '';
+    setTimeout(() => window.ajustarAlturaTextosOS && window.ajustarAlturaTextosOS(), 0);
     if (sitElB) sitElB.value = os.situacao_final || '';
     atualizarEstadoBotaoSalvarFechamento();
     if (os.itens_utilizados && etapaModalAtual === 5) {
@@ -4367,3 +4379,49 @@ window.definirResponsavelEquipeOS = function (nome) {
 };
 
 })(); // fim IIFE
+
+// Altura automática das caixas de texto do atendimento: mínimo de 3 linhas,
+// cresce conforme o texto para não precisar rolar dentro da caixa.
+(function () {
+  const SELETOR = '#fech-procedimento, #fech-diagnostico, #edit-os-descricao';
+
+  function ajustar(el) {
+    if (!el || !el.offsetParent) return;
+    el.style.overflowY = 'hidden';
+    el.style.height = 'auto';
+    const bordas = el.offsetHeight - el.clientHeight;
+    const nova = Math.max(el.scrollHeight + bordas, el.offsetHeight);
+    el.style.height = nova + 'px';
+  }
+
+  function ajustarTodos() {
+    document.querySelectorAll(SELETOR).forEach(ajustar);
+  }
+
+  document.addEventListener('input', (e) => {
+    if (e.target.matches && e.target.matches(SELETOR)) ajustar(e.target);
+  });
+  window.addEventListener('resize', ajustarTodos);
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const larguras = new WeakMap();
+    if (window.ResizeObserver) {
+      const ro = new ResizeObserver((entradas) => {
+        entradas.forEach((en) => {
+          const w = Math.round(en.contentRect.width);
+          if (larguras.get(en.target) === w) return;
+          larguras.set(en.target, w);
+          ajustar(en.target);
+        });
+      });
+      document.querySelectorAll(SELETOR).forEach((el) => ro.observe(el));
+    }
+    const modal = document.getElementById('modal-editar-os');
+    if (modal && window.MutationObserver) {
+      new MutationObserver(() => setTimeout(ajustarTodos, 50))
+        .observe(modal, { attributes: true, attributeFilter: ['style', 'class'] });
+    }
+  });
+
+  window.ajustarAlturaTextosOS = ajustarTodos;
+})();

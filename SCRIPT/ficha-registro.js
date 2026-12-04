@@ -115,10 +115,10 @@
     if (atual.editar && atual.podeEditar !== false) {
       acoes.appendChild(botao(atual.rotuloEditar || 'Editar', 'fr-primario', () => { const f = atual.editar; fechar(); f(); }));
     }
-    acoes.appendChild(botao('Fechar', 'fr-secundario', fechar));
+    acoes.style.display = acoes.querySelector('button') ? '' : 'none';
     fundo.hidden = false;
     document.body.classList.add('fr-aberta');
-    const primeiro = acoes.querySelector('.fr-primario') || acoes.lastElementChild;
+    const primeiro = acoes.querySelector('.fr-primario') || fundo.querySelector('.fr-fechar');
     if (primeiro) primeiro.focus({ preventScroll: true });
   }
 
