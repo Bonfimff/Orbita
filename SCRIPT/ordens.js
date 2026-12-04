@@ -1470,6 +1470,36 @@ async function carregarLocaisParaSelectAgendamento() {
     }).join('');
 }
 
+// Sugestões do "Código da base": só as bases ligadas aos contratos do usuário
+// (o servidor filtra). Escolher uma da lista já busca o endereço.
+let sugestoesBasesCache = null;
+async function carregarSugestoesBases() {
+  let lista = document.getElementById('os-bases-sugestoes');
+  if (!lista) {
+    lista = document.createElement('datalist');
+    lista.id = 'os-bases-sugestoes';
+    document.body.appendChild(lista);
+  }
+  if (!sugestoesBasesCache) {
+    try {
+      const resp = await fetch(osApiUrl('locais'), { headers: authHeaders() });
+      const data = await resp.json();
+      sugestoesBasesCache = resp.ok && data.status === 'ok' ? (data.locais || []) : [];
+    } catch (e) {
+      console.warn('Falha ao carregar bases para sugestão:', e);
+      sugestoesBasesCache = [];
+    }
+  }
+  lista.innerHTML = sugestoesBasesCache.map(l => {
+    const rotulo = [l.nome, [l.endereco, l.complemento].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
+    return `<option value="${escapeHtml(l.id)}">${escapeHtml(rotulo)}</option>`;
+  }).join('');
+}
+
+function ehBaseSugerida(codigo) {
+  return !!(sugestoesBasesCache || []).find(l => String(l.id) === String(codigo || '').trim());
+}
+
 function dataISOParaBR(iso) {
   if (!iso) return '';
   const [ano, mes, dia] = iso.split('-');
@@ -2064,7 +2094,7 @@ function adicionarPontoForm() {
     </div>
     <div class="ponto-item-campos">
       <div class="ponto-busca-id-row">
-        <input type="text" class="ponto-id-local" placeholder="Código da base * (ex.: BASE-CENTRO)" />
+        <input type="text" class="ponto-id-local" list="os-bases-sugestoes" autocomplete="off" placeholder="Código da base * (ex.: BASE-CENTRO)" />
         <button type="button" class="btn-buscar-local btn-secundario btn-sm">Buscar</button>
       </div>
       <div class="ponto-endereco-row">
@@ -2082,6 +2112,7 @@ function adicionarPontoForm() {
   idInput?.addEventListener('input', () => {
     idInput.dataset.localValido = 'false';
     atualizarMapaUnicoForm();
+    if (ehBaseSugerida(idInput.value)) buscarLocalPorId(idInput, endInput, compInput);
   });
 
   div.querySelector('.btn-buscar-local').addEventListener('click', async () => {
@@ -3698,6 +3729,9 @@ document.addEventListener('DOMContentLoaded', async function () {
     console.error('Erro ao renderizar mapa de bases na inicialização:', error);
   });
 
+  carregarSugestoesBases();
+  document.getElementById('novo-ponto-id-local')?.setAttribute('list', 'os-bases-sugestoes');
+
   // ---- Adicionar ponto no formulário de abertura ----
   document.getElementById('btn-adicionar-ponto-form')?.addEventListener('click', adicionarPontoForm);
   // Toda O.S. tem base: o formulário já começa com um ponto para informá-la.
@@ -3765,6 +3799,9 @@ document.addEventListener('DOMContentLoaded', async function () {
   });
   document.getElementById('novo-ponto-id-local')?.addEventListener('input', (e) => {
     e.target.dataset.localValido = 'false';
+    if (ehBaseSugerida(e.target.value)) {
+      buscarLocalPorId(e.target, document.getElementById('novo-ponto-endereco'), document.getElementById('novo-ponto-complemento'));
+    }
   });
   document.getElementById('novo-ponto-id-local')?.addEventListener('keydown', async (e) => {
     if (e.key === 'Enter') {
