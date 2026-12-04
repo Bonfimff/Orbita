@@ -305,6 +305,8 @@ window.OrbitaAjuda.registrarSecao({
         { tipo: 'paragrafo', texto: 'A marca **Funcionário da empresa**, no cadastro do usuário, diz se a pessoa é de dentro da empresa. Quem não tem a marca (ex.: contratante, convidado) vê a **matrícula** no lugar do nome de quem atendeu as O.S.: responsável, equipe e motorista.' },
         { tipo: 'paragrafo', texto: 'A matrícula é a do cadastro do funcionário. Se ela não estiver preenchida, vale o número de 5 dígitos do crachá. Nome digitado à mão que não é de um funcionário cadastrado aparece como "Matrícula não cadastrada".' },
         { tipo: 'paragrafo', texto: 'O relatório de fechamento (PDF) sai da empresa, então usa sempre a matrícula, para todos: responsável técnico e equipe.' },
+        { tipo: 'paragrafo', texto: 'A marca vem preenchida sozinha quando o usuário está ligado a um funcionário cadastrado com CPF ou matrícula. Num usuário novo, ela se marca quando o nome ou o login é de um funcionário assim. Dá para desmarcar à mão.' },
+        { tipo: 'paragrafo', texto: 'A **frota** é só para funcionários da empresa com acesso a ela. Quem não tem a marca vê apenas o veículo da O.S. dos seus contratos, do início do deslocamento até o fechamento da O.S.; depois disso o veículo some do mapa.' },
         { tipo: 'paragrafo', texto: 'A senha criada no cadastro, ou redefinida por outra pessoa, é **provisória**. No primeiro login, a pessoa precisa criar uma senha própria antes de entrar. Na lista de usuários, essas contas aparecem com a etiqueta **Senha provisória**.' },
       ],
       relacionados: ['gestao-usuarios', 'acesso'],

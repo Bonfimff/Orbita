@@ -12,6 +12,26 @@
   if (!el('form-usuario')) return;
 
   let editandoId = null;
+
+  // Usuário novo: "Funcionário da empresa" marca sozinho quando o nome (ou o
+  // login) é de um funcionário cadastrado com CPF ou matrícula e ainda sem usuário.
+  let marcaManual = false;
+  let funcionariosLivres = null;
+  const chaveNome = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  function carregarFuncionariosLivres() {
+    if (funcionariosLivres) { conferirVinculo(); return; }
+    fetch(window.apiUrl('/funcionarios'), { headers: auth() }).then((r) => r.json()).then((d) => {
+      funcionariosLivres = new Set((d.funcionarios || [])
+        .filter((f) => !f.usuario_id && (String(f.cpf || '').trim() || String(f.matricula || '').trim()))
+        .map((f) => chaveNome(f.nome)));
+      conferirVinculo();
+    }).catch(() => {});
+  }
+  function conferirVinculo() {
+    if (editandoId || marcaManual || !funcionariosLivres) return;
+    const nomes = [el('usuario-nome').value, el('usuario-login').value].map(chaveNome).filter(Boolean);
+    el('usuario-funcionario-empresa').checked = nomes.some((n) => funcionariosLivres.has(n));
+  }
   const auth = (json) => {
     const h = { Authorization: 'Bearer ' + localStorage.getItem('token') };
     if (json) h['Content-Type'] = 'application/json';
@@ -49,7 +69,10 @@
     el('usuario-email').value = u ? (u.email || '') : '';
     el('usuario-cargo').value = u ? (u.credencial_acesso || '') : '';
     el('usuario-pagina-inicial').value = u ? (u.pagina_inicial || '') : '';
-    el('usuario-funcionario-empresa').checked = u ? !!u.funcionario_empresa : true;
+    // Já ligado a um funcionário com CPF ou matrícula: vem marcado.
+    el('usuario-funcionario-empresa').checked = u ? !!(u.funcionario_empresa || u.funcionario_vinculado) : false;
+    marcaManual = false;
+    if (!u) carregarFuncionariosLivres();
     el('usuario-foto').value = u ? (u.foto_url || '') : '';
     mostrarFoto();
     el('usuario-perfil').value = u ? (u.perfil_id || '') : '';
@@ -197,6 +220,9 @@
 
   // ---------------------------------------------------- ligações
   el('form-usuario').addEventListener('submit', salvar);
+  el('usuario-funcionario-empresa').addEventListener('change', () => { marcaManual = true; });
+  el('usuario-nome').addEventListener('input', conferirVinculo);
+  el('usuario-login').addEventListener('input', conferirVinculo);
   el('cancelar-cadastro-usuario').addEventListener('click', voltar);
   el('usuario-usa-customizadas').addEventListener('change', (e) => { el('bloco-permissoes-usuario').style.display = e.target.checked ? '' : 'none'; });
   el('usuario-redefinir-senha-toggle').addEventListener('change', (e) => { el('usuario-nova-senha').style.display = e.target.checked ? '' : 'none'; });
