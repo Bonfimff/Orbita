@@ -3347,7 +3347,9 @@ async function salvarEdicaoOS() {
   }
 
   const statusEmAtendimento = STATUS_EM_ATENDIMENTO.includes(statusAtual);
-  const podeSalvarDespacho = statusAtual === 'Aberta' || statusAtual === 'Aguardando Despacho de Equipamentos';
+  // O despacho pode ser complementado durante o atendimento (ex.: equipe
+  // precisou de mais material); só O.S. encerrada não altera mais.
+  const podeSalvarDespacho = true;
 
   try {
     const prioridade = document.getElementById('edit-os-prioridade').value;
