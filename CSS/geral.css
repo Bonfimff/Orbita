@@ -3521,6 +3521,8 @@ body.fr-aberta { overflow: hidden; }
   box-shadow: 0 0 0 4px rgba(168, 134, 79, 0.14);
 }
 .mi-grupo:hover span { background: rgba(168, 134, 79, 0.45); }
+/* Base suspensa: mesmo alfinete, em laranja */
+.mi-base-suspensa { filter: hue-rotate(175deg) saturate(1.6) brightness(1.15); }
 
 /* Busca e seletor sobre os mapas */
 .mi-ctl { width: 230px; max-width: calc(calc(100vw / var(--zv, 1)) - 80px); background: var(--cor-fundo, #fff); border: 1px solid rgba(0,0,0,.15); border-radius: 8px; padding: 6px; box-shadow: 0 2px 8px rgba(0,0,0,.15); font-size: 13px; color: inherit; }

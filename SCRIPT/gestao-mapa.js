@@ -72,10 +72,12 @@
     camadas.veiculos.clearLayers();
 
     bases.filter(temPosicao).forEach(b => {
-      const marcador = window.MapaIcones.base([Number(b.latitude), Number(b.longitude)], { zIndexOffset: -100 }).addTo(camadas.bases);
+      const marcador = window.MapaIcones.base([Number(b.latitude), Number(b.longitude)], { zIndexOffset: -100, situacao: b.situacao }).addTo(camadas.bases);
       window.MapaIcones.contratos(marcador, b.contratos);
       window.MapaIcones.registrar(mapa, marcador);
-      const topo = `<strong>${escapar(b.id)}</strong><br>${escapar(b.endereco)}`;
+      const suspensa = b.situacao === 'suspensa'
+        ? `<br><strong style="color:#c2410c;">Suspensa</strong>${b.obs ? ': ' + escapar(b.obs) : ''}` : '';
+      const topo = `<strong>${escapar(b.id)}</strong><br>${escapar(b.endereco)}${suspensa}`;
       if (window.EquipamentosDaBase) window.EquipamentosDaBase.ligar(marcador, b.id, topo);
       else marcador.bindPopup(topo);
     });

@@ -397,10 +397,12 @@ async function renderizarMapaBasesGerenciamento() {
   basesValidas.forEach(({ base, posicao }) => {
     const id = String(base.id || '').trim() || 'Base';
     const enderecoExibicao = construirEnderecoMapaBase(base) || construirLocalizacaoBase(base);
-    const marcador = window.MapaIcones.base([posicao.lat, posicao.lng]).addTo(basesMapaLeafletCamada);
+    const marcador = window.MapaIcones.base([posicao.lat, posicao.lng], { situacao: base.situacao }).addTo(basesMapaLeafletCamada);
     window.MapaIcones.contratos(marcador, base.contratos);
     window.MapaIcones.registrar(basesMapaLeaflet, marcador);
-    const topoBase = `<strong>${escapeHtml(id)}</strong><br><span>${escapeHtml(enderecoExibicao)}</span>`;
+    const suspensa = base.situacao === 'suspensa'
+      ? `<br><strong style="color:#c2410c;">Suspensa</strong>${base.obs ? ': ' + escapeHtml(base.obs) : ''}` : '';
+    const topoBase = `<strong>${escapeHtml(id)}</strong><br><span>${escapeHtml(enderecoExibicao)}</span>${suspensa}`;
     if (window.EquipamentosDaBase) window.EquipamentosDaBase.ligar(marcador, id, topoBase);
     else marcador.bindPopup(`<div style="min-width:180px;">${topoBase}</div>`);
   });
@@ -2279,6 +2281,7 @@ async function cadastrarBase(event) {
   const endereco = String(document.getElementById('base-endereco')?.value || '').trim();
   const complemento = String(document.getElementById('base-complemento')?.value || '').trim();
   const obs = String(document.getElementById('base-obs')?.value || '').trim();
+  const situacao = document.getElementById('base-situacao')?.value || 'ativa';
   const contratos = window.coletarContratosSelecionados(document.getElementById('base-contratos-lista'));
 
   if (!id || !endereco) {
@@ -2297,6 +2300,7 @@ async function cadastrarBase(event) {
         endereco,
         complemento,
         obs,
+        situacao,
         materiais: materiaisBasesAdicionados.slice(),
       }),
     });
@@ -4101,6 +4105,7 @@ function preencherFormularioBase(b) {
   definir('base-endereco', b.endereco);
   definir('base-complemento', b.complemento);
   definir('base-obs', b.obs);
+  definir('base-situacao', b.situacao || 'ativa');
   window.popularChecklistContratos(document.getElementById('base-contratos-lista'), b.contratos || []);
   materiaisBasesAdicionados = (b.materiais || []).map(m => ({ ...m }));
   renderizarBaseMateriaisLista();

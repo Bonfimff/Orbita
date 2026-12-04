@@ -29,7 +29,8 @@
     return Math.max(0.4, Math.min(1.1, 0.4 + (zoom - 7) * 0.07));
   }
 
-  function iconeBase(s) {
+  // Situação da base: muda só a cor do alfinete padrão (azul = ativa, laranja = suspensa).
+  function iconeBase(s, situacao) {
     const w = Math.round(PIN[0] * s);
     const h = Math.round(PIN[1] * s);
     return L.icon({
@@ -41,6 +42,7 @@
       popupAnchor: [0, -Math.round(h * 0.85)],
       shadowSize: [Math.round(41 * s), Math.round(41 * s)],
       shadowAnchor: [Math.round(13 * s), Math.round(41 * s)],
+      className: situacao && situacao !== 'ativa' ? 'mi-base-' + situacao : '',
     });
   }
 
@@ -49,8 +51,12 @@
   }
 
   function base(latlng, opcoes) {
-    const m = L.marker(latlng, Object.assign({ icon: iconeBase(1) }, opcoes || {}));
+    const o = Object.assign({}, opcoes || {});
+    const situacao = o.situacao || 'ativa';
+    delete o.situacao;
+    const m = L.marker(latlng, Object.assign({ icon: iconeBase(1, situacao) }, o));
     m._miTipo = 'base';
+    m._miSituacao = situacao;
     return m;
   }
 
@@ -157,7 +163,7 @@
     mapa._mi.forEach((m) => { if (filtrado(mapa, m) && mapa.hasLayer(m)) { mostrar(m, false); m.closePopup && m.closePopup(); } });
     const ativos = mapa._mi.filter((m) => mapa.hasLayer(m) && !filtrado(mapa, m));
     ativos.forEach((m) => {
-      if (m._miTipo === 'base') m.setIcon(iconeBase(s));
+      if (m._miTipo === 'base') m.setIcon(iconeBase(s, m._miSituacao));
       else if (m.setRadius) {
         m.setRadius(Math.max(3, RAIO_VEICULO * s));
         m.setStyle({ weight: s < 0.6 ? 1 : 2 });
