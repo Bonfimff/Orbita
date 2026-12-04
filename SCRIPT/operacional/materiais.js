@@ -283,5 +283,23 @@
     inicializar();
   }
 
-  window.OSMateriais = { carregar, salvarUso, recarregar };
+  // Itens que vão para devolução ao finalizar: sobra do despacho (com o
+  // usado da tela) + peças removidas que ainda estão pendentes.
+  function itensADevolver() {
+    const total = new Map();
+    const somar = (nome, qtd, unidade) => {
+      if (!nome || !(num(qtd) > 0)) return;
+      const chave = String(nome).trim().toLowerCase();
+      const atual = total.get(chave) || { nome: String(nome).trim(), quantidade: 0, unidade: unidade || '' };
+      atual.quantidade = num(atual.quantidade + num(qtd));
+      if (!atual.unidade && unidade) atual.unidade = unidade;
+      total.set(chave, atual);
+    };
+    (resumoAtual.despachados || []).forEach((d) => somar(d.nome, num(d.despachado) - num(d.usado), d.unidade));
+    (resumoAtual.devolucoes || []).filter((d) => d.status === 'pendente')
+      .forEach((d) => somar(d.produto_nome, d.quantidade, d.unidade));
+    return Array.from(total.values()).map((i) => ({ ...i, texto: fmt(i.quantidade) + (i.unidade ? ' ' + i.unidade : '') }));
+  }
+
+  window.OSMateriais = { carregar, salvarUso, recarregar, itensADevolver };
 })();

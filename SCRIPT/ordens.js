@@ -1354,7 +1354,14 @@ async function salvarFechamentoOS(acao = 'salvar', silencioso = false) {
       alert('Informe a Situação Final antes de finalizar.');
       return;
     }
-    if (!confirm('Tem certeza que deseja finalizar esta O.S.? O status será alterado para "Finalizada".\n\nO material despachado que não foi usado vai para devolução no Estoque.')) return;
+    const devolver = (window.OSMateriais && typeof window.OSMateriais.itensADevolver === 'function')
+      ? window.OSMateriais.itensADevolver() : [];
+    let aviso = 'Finalizar a O.S. ' + (numeroOSModal || id) + '?\n\n'
+      + 'O fechamento do atendimento será realizado e o status passará para "Finalizada".';
+    if (devolver.length) {
+      aviso += '\n\nItens a devolver ao Estoque:\n' + devolver.map((i) => '• ' + i.nome + ': ' + i.texto).join('\n');
+    }
+    if (!confirm(aviso)) return;
   }
 
   // Grava o material usado antes de finalizar: a sobra vira devolução pendente.
