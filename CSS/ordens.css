@@ -2934,3 +2934,6 @@ button.ponto-foto-modal-tags {
 .os-foto-ampliada-fechar { top: 14px; right: 14px; }
 .os-foto-ampliada-nav.anterior { left: 12px; top: 50%; transform: translateY(-50%); }
 .os-foto-ampliada-nav.proxima { right: 12px; top: 50%; transform: translateY(-50%); }
+
+/* Implantação e vistoria: sem problema, causa e solução no atendimento */
+#modal-editar-os.os-sem-diagnostico .an-campo-diagnostico { display: none !important; }

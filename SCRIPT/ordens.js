@@ -2799,6 +2799,18 @@ async function abrirModalEdicao(id) {
   }
 }
 
+// Implantação e vistoria não têm problema, causa e solução: esses campos
+// somem do atendimento (e a O.S. não fica pendente de classificação).
+const TIPOS_SEM_DIAGNOSTICO = ['Implantação', 'Vistoria'];
+function tipoSemDiagnostico(tipo) {
+  return TIPOS_SEM_DIAGNOSTICO.includes(String(tipo || '').trim());
+}
+window.tipoSemDiagnostico = tipoSemDiagnostico;
+function aplicarTipoAtendimentoModal(tipo) {
+  const modal = document.getElementById('modal-editar-os');
+  if (modal) modal.classList.toggle('os-sem-diagnostico', tipoSemDiagnostico(tipo));
+}
+
 async function abrirModalEdicaoInterno(id) {
   try {
     const resp = await fetch(osApiUrl(`ordens/buscar/${id}`), { headers: authHeaders() });
@@ -2806,6 +2818,7 @@ async function abrirModalEdicaoInterno(id) {
     if (!resp.ok || data.status !== 'ok') return false;
     const os = data.ordem;
     numeroOSModal = os.numero_os || '';
+    aplicarTipoAtendimentoModal(os.tipo_servico);
 
     const statusEfetivo = obterStatusEfetivoOS(os);
     const statusEmAtendimento = STATUS_EM_ATENDIMENTO.includes(statusEfetivo);
@@ -3032,6 +3045,7 @@ async function recarregarDadosOrdemModal(id) {
     const data = await resp.json();
     if (!resp.ok || data.status !== 'ok') return;
     const os = data.ordem;
+    aplicarTipoAtendimentoModal(os.tipo_servico);
 
     const statusEfetivo = obterStatusEfetivoOS(os);
     const modoVisualizacao = statusEfetivo === 'Finalizada' || statusEfetivo === 'Cancelada';

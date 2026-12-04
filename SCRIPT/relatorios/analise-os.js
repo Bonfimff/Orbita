@@ -116,9 +116,13 @@
     if (!ocorrencia) { alvo.textContent = ''; return; }
 
     const faltas = [];
-    if (!ocorrencia.problema_id) faltas.push('problema');
-    if (!ocorrencia.causa_id) faltas.push('causa');
-    if (!ocorrencia.solucao_id) faltas.push('solução');
+    // Implantação/vistoria: problema, causa e solução não se aplicam.
+    const semDiagnostico = !!document.querySelector('#modal-editar-os.os-sem-diagnostico');
+    if (!semDiagnostico) {
+      if (!ocorrencia.problema_id) faltas.push('problema');
+      if (!ocorrencia.causa_id) faltas.push('causa');
+      if (!ocorrencia.solucao_id) faltas.push('solução');
+    }
     if (!ocorrencia.resultado_id && !ocorrencia.resultado) faltas.push('resultado');
 
     if (!faltas.length) {
