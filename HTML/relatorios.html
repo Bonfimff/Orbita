@@ -5,7 +5,7 @@
   <script src="../SCRIPT/escala-tela.js?v=1"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="stylesheet" href="../CSS/geral.css?v=106" />
-  <link rel="stylesheet" href="../CSS/relatorios.css?v=13" />
+  <link rel="stylesheet" href="../CSS/relatorios.css?v=14" />
   <link rel="stylesheet" href="../CSS/cadastros.css?v=1" />
   <link rel="stylesheet" href="../CSS/gestao-nav.css?v=4" />
   <link rel="stylesheet" href="../CSS/ajuda.css?v=6" />
@@ -30,6 +30,7 @@
       <button class="tab-btn" data-tab="pendentes" data-nav-label="Pendentes" data-nav-icone="cadastros">Classificações Pendentes</button>
       <button class="tab-btn" data-tab="auditoria" data-nav-label="Auditoria" data-nav-icone="relatorio">Auditoria</button>
       <button class="tab-btn" data-tab="fotografico" data-nav-label="Fotográfico" data-nav-icone="relatorio">Relatório Fotográfico</button>
+      <button class="tab-btn" data-tab="completo" data-nav-label="Completo" data-nav-icone="relatorio">Relatório Completo</button>
     </div>
     <div class="menu-bottom">
       <button class="menu-icon-btn" id="btn-config">
@@ -378,6 +379,27 @@
       <p class="rel-fot-ajuda">Fotos dos serviços das O.S. finalizadas no mês, com data, endereço e o que foi executado.</p>
     </div>
 
+    <!-- ===== ABA: RELATÓRIO COMPLETO (escolhe as análises e gera um arquivo só, SCRIPT/relatorios/completo.js) ===== -->
+    <div id="completo" class="tab-content" data-secao="Relatório Completo">
+      <div class="aba-legenda-linha">
+        <h2 class="aba-legenda">Relatório Completo</h2>
+      </div>
+      <hr class="aba-linha">
+
+      <p class="rel-fot-ajuda">Marque as análises que entram no relatório. Elas seguem o período e os filtros escolhidos acima.</p>
+      <div class="cad-cabecalho rel-completo-acoes">
+        <button type="button" class="rel-btn rel-btn-secundario" id="rel-completo-todos">Marcar todas</button>
+        <button type="button" class="rel-btn rel-btn-secundario" id="rel-completo-nenhum">Desmarcar todas</button>
+        <select id="rel-completo-formato" class="cad-filtro" aria-label="Formato do arquivo">
+          <option value="pdf">PDF</option>
+          <option value="xlsx">Excel</option>
+          <option value="docx">Word</option>
+        </select>
+        <button type="button" class="rel-btn rel-btn-primario" id="rel-completo-gerar">Gerar relatório</button>
+      </div>
+      <div class="rel-completo-grupos" id="rel-completo-grupos"></div>
+    </div>
+
   </div>
 
   <!-- Sidebar direita -->
@@ -415,7 +437,8 @@
   <script src="../SCRIPT/relatorios/filtros.js?v=8"></script>
   <script src="../SCRIPT/relatorios/painel.js?v=8"></script>
   <script src="../SCRIPT/relatorios/extras.js?v=6"></script>
-  <script src="../SCRIPT/relatorios/exportar.js?v=1"></script>
+  <script src="../SCRIPT/relatorios/exportar.js?v=2"></script>
+  <script src="../SCRIPT/relatorios/completo.js?v=1"></script>
   <script src="../SCRIPT/relatorios/fotografico.js?v=1"></script>
   <script src="../SCRIPT/cadastros/auditoria.js?v=3"></script>
   <script src="../SCRIPT/contexto/painel.js?v=2"></script>

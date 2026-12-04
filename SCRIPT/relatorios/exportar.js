@@ -72,16 +72,16 @@
     return itens.length ? { tipo: 'indicadores', itens } : null;
   }
 
-  // Percorre a aba na ordem da tela.
-  async function montar() {
-    const aba = document.querySelector('.content > .tab-content.active');
-    if (!aba) return null;
+  // Blocos (títulos, indicadores, gráficos e tabelas) de um trecho da tela,
+  // na ordem em que aparecem.
+  const SELETOR = 'h3, .painel-cards, svg.rel-svg, table.rel-tabela';
+  async function coletar(raiz, comTitulos = true) {
     const blocos = [];
-    const itens = aba.querySelectorAll('h3, .painel-cards, svg.rel-svg, table.rel-tabela');
+    const itens = [...(raiz.matches(SELETOR) ? [raiz] : []), ...raiz.querySelectorAll(SELETOR)];
     for (const el of itens) {
       if (!visivel(el) || el.closest('.rel-filtros, .rel-filtros-barra, .rel-detalhe')) continue;
       if (el.matches('h3')) {
-        if (texto(el)) blocos.push({ tipo: 'titulo', texto: texto(el) });
+        if (comTitulos && texto(el)) blocos.push({ tipo: 'titulo', texto: texto(el) });
       } else if (el.matches('.painel-cards')) {
         const b = indicadores(el);
         if (b) blocos.push(b);
@@ -92,13 +92,53 @@
         blocos.push(tabela(el));
       }
     }
-    // Título solto sem nada depois (bloco vazio) não vai para o arquivo.
-    const limpos = blocos.filter((b, i) => b.tipo !== 'titulo' || (blocos[i + 1] && blocos[i + 1].tipo !== 'titulo'));
+    return blocos;
+  }
+
+  // Título solto sem nada depois (bloco vazio) não vai para o arquivo.
+  function semTitulosVazios(blocos) {
+    const conteudo = (b) => b && b.tipo !== 'titulo' && b.tipo !== 'secao';
+    return blocos.filter((b, i) => {
+      if (b.tipo === 'titulo') return conteudo(blocos[i + 1]);
+      if (b.tipo === 'secao') {
+        for (let j = i + 1; j < blocos.length && blocos[j].tipo !== 'secao'; j++) if (conteudo(blocos[j])) return true;
+        return false;
+      }
+      return true;
+    });
+  }
+
+  // Percorre a aba na ordem da tela.
+  async function montar() {
+    const aba = document.querySelector('.content > .tab-content.active');
+    if (!aba) return null;
+    const limpos = semTitulosVazios(await coletar(aba));
     return {
       titulo: aba.dataset.secao || texto(aba.querySelector('.aba-legenda')) || 'Relatório',
       subtitulo: texto(elemento('rel-periodo-resumo')),
       blocos: limpos,
     };
+  }
+
+  // Pede o arquivo ao servidor e baixa.
+  async function baixar(conteudo, formato) {
+    const resposta = await fetch(api.urlApi('/relatorios/exportar'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + localStorage.getItem('token') },
+      body: JSON.stringify({ formato, conteudo }),
+    });
+    if (!resposta.ok) {
+      const erro = await resposta.json().catch(() => ({}));
+      throw new Error(erro.mensagem || 'Não foi possível gerar o arquivo.');
+    }
+    const arquivo = await resposta.blob();
+    const data = new Date().toLocaleDateString('pt-BR').replace(/\//g, '-');
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(arquivo);
+    link.download = conteudo.titulo + ' - ' + data + '.' + formato;
+    document.body.appendChild(link);
+    link.click();
+    setTimeout(() => { URL.revokeObjectURL(link.href); link.remove(); }, 1000);
   }
 
   async function exportar(formato, botao) {
@@ -108,23 +148,7 @@
     try {
       const conteudo = await montar();
       if (!conteudo || !conteudo.blocos.length) throw new Error('Não há dados nesta aba para exportar.');
-      const resposta = await fetch(api.urlApi('/relatorios/exportar'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + localStorage.getItem('token') },
-        body: JSON.stringify({ formato, conteudo }),
-      });
-      if (!resposta.ok) {
-        const erro = await resposta.json().catch(() => ({}));
-        throw new Error(erro.mensagem || 'Não foi possível gerar o arquivo.');
-      }
-      const arquivo = await resposta.blob();
-      const data = new Date().toLocaleDateString('pt-BR').replace(/\//g, '-');
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(arquivo);
-      link.download = conteudo.titulo + ' - ' + data + '.' + formato;
-      document.body.appendChild(link);
-      link.click();
-      setTimeout(() => { URL.revokeObjectURL(link.href); link.remove(); }, 1000);
+      await baixar(conteudo, formato);
     } catch (erro) {
       alert(erro.message);
     } finally {
@@ -161,5 +185,5 @@
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharMenu(); });
   });
 
-  window.RelatoriosExportar = { montar };
+  window.RelatoriosExportar = { montar, coletar, semTitulosVazios, baixar, FORMATOS };
 })();
