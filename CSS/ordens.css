@@ -2941,3 +2941,17 @@ button.ponto-foto-modal-tags {
 /* O.S. só para leitura: tem responsável da equipe e a pessoa não pode alterar */
 .os-aviso-trava { margin: -4px 0 12px; padding: 8px 10px; border-radius: 6px; background: #fef3c7; color: #92400e; font-size: 13px; }
 .os-aviso-trava[hidden] { display: none; }
+
+/* Responsável da O.S. (pode ser mais de um): a regra geral de checkbox
+   (label em largura total, caixa à direita) não vale aqui. */
+#os-op-equipe-lista label.os-op-responsavel {
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  flex-direction: row;
+  width: auto !important;
+  gap: 0;
+}
+.os-op-responsavel input[name="os-op-responsavel"] { border-radius: 4px; }
+.os-op-responsavel input[name="os-op-responsavel"]::before { border-radius: 2px; }
+.os-op-responsavel input[name="os-op-responsavel"]:disabled { cursor: not-allowed; opacity: .55; }
+#os-op-equipe-lista label.os-op-responsavel:has(input:disabled) { cursor: not-allowed; }
