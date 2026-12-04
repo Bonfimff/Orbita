@@ -116,8 +116,18 @@
     api.estadoCarregando(alvoEvolucao);
     api.estadoCarregando(alvoReincidencia);
     try {
-      const dados = await api.buscar('/analitico/evolucao',
-        filtros.parametros({ granularidade: granularidade }), 'evolucao');
+      let usada = granularidade;
+      let dados = await api.buscar('/analitico/evolucao',
+        filtros.parametros({ granularidade: usada }), 'evolucao');
+      // Por mês com um mês só não mostra evolução nenhuma: passa sozinho para
+      // dia (o chip acompanha; a escolha da pessoa continua valendo depois).
+      if (usada === 'mes' && (dados.serie || []).length < 2) {
+        const porDia = await api.buscar('/analitico/evolucao',
+          filtros.parametros({ granularidade: 'dia' }), 'evolucao');
+        if ((porDia.serie || []).length >= 2) { dados = porDia; usada = 'dia'; }
+      }
+      document.querySelectorAll('#rel-granularidade [data-granularidade]').forEach((c) =>
+        c.classList.toggle('rel-chip-ativo', c.dataset.granularidade === usada));
       graficos.linhas(alvoEvolucao, dados.serie, [
         { campo: 'aberturas', nome: 'Aberturas', cor: graficos.CORES[0] },
         { campo: 'encerramentos', nome: 'Encerramentos', cor: graficos.CORES[1] },

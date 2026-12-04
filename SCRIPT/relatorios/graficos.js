@@ -49,10 +49,28 @@
     window.RelatoriosApi.estadoVazio(alvo, mensagem || 'Sem dados no período');
   }
 
+  // "12/2026" (mês/ano) vira "dez/2026": só o número confundia com dia.
+  const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  function rotuloPeriodo(texto) {
+    const m = /^(\d{2})\/(\d{4})$/.exec(String(texto || ''));
+    return m && +m[1] >= 1 && +m[1] <= 12 ? MESES[+m[1] - 1] + '/' + m[2] : String(texto || '');
+  }
+
   //=============================================================== LINHAS
+  // Só desenha quando a linha diz alguma coisa: com um período só não há
+  // evolução, e com tudo zerado o gráfico seria uma reta no chão.
   function linhas(alvo, serie, series) {
     if (!alvo) return;
     if (!serie || !serie.length) return vazio(alvo);
+    serie = serie.map((p) => Object.assign({}, p, { rotulo: rotuloPeriodo(p.rotulo || p.chave) }));
+    if (serie.length < 2) {
+      return window.RelatoriosApi.estadoVazio(alvo, 'Só há dados de ' + serie[0].rotulo,
+        'A evolução aparece a partir de dois períodos. Escolha um período maior ou uma visão mais detalhada (semana ou dia).');
+    }
+    const comValor = series.some((s) => serie.some((p) => Number(p[s.campo]) > 0));
+    if (!comValor) {
+      return vazio(alvo, 'Nenhum registro de ' + series.map((s) => s.nome.toLowerCase()).join(' / ') + ' no período');
+    }
 
     const celular = ehCelular();
     const L = 720, A = celular ? 240 : 280;
@@ -60,10 +78,16 @@
     const larguraUtil = L - margem.esq - margem.dir;
     const alturaUtil = A - margem.topo - margem.baixo;
 
-    const maximo = Math.max(
+    // Eixo Y em passos redondos (1, 2, 5, 10, 20...): com o máximo dividido
+    // em 4 partes iguais saíam marcas como 0, 1, 3, 4, 5.
+    const maiorValor = Math.max(
       1,
       ...series.flatMap((s) => serie.map((ponto) => Number(ponto[s.campo]) || 0))
     );
+    const bruto = maiorValor / 4;
+    const potencia = Math.pow(10, Math.floor(Math.log10(Math.max(1, bruto))));
+    const passoY = Math.max(1, [1, 2, 5, 10].map((m) => m * potencia).find((p) => p >= bruto));
+    const maximo = Math.ceil(maiorValor / passoY) * passoY;
 
     const svg = envelope(L, A);
     const x = (indice) => margem.esq + (serie.length === 1
@@ -72,9 +96,9 @@
     const y = (valor) => margem.topo + alturaUtil - (valor / maximo) * alturaUtil;
 
     // Grade horizontal + eixo Y
-    const linhasGrade = 4;
+    const linhasGrade = Math.round(maximo / passoY);
     for (let i = 0; i <= linhasGrade; i++) {
-      const valor = (maximo / linhasGrade) * i;
+      const valor = passoY * i;
       const posicao = y(valor);
       svg.appendChild(criar('line', {
         x1: margem.esq, x2: L - margem.dir, y1: posicao, y2: posicao,

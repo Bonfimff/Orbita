@@ -18,7 +18,21 @@
   // para dentro do SVG antes de desenhar no canvas.
   const PROPS = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'opacity', 'fill-opacity',
     'font-size', 'font-weight', 'font-family', 'text-anchor', 'dominant-baseline'];
-  function svgParaPng(svg) {
+  // A legenda fica em HTML ao lado do SVG na tela; no arquivo ela é desenhada
+  // dentro da imagem (em cima nas linhas, à direita na rosca), senão o gráfico
+  // vai sem dizer o que cada cor é.
+  function legendaDe(svg) {
+    const rosca = svg.closest('.rel-rosca');
+    const caixa = rosca ? rosca.querySelector('.rel-legenda') : svg.parentElement?.querySelector(':scope > .rel-legenda');
+    if (!caixa) return null;
+    const itens = [...caixa.querySelectorAll('.rel-legenda-item')].map((i) => ({
+      cor: i.querySelector('i')?.style.background || '#94a3b8',
+      texto: texto(i),
+    })).filter((i) => i.texto);
+    return itens.length ? { itens, lado: rosca ? 'direita' : 'topo' } : null;
+  }
+
+  function svgParaPng(svg, legenda) {
     return new Promise((resolve) => {
       try {
         const copia = svg.cloneNode(true);
@@ -39,13 +53,33 @@
         const img = new Image();
         img.onload = () => {
           const escala = 2;
+          const fonte = '13px Arial, sans-serif';
+          const medir = document.createElement('canvas').getContext('2d');
+          medir.font = fonte;
+          const itens = legenda ? legenda.itens : [];
+          const larguraItem = (i) => 18 + medir.measureText(i.texto).width;
+          const direita = legenda && legenda.lado === 'direita';
+          const extraL = direita ? Math.ceil(Math.max(...itens.map(larguraItem))) + 24 : 0;
+          const extraA = legenda && !direita ? 26 : 0;
           const canvas = document.createElement('canvas');
-          canvas.width = largura * escala;
-          canvas.height = altura * escala;
+          canvas.width = (largura + extraL) * escala;
+          canvas.height = (altura + extraA) * escala;
           const ctx = canvas.getContext('2d');
+          ctx.scale(escala, escala);
           ctx.fillStyle = '#fff';
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          ctx.fillRect(0, 0, largura + extraL, altura + extraA);
+          ctx.drawImage(img, 0, extraA, largura, altura);
+          ctx.font = fonte;
+          ctx.textBaseline = 'middle';
+          let x = direita ? largura + 8 : 42;
+          let y = direita ? altura / 2 - (itens.length * 22) / 2 + 11 : 12;
+          itens.forEach((i) => {
+            ctx.fillStyle = i.cor;
+            ctx.fillRect(x, y - 5, 10, 10);
+            ctx.fillStyle = '#1F2D3D';
+            ctx.fillText(i.texto, x + 16, y);
+            if (direita) y += 22; else x += larguraItem(i) + 18;
+          });
           resolve(canvas.toDataURL('image/png'));
         };
         img.onerror = () => resolve(null);
@@ -87,7 +121,7 @@
         const b = indicadores(el);
         if (b) blocos.push(b);
       } else if (el.matches('svg')) {
-        const png = await svgParaPng(el);
+        const png = await svgParaPng(el, legendaDe(el));
         if (png) blocos.push({ tipo: 'imagem', png });
       } else {
         blocos.push(tabela(el));
