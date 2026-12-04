@@ -2937,3 +2937,7 @@ button.ponto-foto-modal-tags {
 
 /* Implantação e vistoria: sem problema, causa e solução no atendimento */
 #modal-editar-os.os-sem-diagnostico .an-campo-diagnostico { display: none !important; }
+
+/* O.S. só para leitura: tem responsável da equipe e a pessoa não pode alterar */
+.os-aviso-trava { margin: -4px 0 12px; padding: 8px 10px; border-radius: 6px; background: #fef3c7; color: #92400e; font-size: 13px; }
+.os-aviso-trava[hidden] { display: none; }

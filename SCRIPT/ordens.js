@@ -2358,6 +2358,32 @@ function travarDadosOS(prioridadeEl, descricaoEl, bloqueado) {
   });
 }
 
+// Com responsável da equipe definido, só ele (ou um interno que não é do
+// operacional) altera a O.S.; para os demais a O.S. abre só para leitura.
+// O servidor é quem garante a regra; aqui só mostra.
+function travadaPeloResponsavel(os) {
+  const trava = (os && os.trava) || {};
+  window.osTravaAtual = trava;
+  const travada = trava.pode_alterar === false;
+  let aviso = document.getElementById('edit-os-aviso-trava');
+  if (travada && !aviso) {
+    const legenda = document.getElementById('edit-os-tecnico-legenda');
+    if (legenda) {
+      aviso = document.createElement('div');
+      aviso.id = 'edit-os-aviso-trava';
+      aviso.className = 'os-aviso-trava';
+      aviso.setAttribute('role', 'status');
+      legenda.after(aviso);
+    }
+  }
+  if (aviso) {
+    aviso.textContent = 'Só leitura: esta O.S. tem responsável da equipe. Só ele faz o fechamento e as alterações.';
+    aviso.hidden = !travada;
+  }
+  document.dispatchEvent(new CustomEvent('os:trava', { detail: trava }));
+  return travada;
+}
+
 function aplicarModoVisualizacaoOS(ativo) {
   osEdicaoSomenteVisualizacao = Boolean(ativo);
 
@@ -2896,7 +2922,7 @@ async function abrirModalEdicaoInterno(id) {
     } catch { materiaisAdicionados = []; }
 
     document.getElementById('modal-editar-os').style.display = 'flex';
-    aplicarModoVisualizacaoOS(modoVisualizacao);
+    aplicarModoVisualizacaoOS(modoVisualizacao || travadaPeloResponsavel(os));
 
     // Secao "Analise da ocorrencia" (modulo de Relatorios). Falha aqui nao
     // pode derrubar a tela de O.S.: a secao simplesmente nao aparece.
@@ -3113,7 +3139,7 @@ async function recarregarDadosOrdemModal(id) {
     if (os.itens_utilizados && etapaModalAtual === 5) {
       popularItensUtilizados();
     }
-    aplicarModoVisualizacaoOS(modoVisualizacao);
+    aplicarModoVisualizacaoOS(modoVisualizacao || travadaPeloResponsavel(os));
   } catch (e) {
     console.error('Erro ao recarregar dados da O.S. no modal:', e);
   }

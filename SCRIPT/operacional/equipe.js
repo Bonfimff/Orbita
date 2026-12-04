@@ -87,6 +87,19 @@
 
   let responsavelAtual = '';
 
+  // Responsável já definido: só interno que não é do operacional troca.
+  function aplicarTravaResponsavel() {
+    const trava = window.osTravaAtual || {};
+    const travado = trava.pode_trocar_responsavel === false;
+    document.querySelectorAll('#os-op-equipe-lista input[name="os-op-responsavel"]').forEach((radio) => {
+      radio.disabled = travado;
+      radio.closest('label').title = travado
+        ? 'Só um usuário interno que não é do operacional troca o responsável'
+        : 'Responsável da O.S.';
+    });
+  }
+  document.addEventListener('os:trava', aplicarTravaResponsavel);
+
   function renderLista(membros) {
     const container = elemento('os-op-equipe-lista');
     if (!container) return;
@@ -111,6 +124,7 @@
       '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'
     )).join('');
 
+    aplicarTravaResponsavel();
     container.querySelectorAll('input[name="os-op-responsavel"]').forEach((radio) => {
       radio.addEventListener('change', async () => {
         if (!radio.checked || !ordemAtual) return;
