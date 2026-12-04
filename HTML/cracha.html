@@ -14,7 +14,7 @@
     body { margin: 0; min-height: 100vh; display: flex; align-items: flex-start; justify-content: center; padding: 24px 16px; background: var(--fundo); font-family: Inter, system-ui, sans-serif; color: var(--texto); }
     .cartao { width: 100%; max-width: 380px; overflow: hidden; border-radius: 16px; background: #fff; box-shadow: 0 12px 32px rgba(0,0,0,.12); }
     .topo { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 22px 16px 46px; background: var(--escuro); }
-    .topo img { height: 26px; }
+    .topo img { height: 26px; visibility: hidden; }
     .topo span { font-size: 10.5px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--bronze); }
     .identidade { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; margin-top: -40px; padding: 0 18px; text-align: center; }
     .foto { width: 96px; height: 112px; object-fit: cover; border-radius: 12px; border: 4px solid #fff; background: #535358; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
@@ -73,6 +73,9 @@
         .then((d) => {
           if (d.status !== 'ok') throw new Error(d.mensagem || 'Crachá não encontrado.');
           const c = d.cracha;
+          const logoTopo = document.querySelector('.topo img');
+          if (c.logo_clara) { logoTopo.src = c.logo_clara; logoTopo.alt = 'Logo da empresa'; }
+          logoTopo.style.visibility = 'visible';
           const pend = (c.pendencias || []).map((p) => `<div class="pendencia">${esc(p.motivo)}</div>`).join('');
           const pdf = (k) => k.tem_arquivo
             ? `<a class="pdf" target="_blank" rel="noopener" href="${window.apiUrl('/cracha/' + encodeURIComponent(codigo) + '/certificado/' + k.id)}">Ver certificado (PDF)</a>` : '';
@@ -130,7 +133,7 @@
           const relogio = setInterval(tique, 1000);
           tique();
         })
-        .catch((e) => { try { history.replaceState(null, '', location.pathname); } catch (err) { /* sem histórico */ } const a = document.getElementById('aviso'); if (a) a.textContent = e.message || 'Não foi possível consultar o crachá.'; });
+        .catch((e) => { try { history.replaceState(null, '', location.pathname); } catch (err) { /* sem histórico */ } document.querySelector('.topo img').style.visibility = 'visible'; const a = document.getElementById('aviso'); if (a) a.textContent = e.message || 'Não foi possível consultar o crachá.'; });
     })();
   </script>
 </body>

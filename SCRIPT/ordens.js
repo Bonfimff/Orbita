@@ -1827,6 +1827,7 @@ function garantirModalFotoPonto() {
       </div>
     </div>
   `;
+  if (window.aplicarLogoEmpresa) window.aplicarLogoEmpresa(modal.querySelector('.ponto-foto-modal-marca'), 'clara');
 
   modal.querySelector('.ponto-foto-modal-tags')?.addEventListener('click', () => {
     const info = modal.querySelector('.ponto-foto-modal-info');

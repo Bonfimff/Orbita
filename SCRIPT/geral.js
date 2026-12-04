@@ -159,29 +159,39 @@ document.addEventListener('DOMContentLoaded', async function () {
   }
 
   //======================================================================================================
-  // Logo da empresa (licença do usuário) no painel lateral, no lugar da logo
-  // do KERNEL (que fica no cabeçalho da Central de Ajuda). Sem logo
-  // cadastrada, fica a do KERNEL. Guardada na sessão para não buscar de novo.
+  // Logo da empresa (licença do usuário). Usada no painel lateral (no lugar
+  // da logo do KERNEL, que fica no cabeçalho da Central de Ajuda), no crachá
+  // e na marca d'água das fotos. 'logo' = fundo claro; 'clara' = versão para
+  // fundo escuro. Sem logo cadastrada, fica a do KERNEL. Guardada na sessão.
   //======================================================================================================
-  (async function logoDaEmpresa() {
-    const alvo = document.querySelector('.sidebar-right .logo');
-    if (!alvo) return;
-    let logo = sessionStorage.getItem('kernel_logo_empresa_' + userId);
-    if (logo === null) {
-      try {
-        const resp = await fetch(apiUrl('/empresa/logo'), { headers: { Authorization: 'Bearer ' + token } });
-        const dados = resp.ok ? await resp.json() : {};
-        logo = dados.logo || '';
-        if (resp.ok) sessionStorage.setItem('kernel_logo_empresa_' + userId, logo);
-      } catch (e) { logo = ''; }
-    }
-    if (logo) {
-      alvo.src = logo;
-      alvo.alt = 'Logo da empresa';
-      alvo.classList.add('logo-empresa');
-    }
-    alvo.classList.add('logo-pronta');
+  const CHAVE_LOGOS = 'kernel_logos_empresa_' + userId;
+  window.logoEmpresa = (async function () {
+    try {
+      const guardadas = JSON.parse(sessionStorage.getItem(CHAVE_LOGOS) || 'null');
+      if (guardadas) return guardadas;
+    } catch (e) { /* sessão ilegível: busca de novo */ }
+    try {
+      const resp = await fetch(apiUrl('/empresa/logo'), { headers: { Authorization: 'Bearer ' + token } });
+      if (!resp.ok) return {};
+      const dados = await resp.json();
+      const logos = { logo: dados.logo || '', clara: dados.logo_clara || '' };
+      try { sessionStorage.setItem(CHAVE_LOGOS, JSON.stringify(logos)); } catch (e) { /* sessão cheia */ }
+      return logos;
+    } catch (e) { return {}; }
   })();
+  window.aplicarLogoEmpresa = function (img, tipo) {
+    if (!img) return;
+    window.logoEmpresa.then((logos) => {
+      const src = logos && logos[tipo || 'logo'];
+      if (src) {
+        img.src = src;
+        img.alt = 'Logo da empresa';
+        img.classList.add('logo-empresa');
+      }
+      img.classList.add('logo-pronta');
+    });
+  };
+  window.aplicarLogoEmpresa(document.querySelector('.sidebar-right .logo'), 'logo');
 
   //======================================================================================================
   // FUNÇÃO PRINCIPAL: Calcular Tempo Restante do Token
@@ -504,6 +514,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         <div class="cracha-qr" id="cracha-qr" aria-label="QR code do crachá"></div>
       </div>
     `;
+    window.aplicarLogoEmpresa(modalContent.querySelector('.cracha-logo'), 'clara');
 
     // Gera o QR (biblioteca carregada só quando o crachá abre).
     function desenharQr(alvo, texto) {
