@@ -52,6 +52,18 @@
     return '<br><strong style="color:' + s.cor + ';">' + s.rotulo + '</strong>' + (obs ? ': ' + escapar(obs) : '');
   }
 
+  // Linha do popup do veículo com a hora da última posição do rastreador.
+  function textoPosicao(v) {
+    if (!v || !v.posicao_em) return '';
+    const d = new Date(v.posicao_em);
+    if (isNaN(d)) return '';
+    const hoje = new Date().toDateString() === d.toDateString();
+    const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    const quando = hoje ? 'hoje às ' + hora : d.toLocaleDateString('pt-BR') + ' às ' + hora;
+    const estado = v.ignicao ? (Number(v.velocidade) > 0 ? ' · ' + Math.round(v.velocidade) + ' km/h' : ' · ligado') : ' · desligado';
+    return '<br><em style="font-size:11px;color:#888;">Posição de ' + quando + estado + '</em>';
+  }
+
   function iconeBase(s, situacao) {
     const w = Math.round(PIN[0] * s);
     const h = Math.round(PIN[1] * s);
@@ -352,5 +364,5 @@
     });
   }
 
-  window.MapaIcones = { preparar, base, veiculo, registrar, ajustar, escala, contratos, enquadrar, visivel, textoSituacao };
+  window.MapaIcones = { preparar, base, veiculo, registrar, ajustar, escala, contratos, enquadrar, visivel, textoSituacao, textoPosicao };
 })();

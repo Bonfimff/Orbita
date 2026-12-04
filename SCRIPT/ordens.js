@@ -410,7 +410,7 @@ async function renderizarMapaBasesGerenciamento() {
     else marcador.bindPopup(`<div style="min-width:180px;">${topoBase}</div>`);
   });
 
-  // ---- Veículos: posição estimada (sem GPS real integrado ainda) ----
+  // ---- Veículos: posição do rastreador (estimada quando o veículo não tem) ----
   veiculos.forEach((veiculo, indice) => {
     const temPosicao = veiculo.latitude != null && veiculo.longitude != null;
     const [lat, lng] = temPosicao ? [Number(veiculo.latitude), Number(veiculo.longitude)] : coordenadaEstimativaVeiculo(veiculo.placa, indice);
@@ -425,7 +425,7 @@ async function renderizarMapaBasesGerenciamento() {
         <strong>${escapeHtml(veiculo.placa || 'Sem placa')}</strong><br>
         ${escapeHtml([veiculo.marca, veiculo.modelo].filter(Boolean).join(' ') || 'Veículo')}<br>
         Situação: ${escapeHtml(situacao)}<br>
-        <em style="font-size:11px;color:#888;">${temPosicao ? 'Última posição' : 'Posição estimada'}</em>
+        ${veiculo.posicao_em ? window.MapaIcones.textoPosicao(veiculo).slice(4) : `<em style="font-size:11px;color:#888;">${temPosicao ? 'Última posição' : 'Posição estimada'}</em>`}
       </div>
     `);
   });

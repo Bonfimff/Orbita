@@ -251,7 +251,7 @@
       marker.bindPopup(`
         <strong>${escapeHtml(veiculo.placa || 'Sem placa')}</strong><br>
         ${escapeHtml([veiculo.marca, veiculo.modelo].filter(Boolean).join(' ') || 'Veículo')}<br>
-        Status: ${escapeHtml(status)}
+        Status: ${escapeHtml(status)}${window.MapaIcones.textoPosicao(veiculo)}
       `);
     });
 

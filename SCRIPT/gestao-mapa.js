@@ -93,7 +93,7 @@
       window.MapaIcones.contratos(ponto, v.contratos);
       window.MapaIcones.registrar(mapa, ponto);
       ponto.bindPopup(
-        `<strong>${escapar(v.placa)}</strong><br>${escapar([v.marca, v.modelo].filter(Boolean).join(' '))}<br>${sit}${os}`
+        `<strong>${escapar(v.placa)}</strong><br>${escapar([v.marca, v.modelo].filter(Boolean).join(' '))}<br>${sit}${os}${window.MapaIcones.textoPosicao(v)}`
       );
     });
 
