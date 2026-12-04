@@ -2382,7 +2382,7 @@ function ehVoltaDeStatusPonto(atual, novo) {
   return ia >= 0 && in_ >= 0 && in_ < ia;
 }
 
-// Caixa de confirmação no topo do modal da O.S. Resolve true (confirmou) ou false.
+// Confirmação no mesmo padrão das demais do site (caixa do navegador).
 function confirmarVoltaStatusPonto(atual, novo) {
   const osStatus = document.getElementById('edit-os-status-atual')?.value || '';
   const osEncerrada = osStatus === 'Finalizada' || osStatus === 'Cancelada';
@@ -2391,30 +2391,7 @@ function confirmarVoltaStatusPonto(atual, novo) {
   const texto = osEncerrada
     ? `Esta O.S. já foi ${osStatus === 'Finalizada' ? 'finalizada' : 'cancelada'}. Mudar o status do ponto para "${nome(novo)}" reabre a O.S.: ela volta para ${osStatus === 'Finalizada' ? 'Em Andamento' : 'Aberta'} e vai precisar ser finalizada de novo.`
     : `O ponto já passou da etapa "${nome(novo)}". Voltar de "${nome(atual)}" para "${nome(novo)}" refaz uma etapa que já foi registrada.`;
-  return new Promise((resolve) => {
-    let caixa = document.getElementById('edit-os-confirma-volta');
-    if (!caixa) {
-      caixa = document.createElement('div');
-      caixa.id = 'edit-os-confirma-volta';
-      caixa.className = 'os-confirma-volta';
-      caixa.setAttribute('role', 'alertdialog');
-      const ancora = document.getElementById('edit-os-tecnico-legenda');
-      if (ancora) ancora.after(caixa); else document.querySelector('#modal-editar-os .modal-content, #modal-editar-os > div')?.prepend(caixa);
-    }
-    caixa.innerHTML = `
-      <strong class="os-confirma-volta-titulo">${escapeHtml(titulo)}</strong>
-      <p>${escapeHtml(texto)}</p>
-      <div class="os-confirma-volta-acoes">
-        <button type="button" class="os-confirma-volta-nao">Cancelar</button>
-        <button type="button" class="os-confirma-volta-sim">${osEncerrada ? 'Confirmar e reabrir' : 'Confirmar a volta'}</button>
-      </div>`;
-    caixa.hidden = false;
-    caixa.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    const fechar = (resposta) => { caixa.hidden = true; caixa.innerHTML = ''; resolve(resposta); };
-    caixa.querySelector('.os-confirma-volta-sim').addEventListener('click', () => fechar(true), { once: true });
-    caixa.querySelector('.os-confirma-volta-nao').addEventListener('click', () => fechar(false), { once: true });
-    caixa.querySelector('.os-confirma-volta-sim').focus();
-  });
+  return Promise.resolve(confirm(titulo + '\n\n' + texto));
 }
 
 // Com responsável da equipe definido, só ele (ou quem tem a Edição avançada

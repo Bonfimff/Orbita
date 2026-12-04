@@ -2955,19 +2955,3 @@ button.ponto-foto-modal-tags {
 .os-op-responsavel input[name="os-op-responsavel"]::before { border-radius: 2px; }
 .os-op-responsavel input[name="os-op-responsavel"]:disabled { cursor: not-allowed; opacity: .55; }
 #os-op-equipe-lista label.os-op-responsavel:has(input:disabled) { cursor: not-allowed; }
-
-/* Edição avançada: confirmação de volta de etapa / reabertura, no topo do modal */
-.os-confirma-volta {
-  margin: 0 0 14px; padding: 12px 14px; border: 1px solid #f0c36d; border-left: 4px solid var(--cor-primaria, #A8864F);
-  border-radius: 8px; background: #fff8e6; color: #5b4a1f; font-size: 13.5px; text-align: left;
-}
-.os-confirma-volta[hidden] { display: none; }
-.os-confirma-volta-titulo { display: block; margin-bottom: 4px; font-size: 14px; color: #3d3214; }
-.os-confirma-volta p { margin: 0 0 10px; line-height: 1.45; }
-.os-confirma-volta-acoes { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
-.os-confirma-volta-acoes button {
-  width: auto !important; min-width: 0 !important; padding: 6px 14px !important; border-radius: 6px !important;
-  font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
-}
-.os-confirma-volta-nao { border: 1px solid #d5dbe3 !important; background: #fff !important; color: #1F2D3D !important; }
-.os-confirma-volta-sim { border: 1px solid var(--cor-primaria, #A8864F) !important; background: var(--cor-primaria, #A8864F) !important; color: #fff !important; }
