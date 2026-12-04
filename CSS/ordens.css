@@ -2486,7 +2486,7 @@ button.ponto-foto-modal-tags {
   margin: 0 !important;
   cursor: pointer;
 }
-.os-op-responsavel input[type="radio"] {
+.os-op-responsavel input[name="os-op-responsavel"] {
   appearance: none;
   -webkit-appearance: none;
   width: 18px !important;
@@ -2501,7 +2501,7 @@ button.ponto-foto-modal-tags {
   display: inline-grid;
   place-content: center;
 }
-.os-op-responsavel input[type="radio"]::before {
+.os-op-responsavel input[name="os-op-responsavel"]::before {
   content: "";
   width: 8px;
   height: 8px;
@@ -2510,9 +2510,9 @@ button.ponto-foto-modal-tags {
   transform: scale(0);
   transition: transform .12s ease;
 }
-.os-op-responsavel input[type="radio"]:checked { border-color: var(--cor-primaria); }
-.os-op-responsavel input[type="radio"]:checked::before { transform: scale(1); }
-.os-op-responsavel input[type="radio"]:focus-visible { outline: 2px solid rgba(168,134,79,.4); outline-offset: 2px; }
+.os-op-responsavel input[name="os-op-responsavel"]:checked { border-color: var(--cor-primaria); }
+.os-op-responsavel input[name="os-op-responsavel"]:checked::before { transform: scale(1); }
+.os-op-responsavel input[name="os-op-responsavel"]:focus-visible { outline: 2px solid rgba(168,134,79,.4); outline-offset: 2px; }
 
 /* ===== Bases no celular: fotos e documentos ===== */
 @media (max-width: 768px) {

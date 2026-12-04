@@ -108,13 +108,14 @@
       return;
     }
     const nomeDe = (m) => String(m.usuario_nome || m.usuario_login || '');
-    const atual = String(responsavelAtual || '').trim().toLowerCase();
+    // Pode haver mais de um responsável: o campo guarda os nomes separados por vírgula.
+    const atuais = String(responsavelAtual || '').split(/[,;\n]/).map((n) => n.trim().toLowerCase()).filter(Boolean);
     container.innerHTML = membros.map((m) => (
       '<div class="os-op-card" style="display:flex;justify-content:flex-start;align-items:center;' +
       'gap:8px;padding:10px;border:1px solid #e0e0e0;border-radius:6px;margin-bottom:6px;min-height:44px;">' +
       '<label class="os-op-responsavel" title="Responsável da O.S.">' +
-      '<input type="radio" name="os-op-responsavel" value="' + escapar(nomeDe(m)) + '"' +
-      (atual && nomeDe(m).trim().toLowerCase() === atual ? ' checked' : '') + ' aria-label="Responsável da O.S.">' +
+      '<input type="checkbox" name="os-op-responsavel" value="' + escapar(nomeDe(m)) + '"' +
+      (atuais.includes(nomeDe(m).trim().toLowerCase()) ? ' checked' : '') + ' aria-label="Responsável da O.S.">' +
       '</label>' +
       '<div><strong>' + escapar(nomeDe(m)) + '</strong>' +
       (m.funcao_nome ? ' <span style="color:#666;">(' + escapar(m.funcao_nome) + ')</span>' : '') +
@@ -127,12 +128,13 @@
     aplicarTravaResponsavel();
     container.querySelectorAll('input[name="os-op-responsavel"]').forEach((radio) => {
       radio.addEventListener('change', async () => {
-        if (!radio.checked || !ordemAtual) return;
+        if (!ordemAtual) return;
+        const nomes = Array.from(container.querySelectorAll('input[name="os-op-responsavel"]:checked')).map((c) => c.value);
         try {
-          await chamar('PUT', '/ordens/' + ordemAtual + '/responsavel', { nome: radio.value });
-          responsavelAtual = radio.value;
-          if (typeof window.definirResponsavelEquipeOS === 'function') window.definirResponsavelEquipeOS(radio.value);
-          feedback(radio.value + ' é o responsável da O.S.', 'ok');
+          await chamar('PUT', '/ordens/' + ordemAtual + '/responsavel', { nomes });
+          responsavelAtual = nomes.join(', ');
+          if (typeof window.definirResponsavelEquipeOS === 'function') window.definirResponsavelEquipeOS(nomes);
+          feedback(nomes.length ? 'Responsável da O.S.: ' + nomes.join(', ') : 'O.S. sem responsável.', 'ok');
         } catch (erro) {
           feedback(erro.message, 'erro');
           await recarregarLista();

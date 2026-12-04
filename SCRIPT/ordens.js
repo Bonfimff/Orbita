@@ -4448,8 +4448,8 @@ async function abrirOSDoLink() {
 // Chamado pela lista da equipe quando o responsável é escolhido no seletor
 // redondo: mantém a lista antiga em sincronia para o salvamento do despacho
 // não sobrescrever a escolha, e atualiza o resumo do topo.
-window.definirResponsavelEquipeOS = function (nome) {
-  despachoResponsaveis = nome ? [nome] : [];
+window.definirResponsavelEquipeOS = function (nomes) {
+  despachoResponsaveis = (Array.isArray(nomes) ? nomes : [nomes]).map((n) => String(n || '').trim()).filter(Boolean);
   try { renderizarListaItens('edit-despacho-responsavel-list', despachoResponsaveis); } catch (e) { /* lista antiga oculta */ }
   atualizarResumoDadosOSModal();
 };
