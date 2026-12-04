@@ -312,6 +312,8 @@
 }
 
 /* Foto de perfil do usuário (envio de imagem) */
+/* Foto no topo, à direita do perfil de acesso: ocupa as duas linhas da seção. */
+.usuario-foto-item { grid-row: span 2; }
 .usuario-foto-campo { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .usuario-foto-previa { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; border: 1px solid #d5dbe3; background: #f8fafc; }
 .usuario-foto-acoes { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 1; min-width: 200px; }
