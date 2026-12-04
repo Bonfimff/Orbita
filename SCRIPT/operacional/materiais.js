@@ -241,12 +241,12 @@
       if (!produtoId) { feedback('Escolha um material da lista do estoque.', 'erro'); return; }
       if (!quantidade || quantidade <= 0) { feedback('Informe uma quantidade válida.', 'erro'); return; }
       const un = (elemento('os-op-materiais-un') || {}).value || '';
-      if (!confirm('Lançar ' + fmt(quantidade) + ' ' + un + ' de "' + nome.value.trim() + '" nesta O.S.?\n\nComo não veio no despacho, a quantidade baixa do estoque agora.')) return;
+      if (!confirm('Lançar ' + fmt(quantidade) + ' ' + un + ' de "' + nome.value.trim() + '" nesta O.S.?\n\nSe houver peça deste material pendente de devolução nesta O.S., ela é usada primeiro; o que passar baixa do estoque.')) return;
       try {
         await chamar('POST', '/ordens/' + ordemAtual + '/materiais', {
           produto_id: produtoId, quantidade, origem: 'fora_despacho',
         });
-        feedback('Material lançado e baixado do estoque.', 'ok');
+        feedback('Material lançado.', 'ok');
         nome.value = '';
         if (qtdCampo) qtdCampo.value = '1';
         const unEl = elemento('os-op-materiais-un');
