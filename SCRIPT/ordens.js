@@ -2358,12 +2358,55 @@ function travarDadosOS(prioridadeEl, descricaoEl, bloqueado) {
   });
 }
 
-// Com responsável da equipe definido, só ele (ou um interno que não é do
-// operacional) altera a O.S.; para os demais a O.S. abre só para leitura.
+// Permissão "Edição avançada da O.S." (vem do servidor em os.trava.avancado).
+function edicaoAvancadaOS() {
+  return !!(window.osTravaAtual && window.osTravaAtual.avancado);
+}
+
+// O.S. encerrada + Edição avançada: botão para reabrir (volta para
+// atendimento, corrige e finaliza de novo).
+function mostrarBotaoReabrirOS(os) {
+  const status = obterStatusEfetivoOS(os);
+  const pode = edicaoAvancadaOS() && (status === 'Finalizada' || status === 'Cancelada');
+  let botao = document.getElementById('edit-os-reabrir');
+  if (pode && !botao) {
+    const rotulo = document.getElementById('edit-os-status-label');
+    if (!rotulo) return;
+    botao = document.createElement('button');
+    botao.type = 'button';
+    botao.id = 'edit-os-reabrir';
+    botao.className = 'os-botao-reabrir';
+    botao.textContent = 'Reabrir O.S.';
+    botao.title = 'Edição avançada: volta a O.S. para atendimento, para corrigir e finalizar de novo';
+    rotulo.after(botao);
+    botao.addEventListener('click', async () => {
+      const id = document.getElementById('edit-os-id').value;
+      if (!id || !confirm('Reabrir esta O.S.? Ela volta para atendimento e precisa ser finalizada de novo.')) return;
+      botao.disabled = true;
+      try {
+        const resp = await fetch(osApiUrl(`ordens/${id}/reabrir`), { method: 'POST', headers: authHeaders() });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || data.status !== 'ok') throw new Error(data.mensagem || 'Não foi possível reabrir a O.S.');
+        await abrirModalEdicaoInterno(id);
+        carregarDashboard();
+        buscarOrdens();
+      } catch (e) {
+        alert(e.message);
+      } finally {
+        botao.disabled = false;
+      }
+    });
+  }
+  if (botao) botao.hidden = !pode;
+}
+
+// Com responsável da equipe definido, só ele (ou quem tem a Edição avançada
+// da O.S.) altera a O.S.; para os demais a O.S. abre só para leitura.
 // O servidor é quem garante a regra; aqui só mostra.
 function travadaPeloResponsavel(os) {
   const trava = (os && os.trava) || {};
   window.osTravaAtual = trava;
+  mostrarBotaoReabrirOS(os);
   const travada = trava.pode_alterar === false;
   let aviso = document.getElementById('edit-os-aviso-trava');
   if (travada && !aviso) {
@@ -2377,7 +2420,7 @@ function travadaPeloResponsavel(os) {
     }
   }
   if (aviso) {
-    aviso.textContent = 'Só leitura: esta O.S. tem responsável da equipe. Só ele faz o fechamento e as alterações.';
+    aviso.textContent = 'Só leitura: esta O.S. tem responsável da equipe. Só ele (ou quem tem Edição avançada da O.S.) faz o fechamento e as alterações.';
     aviso.hidden = !travada;
   }
   document.dispatchEvent(new CustomEvent('os:trava', { detail: trava }));
@@ -2894,7 +2937,7 @@ async function abrirModalEdicaoInterno(id) {
     const prioridadeEl = document.getElementById('edit-os-prioridade');
     const descricaoEl = document.getElementById('edit-os-descricao');
 
-    travarDadosOS(prioridadeEl, descricaoEl, statusEmAtendimento || modoVisualizacao);
+    travarDadosOS(prioridadeEl, descricaoEl, (statusEmAtendimento && !(os.trava && os.trava.avancado)) || modoVisualizacao);
 
     atualizarResumoDadosOSModal();
 
@@ -2922,7 +2965,7 @@ async function abrirModalEdicaoInterno(id) {
     } catch { materiaisAdicionados = []; }
 
     document.getElementById('modal-editar-os').style.display = 'flex';
-    aplicarModoVisualizacaoOS(modoVisualizacao || travadaPeloResponsavel(os));
+    aplicarModoVisualizacaoOS(travadaPeloResponsavel(os) || modoVisualizacao);
 
     // Secao "Analise da ocorrencia" (modulo de Relatorios). Falha aqui nao
     // pode derrubar a tela de O.S.: a secao simplesmente nao aparece.
@@ -3120,7 +3163,7 @@ async function recarregarDadosOrdemModal(id) {
     const prioridadeEl = document.getElementById('edit-os-prioridade');
     const descricaoEl = document.getElementById('edit-os-descricao');
 
-    travarDadosOS(prioridadeEl, descricaoEl, statusEmAtendimento || modoVisualizacao);
+    travarDadosOS(prioridadeEl, descricaoEl, (statusEmAtendimento && !(os.trava && os.trava.avancado)) || modoVisualizacao);
 
     atualizarResumoDadosOSModal();
     atualizarMinimizacaoDadosOSModal();
@@ -3139,7 +3182,7 @@ async function recarregarDadosOrdemModal(id) {
     if (os.itens_utilizados && etapaModalAtual === 5) {
       popularItensUtilizados();
     }
-    aplicarModoVisualizacaoOS(modoVisualizacao || travadaPeloResponsavel(os));
+    aplicarModoVisualizacaoOS(travadaPeloResponsavel(os) || modoVisualizacao);
   } catch (e) {
     console.error('Erro ao recarregar dados da O.S. no modal:', e);
   }
@@ -3515,7 +3558,7 @@ async function salvarEdicaoOS() {
     const prioridade = document.getElementById('edit-os-prioridade').value;
     const descricao = document.getElementById('edit-os-descricao').value.trim();
 
-    if (!statusEmAtendimento && podeEditarDadosOS()) {
+    if ((!statusEmAtendimento || edicaoAvancadaOS()) && podeEditarDadosOS()) {
       const resp = await fetch(osApiUrl(`ordens/atualizar/${id}`), {
         method: 'PUT',
         headers: authHeaders(true),

@@ -87,14 +87,14 @@
 
   let responsavelAtual = '';
 
-  // Responsável já definido: só interno que não é do operacional troca.
+  // Responsável já definido: só quem tem Edição avançada da O.S. troca.
   function aplicarTravaResponsavel() {
     const trava = window.osTravaAtual || {};
     const travado = trava.pode_trocar_responsavel === false;
     document.querySelectorAll('#os-op-equipe-lista input[name="os-op-responsavel"]').forEach((radio) => {
       radio.disabled = travado;
       radio.closest('label').title = travado
-        ? 'Só um usuário interno que não é do operacional troca o responsável'
+        ? 'Só quem tem Edição avançada da O.S. troca o responsável'
         : 'Responsável da O.S.';
     });
   }

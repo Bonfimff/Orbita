@@ -17,6 +17,7 @@
     { acao: 'excluir', rotulo: 'Criar/Excluir' },
   ];
   let catalogoPermissoes = null;
+  const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   async function carregarCatalogoPermissoes() {
     if (catalogoPermissoes) return catalogoPermissoes;
@@ -56,11 +57,14 @@
           const atual = v[item.chave] || {};
           return `
             <div class="gestao-matriz-linha" data-modulo="${item.chave}" data-grupo="${g.grupo}">
-              <span>${item.rotulo}</span>
+              <span>${esc(item.rotulo)}${item.ajuda
+                ? ` <button type="button" class="ajuda-contextual gestao-perm-info" aria-expanded="false" aria-label="O que esta permissão libera" title="O que esta permissão libera">i</button>`
+                : ''}</span>
               ${COLUNAS.map(c => item.acoes.includes(c.acao)
                 ? `<input type="checkbox" class="gestao-perm" data-acao="${c.acao}" aria-label="${c.rotulo}: ${item.rotulo}" ${atual[c.acao] ? 'checked' : ''}>`
                 : '<span class="gestao-matriz-vazio" aria-hidden="true"></span>').join('')}
-            </div>`;
+            </div>
+            ${item.ajuda ? `<div class="gestao-matriz-detalhe" data-detalhe="${item.chave}" hidden>${esc(item.ajuda)}</div>` : ''}`;
         }).join('')}
       `).join('')}
     `;
@@ -73,6 +77,17 @@
     if (!caixa || !caixa.checked || caixa.dataset.acao === 'ver') return;
     const ver = caixa.closest('.gestao-matriz-linha').querySelector('.gestao-perm[data-acao="ver"]');
     if (ver) ver.checked = true;
+  });
+  // "i" da linha: abre/fecha a explicação do que a permissão libera.
+  document.addEventListener('click', e => {
+    const info = e.target.closest('.gestao-perm-info');
+    if (!info) return;
+    e.preventDefault();
+    const linha = info.closest('.gestao-matriz-linha');
+    const detalhe = linha && linha.parentElement.querySelector(`.gestao-matriz-detalhe[data-detalhe="${linha.dataset.modulo}"]`);
+    if (!detalhe) return;
+    detalhe.hidden = !detalhe.hidden;
+    info.setAttribute('aria-expanded', String(!detalhe.hidden));
   });
   document.addEventListener('click', e => {
     const botao = e.target.closest('.gestao-matriz-todos');
