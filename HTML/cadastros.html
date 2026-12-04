@@ -5,11 +5,11 @@
   <script src="../SCRIPT/escala-tela.js?v=1"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="stylesheet" href="../CSS/gestao.css?v=18" />
-  <link rel="stylesheet" href="../CSS/geral.css?v=102" />
+  <link rel="stylesheet" href="../CSS/geral.css?v=103" />
   <link rel="stylesheet" href="../CSS/relatorios.css?v=11" />
   <link rel="stylesheet" href="../CSS/ficha.css?v=2" />
   <link rel="stylesheet" href="../CSS/explorador.css?v=1" />
-  <link rel="stylesheet" href="../CSS/cadastros.css?v=7" />
+  <link rel="stylesheet" href="../CSS/cadastros.css?v=8" />
   <link rel="stylesheet" href="../CSS/gestao-nav.css?v=4" />
   <link rel="stylesheet" href="../CSS/ajuda.css?v=5" />
   <link rel="icon" href="../IMG/Icone.png" type="image/png">
@@ -378,6 +378,18 @@
             <textarea id="contrato-especificacoes" rows="3" placeholder="Descreva as especificações do contrato..."></textarea>
           </div>
           <div class="gestao-form-item gestao-form-full">
+            <label for="contrato-logo-arquivo">Logo do cliente</label>
+            <div class="usuario-foto-campo">
+              <img id="contrato-logo-previa" class="usuario-foto-previa contrato-logo-previa" alt="Logo do cliente" hidden>
+              <div class="usuario-foto-acoes">
+                <input type="file" id="contrato-logo-arquivo" accept="image/*">
+                <button type="button" id="contrato-logo-remover" class="usuario-foto-remover" hidden>Remover logo</button>
+                <small id="contrato-logo-msg" class="usuario-foto-msg">Vai no cabeçalho e no rodapé do relatório fotográfico. JPG, PNG ou WEBP.</small>
+              </div>
+            </div>
+            <input type="hidden" id="contrato-logo">
+          </div>
+          <div class="gestao-form-item gestao-form-full">
             <label>Arquivos do contrato</label>
             <div id="contrato-arquivos-lista"></div>
           </div>
@@ -467,7 +479,7 @@
 
   <script src="../SCRIPT/config.js?v=3"></script>
   <script src="../SCRIPT/logo-liquido.js?v=2"></script>
-  <script src="../SCRIPT/geral.js?v=43"></script>
+  <script src="../SCRIPT/geral.js?v=44"></script>
   <script src="../SCRIPT/ficha-registro.js?v=1"></script>
   <script src="../SCRIPT/filtros-tabela.js?v=11"></script>
   <script src="../SCRIPT/navegacao-subabas.js?v=4"></script>
@@ -491,7 +503,7 @@
   <script src="../SCRIPT/operacional/explorador.js?v=8"></script>
   <script src="../SCRIPT/cadastros/ferias-ui.js?v=2"></script>
   <script src="../SCRIPT/cadastros/funcionario-ficha.js?v=3"></script>
-  <script src="../SCRIPT/cadastros/contrato.js?v=2"></script>
+  <script src="../SCRIPT/cadastros/contrato.js?v=3"></script>
   <script src="../SCRIPT/contexto/painel.js?v=2"></script>
   <script src="../SCRIPT/contexto/cadastros.js?v=5"></script>
 

@@ -159,6 +159,30 @@ document.addEventListener('DOMContentLoaded', async function () {
   }
 
   //======================================================================================================
+  // Logo da empresa (licença do usuário) discreta no topo, antes do nome.
+  // Guardada na sessão para não buscar de novo a cada página.
+  //======================================================================================================
+  (async function logoDaEmpresa() {
+    const area = document.querySelector('.top-bar .account-info');
+    if (!area || area.querySelector('.top-bar-empresa')) return;
+    let logo = sessionStorage.getItem('kernel_logo_empresa_' + userId);
+    if (logo === null) {
+      try {
+        const resp = await fetch(apiUrl('/empresa/logo'), { headers: { Authorization: 'Bearer ' + token } });
+        const dados = resp.ok ? await resp.json() : {};
+        logo = dados.logo || '';
+        if (resp.ok) sessionStorage.setItem('kernel_logo_empresa_' + userId, logo);
+      } catch (e) { logo = ''; }
+    }
+    if (!logo) return;
+    const img = document.createElement('img');
+    img.className = 'top-bar-empresa';
+    img.alt = 'Logo da empresa';
+    img.src = logo;
+    area.insertBefore(img, area.firstChild);
+  })();
+
+  //======================================================================================================
   // FUNÇÃO PRINCIPAL: Calcular Tempo Restante do Token
   // Calcula o tempo restante até a expiração do token JWT do usuário.
   //======================================================================================================

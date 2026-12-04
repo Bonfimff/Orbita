@@ -815,3 +815,8 @@ body.rel-filtros-aberto .rel-filtros {
   .rel-bloco, .painel-card, .rel-tabela tr { break-inside: avoid; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Relatório Fotográfico: só contrato + mês; os filtros gerais não se aplicam. */
+#fotografico .rel-filtros-barra,
+body:has(#fotografico.active) .rel-filtros { display: none !important; }
+.rel-fot-ajuda { margin: 0; font-size: 13px; color: #64748b; }

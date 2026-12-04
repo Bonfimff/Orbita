@@ -1,6 +1,6 @@
 //======================================================================================================
 // GESTÃO › CADASTROS › Contratos
-// Formulário de criar e editar contrato (nome, CNPJ, especificações) e o
+// Formulário de criar e editar contrato (nome, CNPJ, especificações, logo) e o
 // explorador de arquivos do contrato. A lista fica em Gestão › Contratos;
 // de lá, "Editar" e "+ Novo contrato" abrem este formulário por
 // cadastros.html#contrato-<id> ou #contrato.
@@ -54,6 +54,9 @@
     el('contrato-nome').value = c ? (c.nome || '') : '';
     el('contrato-cnpj').value = c ? (c.cnpj || '') : '';
     el('contrato-especificacoes').value = c ? (c.especificacoes || '') : '';
+    el('contrato-logo').value = c ? (c.logo || '') : '';
+    el('contrato-logo-msg').textContent = MSG_LOGO;
+    mostrarLogo();
     el('btn-salvar-contrato').textContent = c ? 'Atualizar contrato' : 'Salvar contrato';
     feedback('');
     document.dispatchEvent(new CustomEvent('kernel:contrato-selecionado', { detail: { id: editandoId } }));
@@ -70,7 +73,8 @@
       const resp = await fetch(window.apiUrl(editandoId ? `/contratos/${editandoId}` : '/contratos'), {
         method: editandoId ? 'PUT' : 'POST',
         headers: cabecalhos(true),
-        body: JSON.stringify({ nome, cnpj: el('contrato-cnpj').value.trim(), especificacoes: el('contrato-especificacoes').value.trim() }),
+        body: JSON.stringify({ nome, cnpj: el('contrato-cnpj').value.trim(), especificacoes: el('contrato-especificacoes').value.trim(),
+          logo: el('contrato-logo').value }),
       });
       const dados = await resp.json();
       if (dados.status !== 'ok') { feedback(dados.mensagem || 'Erro ao salvar contrato.', 'erro'); return; }
@@ -87,6 +91,59 @@
     } finally {
       botao.disabled = false;
     }
+  }
+
+  // ---------------------------------------------------- logo do cliente
+  // Reduzida aqui (até 600 px, PNG para manter o fundo transparente) e gravada
+  // junto com o contrato.
+  const MSG_LOGO = 'Vai no cabeçalho e no rodapé do relatório fotográfico. JPG, PNG ou WEBP.';
+  function mostrarLogo() {
+    const valor = el('contrato-logo').value;
+    el('contrato-logo-previa').src = valor || '';
+    el('contrato-logo-previa').hidden = !valor;
+    el('contrato-logo-remover').hidden = !valor;
+  }
+
+  function reduzirLogo(arquivo) {
+    return new Promise((resolve, reject) => {
+      const leitor = new FileReader();
+      leitor.onerror = () => reject(new Error('Não foi possível ler a imagem.'));
+      leitor.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Arquivo não é uma imagem válida.'));
+        img.onload = () => {
+          const escala = Math.min(1, 600 / Math.max(img.width, img.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * escala);
+          canvas.height = Math.round(img.height * escala);
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/png'));
+        };
+        img.src = leitor.result;
+      };
+      leitor.readAsDataURL(arquivo);
+    });
+  }
+
+  async function escolherLogo(e) {
+    const arquivo = e.target.files && e.target.files[0];
+    if (!arquivo) return;
+    const msg = el('contrato-logo-msg');
+    if (!/^image\//.test(arquivo.type)) { msg.textContent = 'Escolha um arquivo de imagem.'; return; }
+    try {
+      el('contrato-logo').value = await reduzirLogo(arquivo);
+      msg.textContent = 'Logo pronta. Ela é gravada ao salvar o contrato.';
+      mostrarLogo();
+    } catch (erro) {
+      msg.textContent = erro.message;
+    }
+  }
+
+  function removerLogo() {
+    el('contrato-logo').value = '';
+    el('contrato-logo-arquivo').value = '';
+    el('contrato-logo-msg').textContent = 'Logo removida. A mudança é gravada ao salvar o contrato.';
+    mostrarLogo();
   }
 
   async function abrirPeloEndereco() {
@@ -110,6 +167,8 @@
     if (!el('form-contratos')) return;
     el('form-contratos').addEventListener('submit', salvar);
     el('btn-voltar-contrato').addEventListener('click', voltarParaLista);
+    el('contrato-logo-arquivo').addEventListener('change', escolherLogo);
+    el('contrato-logo-remover').addEventListener('click', removerLogo);
     // Abrir a aba pelo menu (sem #contrato-id) = contrato novo.
     document.querySelector('.tab-btn[data-tab="contrato"]')?.addEventListener('click', () => {
       if (!/^#contrato-\d+$/.test(location.hash) && !editandoId) preencher(null);
