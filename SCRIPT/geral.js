@@ -497,7 +497,6 @@ document.addEventListener('DOMContentLoaded', async function () {
       <div class="cracha-topo">
         <span class="cracha-furo" aria-hidden="true"></span>
         <img src="../IMG/Logoescura.png" alt="KERNEL" class="cracha-logo">
-        <span class="cracha-rotulo">Crachá digital</span>
       </div>
       <div class="cracha-identidade">
         <img id="profile-photo" class="cracha-foto" src="${imagemUsuario || SEM_FOTO}" alt="Foto"
