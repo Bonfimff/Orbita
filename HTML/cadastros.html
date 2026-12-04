@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <script src="../SCRIPT/escala-tela.js?v=1"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link rel="stylesheet" href="../CSS/gestao.css?v=12" />
+  <link rel="stylesheet" href="../CSS/gestao.css?v=15" />
   <link rel="stylesheet" href="../CSS/geral.css?v=95" />
   <link rel="stylesheet" href="../CSS/relatorios.css?v=11" />
   <link rel="stylesheet" href="../CSS/ficha.css?v=2" />
@@ -145,15 +145,15 @@
               <input type="text" id="usuario-login" required>
             </div>
             <div class="gestao-form-item" id="campo-senha-criacao">
-              <label for="usuario-senha">Senha operacional *</label>
+              <label for="usuario-senha">Senha provisória *</label>
               <input type="text" id="usuario-senha" autocomplete="new-password">
             </div>
             <div class="gestao-form-item" id="campo-redefinir-senha" style="display:none;">
               <label>
                 <input type="checkbox" id="usuario-redefinir-senha-toggle">
-                Redefinir senha
+                Redefinir senha (provisória)
               </label>
-              <input type="text" id="usuario-nova-senha" placeholder="Nova senha" style="display:none; margin-top:6px;" autocomplete="new-password">
+              <input type="text" id="usuario-nova-senha" placeholder="Nova senha provisória" style="display:none; margin-top:6px;" autocomplete="new-password">
             </div>
             <div class="gestao-form-item">
               <label for="usuario-nome">Nome</label>
@@ -166,6 +166,13 @@
             <div class="gestao-form-item">
               <label for="usuario-cargo">Cargo / nível operacional</label>
               <input type="text" id="usuario-cargo" placeholder="Ex.: Administrador Geral">
+            </div>
+            <div class="gestao-form-item">
+              <label>
+                <input type="checkbox" id="usuario-funcionario-empresa">
+                Funcionário da empresa
+              </label>
+              <small class="gestao-ajuda-texto" style="display:block;margin-top:4px;">Sem esta marca (ex.: contratante, convidado), a pessoa vê a matrícula no lugar do nome de quem atendeu as O.S.</small>
             </div>
             <div class="gestao-form-item">
               <label for="usuario-pagina-inicial">Abrir ao entrar</label>
@@ -457,7 +464,7 @@
   <script src="../SCRIPT/cadastros/locais.js?v=6"></script>
   <script src="../SCRIPT/permissoes-matriz.js?v=1"></script>
   <script src="../SCRIPT/cadastros/capacitacoes-ui.js?v=3"></script>
-  <script src="../SCRIPT/cadastros/usuario.js?v=8"></script>
+  <script src="../SCRIPT/cadastros/usuario.js?v=9"></script>
   <script src="../SCRIPT/gestao-funcionarios.js?v=10"></script>
   <script src="../SCRIPT/operacional/explorador.js?v=8"></script>
   <script src="../SCRIPT/cadastros/ferias-ui.js?v=2"></script>

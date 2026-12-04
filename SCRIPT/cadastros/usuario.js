@@ -49,6 +49,7 @@
     el('usuario-email').value = u ? (u.email || '') : '';
     el('usuario-cargo').value = u ? (u.credencial_acesso || '') : '';
     el('usuario-pagina-inicial').value = u ? (u.pagina_inicial || '') : '';
+    el('usuario-funcionario-empresa').checked = u ? !!u.funcionario_empresa : true;
     el('usuario-foto').value = u ? (u.foto_url || '') : '';
     mostrarFoto();
     el('usuario-perfil').value = u ? (u.perfil_id || '') : '';
@@ -111,6 +112,7 @@
       foto_url: el('usuario-foto').value,
       credencial_acesso: el('usuario-cargo').value,
       pagina_inicial: el('usuario-pagina-inicial').value,
+      funcionario_empresa: el('usuario-funcionario-empresa').checked,
       perfil_id: el('usuario-perfil').value || null,
       usa_permissoes_customizadas: custom,
       contratos_autorizados: window.coletarContratosSelecionados(el('usuario-contratos-lista')),

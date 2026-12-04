@@ -72,7 +72,7 @@
               <div class="gestao-usuario-cell">
                 <img class="gestao-avatar" src="${avatarSrc}" alt="${u.usuario}" onerror="this.src='../IMG/user-icon.png'">
                 <div>
-                  <div class="gestao-usuario-nome">${u.usuario}${ehVoce ? '<span class="gestao-tag gestao-tag-voce">Você</span>' : ''}</div>
+                  <div class="gestao-usuario-nome">${u.usuario}${ehVoce ? '<span class="gestao-tag gestao-tag-voce">Você</span>' : ''}${u.senha_provisoria ? '<span class="gestao-tag gestao-tag-provisoria" title="Senha definida por outra pessoa: troca obrigatória no próximo login">Senha provisória</span>' : ''}</div>
                   <div class="gestao-usuario-id">ID #${u.id}</div>
                 </div>
               </div>
@@ -110,6 +110,8 @@
         ['Cargo', u.credencial_acesso || 'Sem cargo definido'],
         ['Perfil de acesso', (u.perfil_nome || 'Sem perfil vinculado') + (u.usa_permissoes_customizadas ? ' (customizado)' : '')],
         ['E-mail', u.email || '-'],
+        ['Senha', u.senha_provisoria ? 'Provisória: troca obrigatória no próximo login' : 'Definida pelo próprio usuário'],
+        ['Funcionário da empresa', u.funcionario_empresa ? 'Sim (vê os nomes)' : 'Não (vê só as matrículas)'],
       ],
       editar: () => { window.location.href = 'cadastros.html#usuario-' + u.id; },
       podeEditar: F.pode('gestao_usuarios', 'editar'),

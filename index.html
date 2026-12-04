@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KERNEL | Login</title>
-  <link rel="stylesheet" href="CSS/login.css?v=4" />
+  <link rel="stylesheet" href="CSS/login.css?v=5" />
   <link rel="icon" href="IMG/Icone.png" type="image/png">
 </head>
 <body class="login-page">
@@ -19,10 +19,18 @@
       <button type="submit">Entrar</button>
       <div class="login-error" id="login-error">Usuário ou senha inválidos.</div>
     </form>
+    <form id="troca-senha-form" class="login-form troca-senha" hidden>
+      <h2 class="troca-senha-titulo">Crie sua senha</h2>
+      <p class="troca-senha-texto">Este é o seu primeiro acesso. Troque a senha provisória por uma senha só sua.</p>
+      <input type="password" id="nova-senha" placeholder="Nova senha (mínimo 6 caracteres)" autocomplete="new-password" minlength="6" required>
+      <input type="password" id="confirma-senha" placeholder="Repita a nova senha" autocomplete="new-password" minlength="6" required>
+      <button type="submit">Salvar e entrar</button>
+      <div class="login-error" id="troca-senha-erro"></div>
+    </form>
   </div>
   <script src="SCRIPT/config.js?v=4"></script>
   <script src="SCRIPT/logo-liquido.js?v=2"></script>
-  <script src="SCRIPT/login.js?v=5"></script>
+  <script src="SCRIPT/login.js?v=6"></script>
   
 </body>
 </html>

@@ -82,6 +82,72 @@ document.addEventListener('DOMContentLoaded', () => {
     return destino && /^\/(?:[\w-]+\/)*HTML\/ordens\.html\?os=\d+$/.test(destino) ? destino : null;
   }
 
+  async function entrar(usuario, token) {
+    localStorage.setItem('usuario', JSON.stringify(usuario));
+    localStorage.setItem('token', token);
+    window.location.href = destinoGuardado() || await destinoInicial(token);
+  }
+
+  //======================================================================================================
+  // PRIMEIRO LOGIN: troca da senha provisória
+  // O token do login só vale para a troca; o servidor devolve outro, liberado.
+  //======================================================================================================
+  const trocaForm = document.getElementById('troca-senha-form');
+  const trocaErro = document.getElementById('troca-senha-erro');
+  let pendente = null;
+
+  function abrirTrocaSenha(result, senhaAtual) {
+    pendente = { usuario: result.usuario, token: result.token, senhaAtual };
+    form.hidden = true;
+    trocaForm.hidden = false;
+    trocaErro.style.display = 'none';
+    document.getElementById('nova-senha').focus();
+  }
+
+  function erroTroca(msg) {
+    trocaErro.textContent = msg;
+    trocaErro.style.display = 'block';
+  }
+
+  trocaForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!pendente) return;
+    const nova = document.getElementById('nova-senha').value;
+    const repetida = document.getElementById('confirma-senha').value;
+    trocaErro.style.display = 'none';
+    if (nova.length < 6) return erroTroca('A nova senha precisa ter pelo menos 6 caracteres.');
+    if (nova !== repetida) return erroTroca('As duas senhas não são iguais.');
+    if (nova === pendente.senhaAtual) return erroTroca('A nova senha precisa ser diferente da provisória.');
+    const botao = trocaForm.querySelector('button[type="submit"]');
+    botao.disabled = true;
+    const fimEspera = logo ? logo.aguardar() : () => {};
+    try {
+      const res = await fetch(apiUrl('/conta/senha'), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + pendente.token },
+        body: JSON.stringify({ atual: pendente.senhaAtual, nova })
+      });
+      const result = await res.json().catch(() => ({}));
+      if (res.ok && result.status === 'ok' && result.token) {
+        await entrar(pendente.usuario, result.token);
+      } else if (res.status === 401) {
+        // Demorou demais: o token do login venceu. Volta para entrar de novo.
+        pendente = null;
+        trocaForm.hidden = true;
+        form.hidden = false;
+        errorEl.textContent = 'O tempo para trocar a senha acabou. Entre de novo com a senha provisória.';
+        errorEl.style.display = 'block';
+      } else {
+        erroTroca(result.mensagem || 'Não foi possível trocar a senha.');
+      }
+    } catch (err) {
+      erroTroca('Erro ao conectar ao servidor.');
+    } finally {
+      botao.disabled = false;
+      fimEspera();
+    }
+  });
+
   //======================================================================================================
   // FUNÇÃO PRINCIPAL: Enviar Formulário de Login
   // Realiza a autenticação do usuário, envia os dados para o servidor e trata o retorno do login.
@@ -107,10 +173,12 @@ document.addEventListener('DOMContentLoaded', () => {
       console.log('Resposta do servidor:', result);
 
       if (res.ok && result.status === 'ok') {
-        // Salva dados no navegador
-        localStorage.setItem('usuario', JSON.stringify(result.usuario));
-        localStorage.setItem('token', result.token);
-        window.location.href = destinoGuardado() || await destinoInicial(result.token);
+        if (result.trocar_senha) {
+          // Primeiro login com senha provisória: só entra depois de trocar.
+          abrirTrocaSenha(result, password.trim());
+          return;
+        }
+        await entrar(result.usuario, result.token);
       } else {
         errorEl.textContent = result.mensagem || 'Usuário ou senha inválidos.';
         errorEl.style.display = 'block';
