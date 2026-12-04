@@ -71,7 +71,7 @@
     const itens = resumoAtual.despachados || [];
     const devolucoes = resumoAtual.devolucoes || [];
     if (!itens.length) {
-      alvo.innerHTML = '<p class="mat-vazio">Nenhum material no despacho salvo desta O.S.</p>';
+      alvo.innerHTML = '';
       return;
     }
     const fechada = osFechada();
@@ -152,7 +152,7 @@
     container.innerHTML = outros.map((m) => {
       const origem = m.origem === 'fora_despacho' ? 'fora do despacho' : 'lançamento anterior';
       const acao = !fechada && m.status === 'utilizado'
-        ? '<button type="button" class="btn-secundario btn-sm os-op-mat-estornar" data-id="' + m.id + '" title="Remove o lançamento e devolve a quantidade ao estoque">Remover</button>'
+        ? '<button type="button" class="btn-secundario btn-sm os-op-mat-estornar" data-id="' + m.id + '" title="Remove o lançamento; a quantidade fica pendente de devolução no Estoque">Remover</button>'
         : '';
       return '<div class="os-op-card mat-card"><div><strong>' + escapar(m.nome_produto) + '</strong> · '
         + fmt(m.quantidade) + ' ' + escapar(m.unidade || '')
@@ -162,10 +162,10 @@
 
     container.querySelectorAll('.os-op-mat-estornar').forEach((botao) => {
       botao.addEventListener('click', async () => {
-        if (!confirm('Remover este material da O.S.? A quantidade volta ao estoque.')) return;
+        if (!confirm('Remover este material da O.S.? A quantidade fica pendente de devolução no Estoque.')) return;
         try {
           await chamar('POST', '/ordens/materiais/' + botao.dataset.id + '/estornar', {});
-          feedback('Material removido e devolvido ao estoque.', 'ok');
+          feedback('Material removido. Devolução pendente no Estoque.', 'ok');
           await recarregar();
         } catch (erro) {
           feedback(erro.message, 'erro');
