@@ -1080,6 +1080,12 @@
 :is(#form-entrada-produto, #form-retiradas, #form-devolucao, #form-baixa, #form-transferencia, #form-requisitantes, #form-fornecedores, #form-cadastro-produto, #form-kits, #form-outros) .form-coluna > [hidden] { display: none !important; }
 :is(#form-entrada-produto, #form-retiradas, #form-devolucao, #form-baixa, #form-transferencia, #form-requisitantes, #form-fornecedores, #form-cadastro-produto, #form-kits, #form-outros) .form-coluna label { margin: 0; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :is(#form-entrada-produto, #form-retiradas, #form-devolucao, #form-baixa, #form-transferencia, #form-requisitantes, #form-fornecedores, #form-cadastro-produto, #form-kits, #form-outros) .form-coluna :is(input, select) { height: 38px; width: 100%; box-sizing: border-box; margin: 0; }
+/* Parâmetros: os campos montados pelo script (nome, endereço, observações)
+   viram linhas próprias da grade, como nos outros formulários, em vez de
+   transbordarem por cima do seletor dentro de uma linha de 62px. */
+#form-outros #campos-dinamicos { display: contents; }
+#form-outros #campos-dinamicos > div { display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; min-width: 0; }
+#form-outros #campos-dinamicos > div:has(textarea) { grid-row: span 2; justify-content: flex-start; }
 .mov-alto2 { grid-row: span 2; }
 .mov-alto3 { grid-row: span 3; }
 .mov-alto4 { grid-row: span 4; }
