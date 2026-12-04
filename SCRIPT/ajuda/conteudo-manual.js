@@ -293,7 +293,21 @@ window.OrbitaAjuda.registrarSecao({
         { tipo: 'paragrafo', texto: 'Marcar Editar ou Criar/Excluir marca Ver junto. O servidor confere a permissão em toda ação, então esconder um botão não é a única proteção.' },
         { tipo: 'paragrafo', texto: 'Tipo sanguíneo, informações de emergência e certificados (NR-10, NR-35 e outros, com PDF) ficam no cadastro do funcionário. O formulário do usuário tem um atalho para abrir o funcionário ligado a ele.' },
       ],
-      relacionados: ['acesso', 'gestao-contratos'],
+      relacionados: ['acesso', 'gestao-contratos', 'usuario-funcionario-empresa'],
+    },
+    {
+      id: 'usuario-funcionario-empresa',
+      grupo: 'Gestão',
+      pagina: 'gestao',
+      aba: 'usuarios',
+      titulo: 'Funcionário da empresa, matrícula e senha provisória',
+      corpo: [
+        { tipo: 'paragrafo', texto: 'A marca **Funcionário da empresa**, no cadastro do usuário, diz se a pessoa é de dentro da empresa. Quem não tem a marca (ex.: contratante, convidado) vê a **matrícula** no lugar do nome de quem atendeu as O.S.: responsável, equipe e motorista.' },
+        { tipo: 'paragrafo', texto: 'A matrícula é a do cadastro do funcionário. Se ela não estiver preenchida, vale o número de 5 dígitos do crachá. Nome digitado à mão que não é de um funcionário cadastrado aparece como "Matrícula não cadastrada".' },
+        { tipo: 'paragrafo', texto: 'O relatório de fechamento (PDF) sai da empresa, então usa sempre a matrícula, para todos: responsável técnico e equipe.' },
+        { tipo: 'paragrafo', texto: 'A senha criada no cadastro, ou redefinida por outra pessoa, é **provisória**. No primeiro login, a pessoa precisa criar uma senha própria antes de entrar. Na lista de usuários, essas contas aparecem com a etiqueta **Senha provisória**.' },
+      ],
+      relacionados: ['gestao-usuarios', 'acesso'],
     },
     {
       id: 'gestao-contratos',
