@@ -3132,6 +3132,7 @@ label > input[type="checkbox"] {
 .clima-info { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
 .clima-temp { font-size: 26px; font-weight: 700; color: #1F2D3D; }
 .clima-condicao { font-size: 12px; font-weight: 600; color: #334155; }
+.clima-chuva { font-size: 12px; font-weight: 600; color: #2563eb; }
 .clima-extra { font-size: 10.5px; color: #64748b; margin-top: 2px; }
 @media (prefers-reduced-motion: reduce) { .clima-palco .clima-face { transition: none; } }
 .clima-palco { cursor: grab; touch-action: pan-y; user-select: none; }
@@ -3519,6 +3520,7 @@ body.fr-aberta { overflow: hidden; }
 .mi-resultados button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 5px 6px; border-radius: 4px; cursor: pointer; font: inherit; color: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mi-resultados button:hover, .mi-resultados button:focus { background: rgba(0,0,0,.07); }
 .mi-vazio { padding: 5px 6px; opacity: .7; }
+.mi-contrato { width: 100%; box-sizing: border-box; margin-bottom: 6px; padding: 6px 8px; border: 1px solid rgba(0,0,0,.2); border-radius: 6px; font: inherit; background: transparent; color: inherit; }
 .mi-filtro { display: flex; gap: 12px; margin-top: 6px; padding: 0 2px; }
 .mi-filtro:empty { display: none; }
 .mi-filtro input { width: auto; margin: 0; padding: 0; }

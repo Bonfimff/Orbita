@@ -14,7 +14,7 @@
   const TEMPO_CLIMA = 8000;
 
   const ICONES = ['sol', 'sol-nuvem', 'nuvem', 'chuva', 'tempestade', 'vento'];
-  const CHAVE_CACHE = 'kernel:clima';
+  const CHAVE_CACHE = 'kernel:clima2';
   const VALIDADE_MS = 30 * 60 * 1000;
   let emAndamento = null;
 
@@ -100,6 +100,7 @@
         <div class="clima-info">
           <strong class="clima-temp">${p.temperatura}°</strong>
           <span class="clima-condicao">${p.condicao}</span>
+          ${p.chuva != null ? `<span class="clima-chuva">Chance de chuva: ${p.chuva}%</span>` : ''}
           <span class="clima-extra">${p.cidade} · mín ${p.minima}° máx ${p.maxima}°</span>
         </div>`;
       const alvo = cartao.querySelector('.clima-icone');
@@ -179,6 +180,7 @@
         <div class="clima-info">
           <strong class="clima-temp">${p.temperatura}°</strong>
           <span class="clima-condicao">${p.condicao}</span>
+          ${p.chuva != null ? `<span class="clima-chuva">Chance de chuva: ${p.chuva}%</span>` : ''}
           <span class="clima-extra">${p.cidade} · mín ${p.minima}° máx ${p.maxima}°</span>
         </div>`;
       const alvo = cartao.querySelector('.clima-icone');

@@ -245,6 +245,7 @@
       const posicaoReal = Number.isFinite(Number(veiculo?.latitude ?? veiculo?.lat))
         && Number.isFinite(Number(veiculo?.longitude ?? veiculo?.lng));
       if (!posicaoReal) marker.options.semLinkMaps = true;
+      window.MapaIcones.contratos(marker, veiculo.contratos);
       window.MapaIcones.registrar(frotaMapa, marker);
 
       marker.bindPopup(`

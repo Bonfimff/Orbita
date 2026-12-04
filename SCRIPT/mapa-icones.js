@@ -10,6 +10,8 @@
 //
 // Uso: const m = MapaIcones.base([lat, lng]).addTo(camada); MapaIcones.registrar(mapa, m);
 //      const v = MapaIcones.veiculo([lat, lng], cor).addTo(camada); MapaIcones.registrar(mapa, v);
+//      MapaIcones.contratos(m, ['Contrato A']);  // para o seletor de contrato
+//      MapaIcones.enquadrar(mapa);               // centraliza nas bases visíveis
 //======================================================================================================
 (function () {
   'use strict';
@@ -62,9 +64,18 @@
 
   function limitarAoBrasil(mapa) {
     const limites = L.latLngBounds(BRASIL);
-    mapa.setMaxBounds(limites.pad(0.05));
+    const maximo = limites.pad(0.05);
+    // Tudo sem animação: um zoom/deslocamento animado aqui terminaria depois
+    // e desfaria a centralização feita logo em seguida (MapaIcones.enquadrar).
+    mapa.off('moveend', mapa._panInsideMaxBounds);
+    mapa.options.maxBounds = maximo;
+    mapa.on('moveend', mapa._panInsideMaxBounds);
     mapa.options.maxBoundsViscosity = 1;
-    mapa.setMinZoom(Math.max(3, mapa.getBoundsZoom(limites, true) - 0));
+    const minimo = Math.max(3, mapa.getBoundsZoom(limites, true) - 0);
+    mapa.options.minZoom = minimo;
+    const zoom = Math.max(mapa.getZoom(), minimo);
+    const centro = mapa._limitCenter ? mapa._limitCenter(mapa.getCenter(), zoom, maximo) : mapa.getCenter();
+    mapa.setView(centro, zoom, { animate: false });
   }
 
   // Prepara o mapa (limite, busca e seletor) logo ao criar, mesmo antes dos pontos.
@@ -77,6 +88,7 @@
       mapa._miGrupos = L.layerGroup().addTo(mapa);
       limitarAoBrasil(mapa);
       mapa._miOcultos = { base: false, veiculo: false };
+      mapa._miContrato = '';
       criarControle(mapa);
       const agendar = () => { clearTimeout(mapa._miT); mapa._miT = setTimeout(() => ajustar(mapa), 30); };
       mapa.on('zoomend', () => ajustar(mapa));
@@ -101,13 +113,49 @@
     els.forEach((el) => { el.style.display = visivel ? '' : 'none'; });
   }
 
+  // Contratos do marcador (nomes), usados pelo seletor de contrato.
+  function contratos(marcador, lista) {
+    if (marcador) marcador._miContratos = (Array.isArray(lista) ? lista : []).map((c) => String(c));
+    return marcador;
+  }
+
+  // Fora do filtro (tipo desmarcado ou de outro contrato)?
+  function filtrado(mapa, m) {
+    if ((mapa._miOcultos || {})[m._miTipo]) return true;
+    const c = mapa._miContrato;
+    return !!c && !(m._miContratos || []).includes(c);
+  }
+
+  // Centraliza mostrando todas as bases visíveis; sem bases, tudo o que estiver visível.
+  function enquadrar(mapa) {
+    if (!mapa || !mapa._mi) return;
+    const visiveis = mapa._mi.filter((m) => mapa.hasLayer(m) && !filtrado(mapa, m));
+    const bases = visiveis.filter((m) => m._miTipo === 'base');
+    const alvo = bases.length ? bases : visiveis;
+    if (!alvo.length) return;
+    const limites = L.latLngBounds(alvo.map((m) => m.getLatLng()));
+    // Não deixa ponto escondido atrás da caixa de busca (canto superior direito):
+    // reserva a faixa da direita ou a de cima, a que tirar menos espaço do mapa.
+    const tam = mapa.getSize();
+    const caixa = mapa.getContainer().querySelector('.mi-ctl');
+    let topoEsq = [30, 30];
+    let baixoDir = [30, 30];
+    if (caixa) {
+      // Recém-criada a caixa ainda pode estar sem tamanho: usa o tamanho padrão dela.
+      const cw = (caixa.offsetWidth || 230) + 20;
+      const ch = (caixa.offsetHeight || 118) + 20;
+      if ((tam.x - cw) * tam.y >= tam.x * (tam.y - ch)) baixoDir = [cw, 30];
+      else topoEsq = [30, ch];
+    }
+    mapa.fitBounds(limites, { paddingTopLeft: topoEsq, paddingBottomRight: baixoDir, maxZoom: 15, animate: false });
+  }
+
   function ajustar(mapa) {
     if (!mapa._mi) return;
     const zoom = mapa.getZoom();
     const s = escala(zoom);
-    const ocultos = mapa._miOcultos || {};
-    mapa._mi.forEach((m) => { if (ocultos[m._miTipo] && mapa.hasLayer(m)) mostrar(m, false); });
-    const ativos = mapa._mi.filter((m) => mapa.hasLayer(m) && !ocultos[m._miTipo]);
+    mapa._mi.forEach((m) => { if (filtrado(mapa, m) && mapa.hasLayer(m)) { mostrar(m, false); m.closePopup && m.closePopup(); } });
+    const ativos = mapa._mi.filter((m) => mapa.hasLayer(m) && !filtrado(mapa, m));
     ativos.forEach((m) => {
       if (m._miTipo === 'base') m.setIcon(iconeBase(s));
       else if (m.setRadius) {
@@ -168,7 +216,8 @@
       onAdd() {
         const box = L.DomUtil.create('div', 'mi-ctl');
         const rotulo = mapa._miTipos.length > 1 ? 'Buscar veículo ou base' : (mapa._miTipos[0] === 'base' ? 'Buscar base' : 'Buscar veículo');
-        box.innerHTML = `<input type="search" class="mi-busca" placeholder="${rotulo}" aria-label="${rotulo}">`
+        box.innerHTML = '<select class="mi-contrato" aria-label="Contrato"><option value="">Todos os contratos</option></select>'
+          + `<input type="search" class="mi-busca" placeholder="${rotulo}" aria-label="${rotulo}">`
           + '<div class="mi-resultados" hidden></div>'
           + '<div class="mi-filtro">'
           + (mapa._miTipos.length > 1 ? mapa._miTipos.map((t) => `<label><input type="checkbox" data-tipo="${t}" checked> ${t === 'base' ? 'Bases' : 'Veículos'}</label>`).join('') : '')
@@ -185,7 +234,7 @@
         const buscar = () => {
           const q = sem(input.value.trim());
           if (!q) { res.hidden = true; res.innerHTML = ''; return; }
-          const achados = mapa._mi.filter((m) => mapa.hasLayer(m) && !mapa._miOcultos[m._miTipo] && sem(nomeDe(m)).includes(q)).slice(0, 8);
+          const achados = mapa._mi.filter((m) => mapa.hasLayer(m) && !filtrado(mapa, m) && sem(nomeDe(m)).includes(q)).slice(0, 8);
           res.innerHTML = '';
           if (!achados.length) res.innerHTML = '<div class="mi-vazio">Nada encontrado</div>';
           achados.forEach((m) => {
@@ -209,11 +258,48 @@
           ajustar(mapa);
           buscar();
         }));
+        // Seletor de contrato: todos os liberados para o usuário, ou um só.
+        const selContrato = box.querySelector('.mi-contrato');
+        listarContratos(mapa).then((nomes) => {
+          selContrato.insertAdjacentHTML('beforeend', nomes.map((n) => {
+            const e = String(n).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+            return `<option value="${e}">${e}</option>`;
+          }).join(''));
+          selContrato.hidden = !nomes.length;
+        });
+        selContrato.addEventListener('change', () => {
+          mapa._miContrato = selContrato.value;
+          mapa._mi.forEach((m) => { if (mapa.hasLayer(m) && !filtrado(mapa, m)) mostrar(m, true); });
+          ajustar(mapa);
+          enquadrar(mapa);
+          buscar();
+        });
         return box;
       },
     });
     new Ctl().addTo(mapa);
   }
 
-  window.MapaIcones = { preparar, base, veiculo, registrar, ajustar, escala };
+  // Contratos liberados para o usuário (o servidor já filtra); sem resposta,
+  // usa os contratos dos itens que estão no mapa.
+  let contratosPromessa = null;
+  function listarContratos(mapa) {
+    if (!contratosPromessa) {
+      const caminho = 'contratos';
+      const url = typeof window.apiUrl === 'function' ? window.apiUrl('/' + caminho)
+        : (window.TUNNEL_API_URL || '/').replace(/\/?$/, '/') + caminho;
+      contratosPromessa = fetch(url, { headers: { Authorization: 'Bearer ' + (localStorage.getItem('token') || '') } })
+        .then((r) => r.json())
+        .then((d) => (Array.isArray(d.contratos) ? d.contratos.map((c) => c.nome).filter(Boolean) : null))
+        .catch(() => null);
+    }
+    return contratosPromessa.then((nomes) => {
+      if (nomes && nomes.length) return nomes;
+      const doMapa = new Set();
+      (mapa._mi || []).forEach((m) => (m._miContratos || []).forEach((c) => doMapa.add(c)));
+      return Array.from(doMapa).sort();
+    });
+  }
+
+  window.MapaIcones = { preparar, base, veiculo, registrar, ajustar, escala, contratos, enquadrar };
 })();

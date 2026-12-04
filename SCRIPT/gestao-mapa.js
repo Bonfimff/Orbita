@@ -56,7 +56,7 @@
     const el = document.getElementById('pg-mapa');
     if (!el || !window.L) return;
 
-    const [bases, veiculos] = await Promise.all([buscar('bases', 'bases'), buscar('frota/veiculos', 'veiculos')]);
+    const [bases, veiculos] = await Promise.all([buscar('bases', 'bases'), buscar('frota/veiculos?mapa=1', 'veiculos')]);
 
     if (!mapa) {
       mapa = L.map(el, { scrollWheelZoom: false }).setView(CENTRO, 12);
@@ -73,6 +73,7 @@
 
     bases.filter(temPosicao).forEach(b => {
       const marcador = window.MapaIcones.base([Number(b.latitude), Number(b.longitude)], { zIndexOffset: -100 }).addTo(camadas.bases);
+      window.MapaIcones.contratos(marcador, b.contratos);
       window.MapaIcones.registrar(mapa, marcador);
       const topo = `<strong>${escapar(b.id)}</strong><br>${escapar(b.endereco)}`;
       if (window.EquipamentosDaBase) window.EquipamentosDaBase.ligar(marcador, b.id, topo);
@@ -85,6 +86,7 @@
         ? `<br>${escapar(v.operacao.numero_os || 'O.S. #' + v.operacao.ordem_id)}`
         : '';
       const ponto = window.MapaIcones.veiculo([Number(v.latitude), Number(v.longitude)], CORES[sit]).addTo(camadas.veiculos);
+      window.MapaIcones.contratos(ponto, v.contratos);
       window.MapaIcones.registrar(mapa, ponto);
       ponto.bindPopup(
         `<strong>${escapar(v.placa)}</strong><br>${escapar([v.marca, v.modelo].filter(Boolean).join(' '))}<br>${sit}${os}`
@@ -96,11 +98,9 @@
 
   function enquadrar() {
     if (!mapa) return;
-    const limites = L.latLngBounds([]);
-    Object.values(camadas).forEach(c => {
-      if (mapa.hasLayer(c) && c.getLayers().length) limites.extend(c.getBounds());
-    });
-    if (limites.isValid()) mapa.fitBounds(limites, { padding: [30, 30], maxZoom: 15 });
+    // Centraliza mostrando todas as bases do usuário.
+    mapa.invalidateSize();
+    window.MapaIcones.enquadrar(mapa);
     setTimeout(() => mapa.invalidateSize(), 60);
   }
 

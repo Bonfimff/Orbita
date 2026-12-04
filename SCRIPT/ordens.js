@@ -298,7 +298,7 @@ async function listarBases() {
 
 async function listarVeiculosParaMapa() {
   try {
-    const resp = await fetch(osApiUrl('frota/veiculos'), { headers: authHeaders() });
+    const resp = await fetch(osApiUrl('frota/veiculos?mapa=1'), { headers: authHeaders() });
     const dados = await resp.json();
     return (dados.status === 'ok' && Array.isArray(dados.veiculos)) ? dados.veiculos : [];
   } catch (error) {
@@ -397,6 +397,7 @@ async function renderizarMapaBasesGerenciamento() {
     const id = String(base.id || '').trim() || 'Base';
     const enderecoExibicao = construirEnderecoMapaBase(base) || construirLocalizacaoBase(base);
     const marcador = window.MapaIcones.base([posicao.lat, posicao.lng]).addTo(basesMapaLeafletCamada);
+    window.MapaIcones.contratos(marcador, base.contratos);
     window.MapaIcones.registrar(basesMapaLeaflet, marcador);
     const topoBase = `<strong>${escapeHtml(id)}</strong><br><span>${escapeHtml(enderecoExibicao)}</span>`;
     if (window.EquipamentosDaBase) window.EquipamentosDaBase.ligar(marcador, id, topoBase);
@@ -411,6 +412,7 @@ async function renderizarMapaBasesGerenciamento() {
     const cor = corMarcadorVeiculo(situacao);
     const marcador = window.MapaIcones.veiculo([lat, lng], cor).addTo(basesMapaLeafletCamada);
     if (!temPosicao) marcador.options.semLinkMaps = true;
+    window.MapaIcones.contratos(marcador, veiculo.contratos);
     window.MapaIcones.registrar(basesMapaLeaflet, marcador);
     marcador.bindPopup(`
       <div style="min-width:180px;">
@@ -424,13 +426,8 @@ async function renderizarMapaBasesGerenciamento() {
 
   legendaEl.innerHTML = '';
 
-  const bounds = basesMapaLeafletCamada.getBounds();
-  if (bounds.isValid()) {
-    basesMapaLeaflet.fitBounds(bounds, { padding: [30, 30] });
-    if (basesValidas.length + veiculos.length === 1) {
-      basesMapaLeaflet.setZoom(Math.min(basesMapaLeaflet.getZoom(), 15));
-    }
-  }
+  // Ao abrir: centraliza mostrando todas as bases do usuário.
+  window.MapaIcones.enquadrar(basesMapaLeaflet);
 }
 
 function renderizarListaItens(containerId, itens) {
