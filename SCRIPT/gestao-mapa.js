@@ -78,7 +78,10 @@
       const suspensa = b.situacao === 'suspensa'
         ? `<br><strong style="color:#c2410c;">Suspensa</strong>${b.obs ? ': ' + escapar(b.obs) : ''}` : '';
       const topo = `<strong>${escapar(b.id)}</strong><br>${escapar(b.endereco)}${suspensa}`;
-      if (window.EquipamentosDaBase) window.EquipamentosDaBase.ligar(marcador, b.id, topo);
+      if (window.EquipamentosDaBase) window.EquipamentosDaBase.ligar(marcador, b.id, topo, {
+        base: b,
+        aoEditar: () => { location.href = 'cadastros.html#base-' + b.ponto_id; },
+      });
       else marcador.bindPopup(topo);
     });
 

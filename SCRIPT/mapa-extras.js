@@ -9,9 +9,10 @@
 //    centraliza no ponto onde o usuário está.
 //  * Galpões da empresa (GET /galpoes): marcador fixo com ícone próprio em
 //    todo mapa. Galpão não é base - não conta vaga de contrato.
-//  * Popup de ponto (base ou veículo): "Copiar link" do Google Maps da
-//    posição do ponto e "Ver no Google Maps". Marcador com
-//    options.semLinkMaps (posição estimada) não ganha os botões.
+//  * Popup de ponto (base ou veículo): "Ver no Google Maps" da posição do
+//    ponto. Marcador com options.semLinkMaps (posição estimada) não ganha o
+//    link. options.acoesPopup ([{ rotulo, aoClicar }]) acrescenta botões
+//    antes do link (ex.: "Arquivos" da base).
 // Carregar logo depois do leaflet.js: o gancho de inicialização
 // (addInitHook) pega todos os mapas criados depois.
 //======================================================================================================
@@ -51,7 +52,6 @@
       padding: 5px 9px; border-radius: 6px; font: 600 12px/1 inherit; cursor: pointer;
       text-decoration: none; border: 1px solid #cbd5e1; background: #fff; color: #1F2D3D; }
     .mapa-link-acoes button { background: #1F2D3D; border-color: #1F2D3D; color: #fff; }
-    .mapa-link-acoes button.copiado { background: #16a34a; border-color: #16a34a; }
     @media (max-width: 768px) {
       .leaflet-container .leaflet-popup-content { margin: 9px 11px; font-size: 12px; line-height: 1.35; }
       .leaflet-container .leaflet-popup-content h3, .leaflet-container .leaflet-popup-content strong { font-size: 13px; }
@@ -186,51 +186,26 @@
     return 'https://www.google.com/maps?q=' + latlng.lat.toFixed(6) + ',' + latlng.lng.toFixed(6);
   }
 
-  function copiarPorSelecao(texto) {
-    const campo = document.createElement('textarea');
-    campo.value = texto;
-    campo.setAttribute('readonly', '');
-    campo.style.cssText = 'position:fixed;opacity:0;left:-9999px';
-    document.body.appendChild(campo);
-    campo.select();
-    let ok = false;
-    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-    campo.remove();
-    return ok;
-  }
-
-  // API moderna primeiro; se o navegador negar, copia pela selecao de texto.
-  async function copiarTexto(texto) {
-    if (navigator.clipboard && window.isSecureContext) {
-      try {
-        await navigator.clipboard.writeText(texto);
-        return;
-      } catch (e) { /* cai para a selecao */ }
-    }
-    if (!copiarPorSelecao(texto)) throw new Error('copia bloqueada');
-  }
-
   function anexarLinkMaps(popup, latlng) {
     const conteudo = popup.getElement() && popup.getElement().querySelector('.leaflet-popup-content');
     if (!conteudo || conteudo.querySelector('.mapa-link-acoes')) return;
     const url = urlGoogleMaps(latlng);
     const acoes = document.createElement('div');
     acoes.className = 'mapa-link-acoes';
-    acoes.innerHTML = '<button type="button" title="Copiar o link do Google Maps deste ponto">Copiar link</button>'
-      + '<a href="' + url + '" target="_blank" rel="noopener">Ver no Google Maps</a>';
-    const botao = acoes.querySelector('button');
-    botao.addEventListener('click', async (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      try {
-        await copiarTexto(url);
-        botao.textContent = 'Link copiado!';
-        botao.classList.add('copiado');
-      } catch (erro) {
-        window.prompt('Copie o link:', url);
-      }
-      setTimeout(() => { botao.textContent = 'Copiar link'; botao.classList.remove('copiado'); }, 2000);
+    const extras = (popup._source && popup._source.options && popup._source.options.acoesPopup) || [];
+    extras.forEach((acao) => {
+      const botao = document.createElement('button');
+      botao.type = 'button';
+      botao.textContent = acao.rotulo;
+      botao.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); acao.aoClicar(); });
+      acoes.appendChild(botao);
     });
+    const link = document.createElement('a');
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.textContent = 'Ver no Google Maps';
+    acoes.appendChild(link);
     conteudo.appendChild(acoes);
     // So reposiciona: popup.update() redesenharia o conteudo e apagaria os botoes.
     if (popup._updateLayout) popup._updateLayout();

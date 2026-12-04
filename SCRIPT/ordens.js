@@ -403,7 +403,10 @@ async function renderizarMapaBasesGerenciamento() {
     const suspensa = base.situacao === 'suspensa'
       ? `<br><strong style="color:#c2410c;">Suspensa</strong>${base.obs ? ': ' + escapeHtml(base.obs) : ''}` : '';
     const topoBase = `<strong>${escapeHtml(id)}</strong><br><span>${escapeHtml(enderecoExibicao)}</span>${suspensa}`;
-    if (window.EquipamentosDaBase) window.EquipamentosDaBase.ligar(marcador, id, topoBase);
+    if (window.EquipamentosDaBase) window.EquipamentosDaBase.ligar(marcador, id, topoBase, {
+      base,
+      aoEditar: () => { preencherFormularioBase(base); abrirCadastroOS('os-sub-base', 'base-endereco'); },
+    });
     else marcador.bindPopup(`<div style="min-width:180px;">${topoBase}</div>`);
   });
 

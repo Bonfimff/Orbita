@@ -3341,6 +3341,9 @@ html.sem-animacoes *, html.sem-animacoes *::before, html.sem-animacoes *::after 
 .base-popup-item strong { color: var(--cor-primaria-escura); }
 .base-popup-item small { display: block; color: #94a3b8; font-size: 11px; }
 .base-popup-vazio { color: #94a3b8; }
+/* Lápis de edição no balão da base (à esquerda do X de fechar) */
+.base-popup-editar { float: right; margin: -2px 6px 0 8px; padding: 3px; border: 0; border-radius: 6px; background: none; color: #475569; cursor: pointer; }
+.base-popup-editar:hover { background: #f4f1ea; color: #1F2D3D; }
 
 /* ---------- Tablet em pé ----------
    Entre o celular e o computador, na vertical: menu esquerdo fixo e o painel

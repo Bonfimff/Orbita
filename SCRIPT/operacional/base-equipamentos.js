@@ -4,7 +4,10 @@
 // ela. Cada um é um link para a ficha (O.S. › Bases e Equipamentos), aberta
 // por ordens.html#equipamento-<id>.
 //
-// Uso: EquipamentosDaBase.ligar(marcadorLeaflet, idDaBase, htmlDoTopo)
+// Uso: EquipamentosDaBase.ligar(marcadorLeaflet, idDaBase, htmlDoTopo, { base, aoEditar })
+//   base: a base como vem de GET /bases - ganha o botão "Arquivos", que abre a
+//         ficha da base (SCRIPT/base-ficha.js) na aba dos arquivos dos equipamentos.
+//   aoEditar: com ele (e permissão de editar bases) aparece o lápis de edição.
 //======================================================================================================
 (function () {
   'use strict';
@@ -36,10 +39,38 @@
     return pagina + '#equipamento-' + id;
   }
 
-  function ligar(marcador, baseId, topoHtml) {
+  const pode = (chave, acao) => typeof window.temPermissao !== 'function' || window.temPermissao(chave, acao);
+  const LAPIS = '<svg class="icone-acao" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
+
+  // Base de GET /bases no formato da ficha.
+  function dadosFicha(b) {
+    return {
+      codigo: b.id, nome: b.nome, endereco: b.endereco, complemento: b.complemento,
+      contratos: b.contratos || [], latitude: b.latitude, longitude: b.longitude,
+      link: b.link_localizacao, observacao: b.obs, materiais: b.materiais || [],
+    };
+  }
+
+  function ligar(marcador, baseId, topoHtml, opcoes) {
+    opcoes = opcoes || {};
     const caixa = document.createElement('div');
     caixa.className = 'base-popup';
-    caixa.innerHTML = topoHtml + '<div class="base-popup-eq"><small>Carregando equipamentos...</small></div>';
+    const editar = opcoes.aoEditar && pode('os_bases', 'editar')
+      ? '<button type="button" class="base-popup-editar" title="Editar base" aria-label="Editar base">' + LAPIS + '</button>' : '';
+    caixa.innerHTML = editar + topoHtml + '<div class="base-popup-eq"><small>Carregando equipamentos...</small></div>';
+    const botaoEditar = caixa.querySelector('.base-popup-editar');
+    if (botaoEditar) botaoEditar.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      marcador.closePopup();
+      opcoes.aoEditar();
+    });
+    if (opcoes.base && window.FichaBase) {
+      marcador.options.acoesPopup = [{ rotulo: 'Arquivos', aoClicar: () => {
+        marcador.closePopup();
+        window.FichaBase.abrir(dadosFicha(opcoes.base), { aba: 'equipamentos' });
+      } }];
+    }
     marcador.bindPopup(caixa, { minWidth: 220, maxWidth: 300 });
     marcador.on('popupopen', async () => {
       const alvo = caixa.querySelector('.base-popup-eq');
