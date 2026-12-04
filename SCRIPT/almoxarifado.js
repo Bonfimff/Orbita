@@ -500,6 +500,34 @@ document.addEventListener('DOMContentLoaded', function () {
   // Atualiza o preview ao carregar a página
   atualizarPreviewCupom();
 
+  // Saldo do item em cada estoque (coluna "Estoque" da consulta).
+  function textoEstoquesProduto(produto) {
+    const lista = Array.isArray(produto.estoques) ? produto.estoques : [];
+    if (!lista.length) return produto.estoque || '';
+    const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    return lista.map((e) => `${esc(e.estoque)}: ${Number(e.quantidade).toLocaleString('pt-BR')}`).join('<br>');
+  }
+
+  // Opções do filtro "Estoque" (só os estoques dos contratos do usuário).
+  async function carregarOpcoesEstoques() {
+    const select = document.getElementById('estoque-produto-consulta');
+    if (!select) return;
+    try {
+      const resp = await fetch(apiUrl('estoques'), { headers: { Authorization: 'Bearer ' + localStorage.getItem('token') } });
+      const data = await resp.json();
+      const lista = resp.ok && data.status === 'ok' ? (data.estoques || []) : [];
+      const atual = select.value;
+      select.innerHTML = '<option value="">Todos</option>' + lista.map((e) =>
+        `<option value="${e.id}">${String(e.nome).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))}</option>`).join('');
+      select.value = atual;
+      // Um estoque só: o filtro não muda nada, fica escondido.
+      const item = select.closest('.busca-filtro-item');
+      if (item) item.style.display = lista.length < 2 ? 'none' : '';
+    } catch (e) {
+      console.warn('Falha ao carregar estoques:', e);
+    }
+  }
+
   // Função para carregar TODOS os produtos do banco
   async function carregarTodosProdutos() {
     try {
@@ -513,6 +541,7 @@ document.addEventListener('DOMContentLoaded', function () {
           nome_produto_consulta: '',
           codigo_produto_consulta: '',
           categoria_produto_consulta: '',
+          estoque_id: document.getElementById('estoque-produto-consulta')?.value || '',
         }),
       });
       const data = await response.json();
@@ -536,7 +565,7 @@ document.addEventListener('DOMContentLoaded', function () {
           if (colunaVisivel('numero-serie')) row.innerHTML += `<td data-coluna="numero-serie">${produto.numero_serie || ''}</td>`;
           if (colunaVisivel('patrimonio')) row.innerHTML += `<td data-coluna="patrimonio">${produto.patrimonio || ''}</td>`;
           if (colunaVisivel('local')) row.innerHTML += `<td data-coluna="local">${produto.local || ''}</td>`;
-          if (colunaVisivel('estoque')) row.innerHTML += `<td data-coluna="estoque">${produto.estoque || ''}</td>`;
+          if (colunaVisivel('estoque')) row.innerHTML += `<td data-coluna="estoque">${textoEstoquesProduto(produto)}</td>`;
           if (colunaVisivel('quantidade')) row.innerHTML += `<td data-coluna="quantidade">${produto.quantidade || ''}</td>`;
           if (colunaVisivel('estoque-minimo')) row.innerHTML += `<td data-coluna="estoque-minimo">${produto.estoque_minimo || ''}</td>`;
           if (colunaVisivel('custo')) row.innerHTML += `<td data-coluna="custo">${produto.custo || ''}</td>`;
@@ -644,6 +673,10 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   }
 
+  // Filtro de estoque: refaz a busca (o saldo mostrado passa a ser o daquele estoque).
+  document.getElementById('estoque-produto-consulta')?.addEventListener('change', carregarTodosProdutos);
+  carregarOpcoesEstoques();
+
   // Adiciona listeners aos campos de filtro para filtrar em tempo real
   document.getElementById('nome-produto-consulta')?.addEventListener('input', filtrarTabelaProdutos);
   document.getElementById('codigo-produto-consulta')?.addEventListener('input', filtrarTabelaProdutos);
@@ -672,6 +705,7 @@ document.addEventListener('DOMContentLoaded', function () {
               nome_produto_consulta: nomeProduto,
               codigo_produto_consulta: codigoProduto,
               categoria_produto_consulta: categoriaProduto,
+              estoque_id: document.getElementById('estoque-produto-consulta')?.value || '',
             }),
           });
           const data = await response.json();
@@ -695,7 +729,7 @@ document.addEventListener('DOMContentLoaded', function () {
               if (colunaVisivel('numero-serie')) row.innerHTML += `<td data-coluna="numero-serie">${produto.numero_serie || ''}</td>`;
               if (colunaVisivel('patrimonio')) row.innerHTML += `<td data-coluna="patrimonio">${produto.patrimonio || ''}</td>`;
               if (colunaVisivel('local')) row.innerHTML += `<td data-coluna="local">${produto.local || ''}</td>`;
-              if (colunaVisivel('estoque')) row.innerHTML += `<td data-coluna="estoque">${produto.estoque || ''}</td>`;
+              if (colunaVisivel('estoque')) row.innerHTML += `<td data-coluna="estoque">${textoEstoquesProduto(produto)}</td>`;
               if (colunaVisivel('quantidade')) row.innerHTML += `<td data-coluna="quantidade">${produto.quantidade || ''}</td>`;
               if (colunaVisivel('estoque-minimo')) row.innerHTML += `<td data-coluna="estoque-minimo">${produto.estoque_minimo || ''}</td>`;
               if (colunaVisivel('custo')) row.innerHTML += `<td data-coluna="custo">${produto.custo || ''}</td>`;

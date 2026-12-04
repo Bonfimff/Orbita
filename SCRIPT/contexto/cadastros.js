@@ -20,6 +20,7 @@
     'analise-operacional': 'Estes catálogos definem o vocabulário usado para classificar os chamados.',
     ativos: 'Selecione um equipamento na lista para ver seu resumo operacional.',
     locais: null, // tratado por sub-aba (pontos/regioes)
+    estoques: 'Cada estoque guarda o próprio saldo de cada item e pertence a um ou mais contratos. Toda entrada, saída e transferência fica registrada no histórico do item.',
   };
 
   async function contextoBase(id) {
@@ -137,6 +138,7 @@
         const tabId = botao.dataset.tab;
         if (tabId === 'analise-operacional') contextoExplicativo(EXPLICACOES['analise-operacional']);
         else if (tabId === 'ativos') contextoEquipamento(null);
+        else if (tabId === 'estoques') contextoExplicativo(EXPLICACOES.estoques);
         else if (tabId === 'locais') {
           const subAtivo = document.querySelector('#loc-subabas .top-tab2.ativo');
           if (subAtivo && subAtivo.dataset.loc === 'regioes') contextoRegiao(null);

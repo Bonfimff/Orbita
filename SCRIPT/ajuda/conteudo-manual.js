@@ -124,9 +124,10 @@ window.OrbitaAjuda.registrarSecao({
       titulo: 'Estoque',
       corpo: [
         { tipo: 'paragrafo', texto: 'Controla os produtos e o saldo de cada um. O **Painel Geral** resume o estoque e mostra as entradas agendadas e os itens usados em O.S. que aguardam confirmação. Em **Consulta** você encontra um produto pelo nome, código ou outros dados.' },
-        { tipo: 'paragrafo', texto: 'O saldo é um só para todo o sistema. Retiradas feitas pelo Estoque ou por uma O.S. descontam do mesmo lugar.' },
+        { tipo: 'paragrafo', texto: 'O saldo de cada item é guardado **por estoque** (cada local de estoque tem o seu). A Consulta mostra quanto há em cada estoque e permite filtrar por um deles; o total do item é a soma de todos.' },
+        { tipo: 'paragrafo', texto: 'Retiradas e O.S. que ainda não pedem o estoque descontam do **estoque padrão**. Toda entrada, saída e transferência fica registrada no histórico do item.' },
       ],
-      relacionados: ['estoque-movimentacoes', 'estoque-cadastros'],
+      relacionados: ['estoque-estoques', 'estoque-movimentacoes', 'estoque-cadastros'],
     },
     {
       id: 'estoque-movimentacoes',
@@ -152,6 +153,24 @@ window.OrbitaAjuda.registrarSecao({
         { tipo: 'paragrafo', texto: 'Em **Cadastros** ficam os requisitantes, os fornecedores, os produtos, os parâmetros e os kits (grupos de produtos retirados juntos).' },
         { tipo: 'paragrafo', texto: 'Para editar ou excluir um produto, encontre-o na **Consulta** e clique na linha. Em Editar produto, os campos já vêm preenchidos; altere o que precisar e salve.' },
       ],
+    },
+    {
+      id: 'estoque-estoques',
+      grupo: 'Estoque',
+      pagina: 'cadastros',
+      aba: 'estoques',
+      titulo: 'Estoques (locais de estoque)',
+      corpo: [
+        { tipo: 'paragrafo', texto: 'Cada estoque é um local onde o material fica guardado e tem o próprio saldo de cada item. O cadastro fica em **Gestão › Cadastros › Estoques**.' },
+        { tipo: 'lista', itens: [
+          '**Contratos:** todo estoque pertence a pelo menos um contrato, e pode pertencer a vários. Um contrato também pode ter vários estoques. O estoque e os itens dele só aparecem para quem tem acesso a um desses contratos.',
+          '**Estoque padrão:** recebe o que é lançado sem escolher estoque (telas que ainda não pedem o estoque e materiais das O.S.). Só um estoque é o padrão.',
+          '**Desativar:** um estoque só pode ser desativado sem saldo. O histórico de movimentação continua guardado.',
+        ] },
+        { tipo: 'paragrafo', texto: 'Quando os estoques foram criados, todo o saldo que já existia foi colocado no **Estoque Principal**, ligado a todos os contratos.' },
+        { tipo: 'paragrafo', texto: 'Para cadastrar ou alterar estoques, o perfil precisa da permissão **Cadastro de estoques** (grupo Estoque), que começa fechada em todos os perfis.' },
+      ],
+      relacionados: ['estoque', 'permissoes-estoque'],
     },
 
     //------------------------------------------------------------------ Frota
@@ -392,8 +411,12 @@ window.OrbitaAjuda.registrarSecao({
         { tipo: 'lista', itens: ['**Editar:** reserva parte do saldo de um produto para um contrato.'] },
         { tipo: 'subtitulo', texto: 'Agendamentos de material' },
         { tipo: 'lista', itens: ['**Ver:** agendamentos de material.', '**Editar:** altera um agendamento.', '**Criar/Excluir:** cria e exclui agendamentos.'] },
+        { tipo: 'subtitulo', texto: 'Histórico e relatório de movimentação' },
+        { tipo: 'lista', itens: ['**Ver:** o histórico de movimentação de cada item (de qual estoque e contrato saiu e para onde foi) e o Relatório de movimentação.'] },
+        { tipo: 'subtitulo', texto: 'Cadastro de estoques' },
+        { tipo: 'lista', itens: ['**Editar:** altera um estoque (nome, endereço, contratos, padrão, ativo).', '**Criar/Excluir:** cadastra novos estoques. Todo estoque precisa de pelo menos um contrato.', 'Começa fechada em todos os perfis: o administrador libera para quem vai cuidar dos estoques.'] },
       ],
-      relacionados: ['acesso', 'permissoes-contratos'],
+      relacionados: ['acesso', 'permissoes-contratos', 'estoque-estoques'],
     },
     {
       id: 'permissoes-ordens-de-servico',
