@@ -164,17 +164,19 @@ document.addEventListener('DOMContentLoaded', async function () {
   // e na marca d'água das fotos. 'logo' = fundo claro; 'clara' = versão para
   // fundo escuro. Sem logo cadastrada, fica a do KERNEL. Guardada na sessão.
   //======================================================================================================
-  const CHAVE_LOGOS = 'kernel_logos_empresa_' + userId;
+  // Guardada por no máximo 30 min: uma logo trocada aparece sem precisar sair.
+  const CHAVE_LOGOS = 'kernel_logos_empresa_v2_' + userId;
+  const VALIDADE_LOGOS = 30 * 60 * 1000;
   window.logoEmpresa = (async function () {
     try {
       const guardadas = JSON.parse(sessionStorage.getItem(CHAVE_LOGOS) || 'null');
-      if (guardadas) return guardadas;
+      if (guardadas && Date.now() - (guardadas.em || 0) < VALIDADE_LOGOS) return guardadas;
     } catch (e) { /* sessão ilegível: busca de novo */ }
     try {
       const resp = await fetch(apiUrl('/empresa/logo'), { headers: { Authorization: 'Bearer ' + token } });
       if (!resp.ok) return {};
       const dados = await resp.json();
-      const logos = { logo: dados.logo || '', clara: dados.logo_clara || '' };
+      const logos = { logo: dados.logo || '', clara: dados.logo_clara || '', em: Date.now() };
       try { sessionStorage.setItem(CHAVE_LOGOS, JSON.stringify(logos)); } catch (e) { /* sessão cheia */ }
       return logos;
     } catch (e) { return {}; }
