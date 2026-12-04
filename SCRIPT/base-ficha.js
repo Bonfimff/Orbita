@@ -7,6 +7,8 @@
 //                  da base). Mostrados no gerenciador de arquivos: na raiz cada
 //                  equipamento é uma pasta; abrir a pasta mostra os documentos
 //                  DAQUELE equipamento (No-break e Controlador ficam separados).
+//   Arquivos     - pastas e arquivos da própria base (ex.: "Relatório
+//                  fotográfico"), no mesmo gerenciador de arquivos.
 //   Materiais    - a lista de materiais instalados na base, sem documentos:
 //                  os utilizados nas O.S. da base (com número e data) e os
 //                  lançados à mão no cadastro da base (sem O.S.).
@@ -60,6 +62,7 @@
         <div class="bf-abas" role="tablist">
           <button type="button" class="bf-aba" data-bf-aba="dados" role="tab">Dados</button>
           <button type="button" class="bf-aba" data-bf-aba="equipamentos" role="tab">Equipamentos <span class="bf-n" data-bf-n="equipamentos"></span></button>
+          <button type="button" class="bf-aba" data-bf-aba="arquivos" role="tab">Arquivos <span class="bf-n" data-bf-n="arquivos"></span></button>
           <button type="button" class="bf-aba" data-bf-aba="materiais" role="tab">Materiais <span class="bf-n" data-bf-n="materiais"></span></button>
         </div>
         <section class="bf-painel" data-bf-painel="dados"><dl class="bf-info"></dl></section>
@@ -73,6 +76,7 @@
           <div class="bf-explorador"></div>
           <div class="bf-equip-rodape"></div>
         </section>
+        <section class="bf-painel" data-bf-painel="arquivos"><div class="bf-arquivos"></div></section>
         <section class="bf-painel" data-bf-painel="materiais"><div class="bf-materiais"></div></section>
       </div>`;
     document.body.appendChild(janela);
@@ -160,6 +164,7 @@
       item('Observação', base.observacao);
 
     carregarMateriais();
+    carregarArquivos();
 
     q('.bf-associar').hidden = !pode('analise_cadastros', 'criar');
     q('.bf-associar-campo').value = '';
@@ -218,6 +223,36 @@
     }
     q('[data-bf-n="materiais"]').textContent = linhas.length || '';
     q('.bf-materiais').innerHTML = tabelaMateriais(linhas);
+  }
+
+  //------------------------------------------------------------- arquivos
+  // Arquivos da própria base: o servidor acha o id pelo código e o
+  // explorador cuida de pastas, envio e pastas protegidas.
+  async function carregarArquivos() {
+    const minha = sequencia;
+    q('[data-bf-n="arquivos"]').textContent = '';
+    q('.bf-arquivos').innerHTML = '<p class="bf-vazio">Carregando...</p>';
+    try {
+      const r = await pedir('GET', '/bases/' + encodeURIComponent(base.codigo) + '/arquivos');
+      const caminho = '/explorador/bases/' + r.id;
+      const lista = await pedir('GET', caminho + '/arquivos');
+      if (minha !== sequencia) return;
+      const alvo = q('.bf-arquivos');
+      alvo.innerHTML = '';
+      const area = document.createElement('div');
+      alvo.appendChild(area);
+      const contar = (d) => { q('[data-bf-n="arquivos"]').textContent = ((d && d.arquivos) || []).length || ''; };
+      contar(lista.dados);
+      window.Explorador.montar(area, {
+        base: caminho,
+        podeAlterar: pode('os_bases', 'editar'),
+        dados: lista.dados || { pastas: [], arquivos: [] },
+        raizNome: base.codigo,
+        aoMudar: contar,
+      });
+    } catch (erro) {
+      if (minha === sequencia) q('.bf-arquivos').innerHTML = `<p class="bf-vazio">${esc(erro.message)}</p>`;
+    }
   }
 
   //--------------------------------------------------------- equipamentos

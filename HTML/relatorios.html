@@ -5,7 +5,7 @@
   <script src="../SCRIPT/escala-tela.js?v=1"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="stylesheet" href="../CSS/geral.css?v=106" />
-  <link rel="stylesheet" href="../CSS/relatorios.css?v=14" />
+  <link rel="stylesheet" href="../CSS/relatorios.css?v=15" />
   <link rel="stylesheet" href="../CSS/cadastros.css?v=1" />
   <link rel="stylesheet" href="../CSS/gestao-nav.css?v=4" />
   <link rel="stylesheet" href="../CSS/ajuda.css?v=6" />
@@ -374,9 +374,23 @@
           <option value="">Carregando...</option>
         </select>
         <input type="month" id="fot-mes" class="cad-filtro" aria-label="Mês">
-        <button type="button" class="rel-btn rel-btn-primario" id="fot-gerar">Gerar PDF</button>
+        <button type="button" class="rel-btn rel-btn-secundario" id="fot-buscar">Buscar fotos</button>
+        <button type="button" class="rel-btn rel-btn-primario" id="fot-gerar" disabled>Gerar PDF</button>
       </div>
-      <p class="rel-fot-ajuda">Fotos dos serviços das O.S. finalizadas no mês, com data, endereço e o que foi executado.</p>
+      <p class="rel-fot-ajuda">Fotos do mês dos atendimentos (O.S. finalizadas) e dos arquivos das bases do contrato, com a data de envio. Marque as que entram no relatório e escreva a legenda de cada uma.</p>
+
+      <div class="cad-cabecalho fot-filtros" id="fot-filtros" hidden>
+        <select id="fot-base" class="cad-filtro" aria-label="Base"><option value="">Todas as bases</option></select>
+        <select id="fot-origem" class="cad-filtro" aria-label="Origem">
+          <option value="">Todas as origens</option>
+          <option value="atendimento">Atendimentos</option>
+          <option value="arquivos">Arquivos da base e equipamentos</option>
+        </select>
+        <button type="button" class="rel-btn rel-btn-secundario" id="fot-marcar">Marcar todas</button>
+        <button type="button" class="rel-btn rel-btn-secundario" id="fot-desmarcar">Desmarcar todas</button>
+        <span class="rel-periodo-resumo" id="fot-resumo"></span>
+      </div>
+      <div id="fot-lista"></div>
     </div>
 
     <!-- ===== ABA: RELATÓRIO COMPLETO (escolhe as análises e gera um arquivo só, SCRIPT/relatorios/completo.js) ===== -->
@@ -439,7 +453,7 @@
   <script src="../SCRIPT/relatorios/extras.js?v=6"></script>
   <script src="../SCRIPT/relatorios/exportar.js?v=2"></script>
   <script src="../SCRIPT/relatorios/completo.js?v=1"></script>
-  <script src="../SCRIPT/relatorios/fotografico.js?v=1"></script>
+  <script src="../SCRIPT/relatorios/fotografico.js?v=2"></script>
   <script src="../SCRIPT/cadastros/auditoria.js?v=3"></script>
   <script src="../SCRIPT/contexto/painel.js?v=2"></script>
   <script src="../SCRIPT/contexto/relatorios.js?v=2"></script>
