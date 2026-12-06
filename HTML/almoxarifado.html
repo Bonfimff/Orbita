@@ -294,7 +294,7 @@
                 <th data-coluna="estoque">Estoque</th>
                 <th data-coluna="quantidade">Quantidade</th>
                 <th data-coluna="estoque-minimo">Estoque Mínimo</th>
-                <th data-coluna="custo">Custo</th>
+                <th data-coluna="custo" data-permissao="estoque_valores:ver">Custo</th>
                 <th data-coluna="data-compra">Data de Compra</th>
                 <th data-coluna="numero-nota">Número da Nota</th>
                 <th data-coluna="fornecedor">Fornecedor</th>
@@ -577,7 +577,7 @@
             <div class="image-preview-container mov-alto2">
               <img id="preview-entrada" src="../IMG/Sem_imagem.png" alt="Ícone de imagem" class="image-preview-img"  onerror="this.onerror=null;this.src='../IMG/Sem_imagem.png';" />
             </div>
-            <div>
+            <div data-permissao="estoque_valores:ver">
               <label for="custo">CUSTO</label>
               <input type="text" id="custo-entrada" name="custo" class="custo-input" required />
             </div>
@@ -621,7 +621,7 @@
         </div>
         <div class="tabela-produtos">
           <table id="tabela-entrada-itens" class="estilo-tabela">
-            <thead><tr><th>Produto</th><th>ID</th><th>Quantidade</th><th>Custo</th><th>Nota</th><th>Local</th><th>Contratos</th><th>Imagem</th><th>Ações</th></tr></thead>
+            <thead><tr><th>Produto</th><th>ID</th><th>Quantidade</th><th data-permissao="estoque_valores:ver">Custo</th><th>Nota</th><th>Local</th><th>Contratos</th><th>Imagem</th><th>Ações</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
@@ -1206,7 +1206,7 @@
             <label><input type="checkbox" value="estoque"> Estoque</label>
             <label><input type="checkbox" value="quantidade" checked> Quantidade</label>
             <label><input type="checkbox" value="estoque-minimo" checked> Estoque Mínimo</label>
-            <label><input type="checkbox" value="custo"> Custo</label>
+            <label data-permissao="estoque_valores:ver"><input type="checkbox" value="custo"> Custo</label>
             <label><input type="checkbox" value="data-compra"> Data de Compra</label>
             <label><input type="checkbox" value="numero-nota"> Número da Nota</label>
             <label><input type="checkbox" value="fornecedor"> Fornecedor</label>
@@ -1433,7 +1433,7 @@
             <div class="image-preview-container mov-alto2">
               <img id="preview" src="../IMG/Sem_imagem.png" alt="Imagem do produto" class="image-preview-img" onerror="this.onerror=null;this.src='../IMG/Sem_imagem.png';" />
             </div>
-            <div>
+            <div data-permissao="estoque_valores:ver">
             <label for="custo">CUSTO</label>
             <input type="text" id="custo" name="custo" class="custo-input" required />
             </div>
@@ -1562,7 +1562,7 @@
  <script src="../SCRIPT/config.js?v=3"></script>
  <script src="../SCRIPT/xlsx.full.min.js"></script>
  <script src="../SCRIPT/exportar-tabela.js?v=4"></script>
- <script src="../SCRIPT/almoxarifado.js?v=21"></script>
+ <script src="../SCRIPT/almoxarifado.js?v=22"></script>
 <script>
 // Exibe campos extras de produtos apenas quando "produtos" está selecionado
 document.addEventListener('DOMContentLoaded', function() {
@@ -1597,7 +1597,7 @@ document.addEventListener('DOMContentLoaded', function() {
   <script src="../SCRIPT/outos.js?v=7"></script>
   <script src="../SCRIPT/editor-imagem.js?v=4"></script>
   <script src="../SCRIPT/imagem-item.js?v=1"></script>
-  <script src="../SCRIPT/estoque-contratos.js?v=7"></script>
+  <script src="../SCRIPT/estoque-contratos.js?v=8"></script>
   <script src="../SCRIPT/entrada-nota.js?v=2"></script>
   <script src="../SCRIPT/estoque-baixa.js?v=2"></script>
   <script src="../SCRIPT/estoque-transferencia.js?v=2"></script>

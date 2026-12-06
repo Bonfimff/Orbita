@@ -221,7 +221,7 @@
         '<td>' + escapar(c['nome-produto-entrada'] || '-') + (it.erro ? '<br><small class="entrada-item-erro">' + escapar(it.erro) + '</small>' : '') + '</td>' +
         '<td>' + escapar(c['id-entrada'] || 'Novo') + '</td>' +
         '<td>' + escapar(c['quantidade-entrada']) + '</td>' +
-        '<td>' + escapar(c['custo-entrada'] || '-') + '</td>' +
+        '<td data-permissao="estoque_valores:ver">' + escapar(c['custo-entrada'] || '-') + '</td>' +
         '<td>' + escapar(c['numero-nota-entrada'] || '-') + '</td>' +
         '<td>' + escapar(textoOpcao('local-estoque', c['local-estoque']) || '-') + '</td>' +
         '<td>' + escapar(reservas) + '</td>' +

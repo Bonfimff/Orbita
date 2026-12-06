@@ -226,6 +226,8 @@
   }
 
   function renderMapaFrota(lista) {
+    // Veículo com posição oculta pelo perfil não entra no mapa (nem estimado).
+    if (Array.isArray(lista)) lista = lista.filter((v) => !v?.localizacao_oculta);
     const mapaEl = document.getElementById('frota-mapa-regiao');
     const aviso = document.getElementById('frota-mapa-sem-biblioteca');
     if (!mapaEl) return;

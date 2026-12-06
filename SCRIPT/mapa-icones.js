@@ -162,6 +162,8 @@
     const porPlaca = new Map(lista.map((v) => [String(v.placa || '').toUpperCase(), v]));
     marcadores.forEach((m) => {
       const v = porPlaca.get(String(m.options.placa).toUpperCase());
+      // A O.S. terminou e o perfil não vê o resto da frota: tira do mapa.
+      if (v && v.localizacao_oculta) { mapa.removeLayer(m); return; }
       if (!v || v.latitude == null || v.longitude == null) return;
       const lat = Number(v.latitude);
       const lng = Number(v.longitude);

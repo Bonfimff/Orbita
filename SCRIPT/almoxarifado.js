@@ -631,7 +631,7 @@ document.addEventListener('DOMContentLoaded', function () {
           if (colunaVisivel('estoque')) row.innerHTML += `<td data-coluna="estoque">${textoEstoquesProduto(produto)}</td>`;
           if (colunaVisivel('quantidade')) row.innerHTML += `<td data-coluna="quantidade">${produto.quantidade || ''}</td>`;
           if (colunaVisivel('estoque-minimo')) row.innerHTML += `<td data-coluna="estoque-minimo">${produto.estoque_minimo || ''}</td>`;
-          if (colunaVisivel('custo')) row.innerHTML += `<td data-coluna="custo">${produto.custo || ''}</td>`;
+          if (colunaVisivel('custo')) row.innerHTML += `<td data-coluna="custo" data-permissao="estoque_valores:ver">${produto.custo || ''}</td>`;
           if (colunaVisivel('data-compra')) row.innerHTML += `<td data-coluna="data-compra">${produto.data_compra || ''}</td>`;
           if (colunaVisivel('numero-nota')) row.innerHTML += `<td data-coluna="numero-nota">${produto.numero_nota || ''}</td>`;
           if (colunaVisivel('fornecedor')) row.innerHTML += `<td data-coluna="fornecedor">${produto.fornecedor || ''}</td>`;
@@ -793,7 +793,7 @@ document.addEventListener('DOMContentLoaded', function () {
               if (colunaVisivel('estoque')) row.innerHTML += `<td data-coluna="estoque">${textoEstoquesProduto(produto)}</td>`;
               if (colunaVisivel('quantidade')) row.innerHTML += `<td data-coluna="quantidade">${produto.quantidade || ''}</td>`;
               if (colunaVisivel('estoque-minimo')) row.innerHTML += `<td data-coluna="estoque-minimo">${produto.estoque_minimo || ''}</td>`;
-              if (colunaVisivel('custo')) row.innerHTML += `<td data-coluna="custo">${produto.custo || ''}</td>`;
+              if (colunaVisivel('custo')) row.innerHTML += `<td data-coluna="custo" data-permissao="estoque_valores:ver">${produto.custo || ''}</td>`;
               if (colunaVisivel('data-compra')) row.innerHTML += `<td data-coluna="data-compra">${produto.data_compra || ''}</td>`;
               if (colunaVisivel('numero-nota')) row.innerHTML += `<td data-coluna="numero-nota">${produto.numero_nota || ''}</td>`;
               if (colunaVisivel('fornecedor')) row.innerHTML += `<td data-coluna="fornecedor">${produto.fornecedor || ''}</td>`;
@@ -3985,4 +3985,14 @@ document.addEventListener('DOMContentLoaded', () => {
   F.ligarConsulta(tab('tabela-fornecedores-lista'), { titulo: (tr, c) => (c[1] ? c[1].textContent.trim() : 'Fornecedor'), subtitulo: 'Fornecedor' });
   F.ligarConsulta(tab('tabela-requisitantes-lista'), { titulo: (tr, c) => (c[1] ? c[1].textContent.trim() : 'Requisitante'), subtitulo: 'Requisitante' });
   F.ligarConsulta(tab('tabela-kits-lista'), { subtitulo: 'Kit' });
+});
+
+// Perfil sem "Ver o valor (custo) dos itens": os campos de custo ficam
+// escondidos (data-permissao) e deixam de ser obrigatórios.
+document.addEventListener('DOMContentLoaded', () => {
+  if (typeof window.obterModulos !== 'function') return;
+  window.obterModulos().then(() => {
+    if (typeof window.temPermissao !== 'function' || window.temPermissao('estoque_valores', 'ver')) return;
+    ['custo', 'custo-entrada'].forEach((id) => document.getElementById(id)?.removeAttribute('required'));
+  }).catch(() => {});
 });
