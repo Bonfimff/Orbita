@@ -507,10 +507,10 @@
         // Seletor de contrato: todos os liberados para o usuário, ou um só.
         const selContrato = box.querySelector('.mi-contrato');
         listarContratos(mapa).then((nomes) => {
-          selContrato.insertAdjacentHTML('beforeend', nomes.map((n) => {
-            const e = String(n).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-            return `<option value="${e}">${e}</option>`;
-          }).join(''));
+          const esc = (n) => String(n).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+          // Um contrato só: sem "Todos os contratos", mostra o nome dele (sem filtrar nada).
+          if (nomes.length === 1) { selContrato.innerHTML = `<option value="">${esc(nomes[0])}</option>`; selContrato.disabled = true; }
+          else selContrato.insertAdjacentHTML('beforeend', nomes.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join(''));
           selContrato.hidden = !nomes.length;
         });
         selContrato.addEventListener('change', () => {
