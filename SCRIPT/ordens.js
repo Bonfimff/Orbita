@@ -3119,7 +3119,7 @@ async function salvarItensManualSomeRetiradas(osId, numeroOS) {
   let usuarioNome = 'Usuário Sistema';
   try {
     const usuarioObj = JSON.parse(localStorage.getItem('usuario') || '{}');
-    usuarioNome = usuarioObj.nome || usuarioObj.usuario || usuarioObj.email || usuarioNome;
+    usuarioNome = usuarioObj.nome || usuarioObj.username || usuarioObj.usuario || usuarioObj.email || usuarioNome;
   } catch (e) {
     console.warn('Não foi possível extrair nome do usuário:', e);
   }
