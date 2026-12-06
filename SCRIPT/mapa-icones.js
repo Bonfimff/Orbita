@@ -159,6 +159,7 @@
   estiloVeiculo.textContent = `
     .mi-veiculo { background: none; border: 0; }
     .mi-pop-foto { float: right; margin: 0 0 4px 10px; background-repeat: no-repeat; }
+    .leaflet-container img.mi-pop-foto-real { width: 76px !important; height: 57px !important; max-width: none; object-fit: cover; border-radius: 6px; }
     .mi-veiculo-halo { position: absolute; border: 2px solid; border-radius: 50%; box-sizing: border-box;
       background: rgba(255,255,255,.85); box-shadow: 0 1px 4px rgba(0,0,0,.35); }
     .mi-veiculo span { position: relative; display: block; width: 100%; height: 100%; background-repeat: no-repeat;
@@ -168,6 +169,16 @@
 
   // Balão do veículo: figura dele (de lado) e o botão "Ficha" com os dados do
   // cadastro. Na página da Frota abre a ficha ali mesmo; nas outras, leva até lá.
+  // Foto do cadastro do veículo (GET /frota/veiculos/<id>/foto), uma busca por veículo.
+  const _fotos = {};
+  function buscarFotoVeiculo(id) {
+    if (!id || typeof window.apiUrl !== 'function') return Promise.resolve(null);
+    if (!_fotos[id]) {
+      _fotos[id] = fetch(window.apiUrl('/frota/veiculos/' + id + '/foto'), { headers: { Authorization: 'Bearer ' + (localStorage.getItem('token') || '') } })
+        .then((r) => r.json()).then((d) => (d && d.foto) || null).catch(() => null);
+    }
+    return _fotos[id];
+  }
   function fotoVeiculo(figura) {
     const f = FIGURAS[figura];
     const k = 0.5;
@@ -175,7 +186,7 @@
     const h = Math.round(f.h * k);
     return '<div class="mi-pop-foto" aria-hidden="true" style="width:' + w + 'px;height:' + h + 'px;background-image:url('
       + PASTA_VEICULOS + figura + '_16.png);background-size:' + (w * VISTAS) + 'px ' + h + 'px;background-position:-'
-      + (w * 4) + 'px 0"></div>';
+      + (w * VISTA_TRES_QUARTOS) + 'px 0"></div>';
   }
   function abrirFichaVeiculo(placa) {
     if (window.FrotaDetalhe && typeof window.FrotaDetalhe.abrir === 'function') { window.FrotaDetalhe.abrir(placa); return; }
@@ -190,8 +201,22 @@
       const el = e.popup.getElement() && e.popup.getElement().querySelector('.leaflet-popup-content');
       if (!el || el.querySelector('.mi-pop-foto')) return;
       el.insertAdjacentHTML('afterbegin', fotoVeiculo(m._miFigura));
-      if (e.popup._updateLayout) e.popup._updateLayout();
-      if (e.popup._updatePosition) e.popup._updatePosition();
+      const reposicionar = () => {
+        if (e.popup._updateLayout) e.popup._updateLayout();
+        if (e.popup._updatePosition) e.popup._updatePosition();
+      };
+      reposicionar();
+      // Com foto no cadastro, a foto entra no lugar da figura.
+      if (m.options.temFoto && m.options.veiculoId) buscarFotoVeiculo(m.options.veiculoId).then((foto) => {
+        const alvo = el.querySelector('.mi-pop-foto');
+        if (!foto || !alvo || /^data:image\//.test(foto) === false) return;
+        const img = document.createElement('img');
+        img.className = 'mi-pop-foto mi-pop-foto-real';
+        img.alt = '';
+        img.src = foto;
+        img.addEventListener('load', reposicionar);
+        alvo.replaceWith(img);
+      });
     });
   }
 
@@ -609,5 +634,5 @@
   }
 
   const figuraVeiculo = (icone, tipo) => (FIGURAS[icone] ? icone : figuraDoTipo(tipo));
-  window.MapaIcones = { figuraVeiculo, fotoVeiculo, preparar, centralizarArea, base, veiculo, registrar, ajustar, escala, contratos, enquadrar, visivel, textoSituacao, textoPosicao };
+  window.MapaIcones = { figuraVeiculo, fotoVeiculo, buscarFotoVeiculo, preparar, centralizarArea, base, veiculo, registrar, ajustar, escala, contratos, enquadrar, visivel, textoSituacao, textoPosicao };
 })();

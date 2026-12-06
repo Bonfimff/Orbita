@@ -339,7 +339,7 @@
     lista.forEach((veiculo, indice) => {
       const coords = obterCoordenadasVeiculo(veiculo, indice);
       const status = situacaoOperacional(veiculo);
-      const marker = window.MapaIcones.veiculo(coords, corMarcador(status), { placa: veiculo.placa, tipo: veiculo.tipo_veiculo, icone: veiculo.icone_mapa, direcao: veiculo.direcao }).addTo(frotaMapaCamada);
+      const marker = window.MapaIcones.veiculo(coords, corMarcador(status), { placa: veiculo.placa, tipo: veiculo.tipo_veiculo, icone: veiculo.icone_mapa, direcao: veiculo.direcao, veiculoId: veiculo.id, temFoto: veiculo.tem_foto }).addTo(frotaMapaCamada);
       const posicaoReal = Number.isFinite(Number(veiculo?.latitude ?? veiculo?.lat))
         && Number.isFinite(Number(veiculo?.longitude ?? veiculo?.lng));
       if (!posicaoReal) marker.options.semLinkMaps = true;
@@ -634,11 +634,39 @@
     const imagem = obterImagemVeiculoPorPlaca(veiculo.placa);
     const preview = document.getElementById('frota-veiculo-imagem-preview');
     const placeholder = document.getElementById('frota-veiculo-imagem-placeholder');
-    if (imagem && preview && placeholder) {
-      preview.src = imagem;
+    const mostrarImagem = (src) => {
+      if (!src || !preview || !placeholder) return;
+      preview.src = src;
       preview.style.display = 'block';
       placeholder.style.display = 'none';
+    };
+    mostrarImagem(imagem);
+    // Foto guardada no servidor (vale para todos os usuários).
+    if (veiculo.tem_foto && window.MapaIcones && window.MapaIcones.buscarFotoVeiculo) {
+      window.MapaIcones.buscarFotoVeiculo(veiculo.id).then((foto) => {
+        if (foto && formatPlaca(veiculoEditandoPlaca || '') === formatPlaca(veiculo.placa)) mostrarImagem(foto);
+      });
     }
+  }
+
+  // Foto do veículo reduzida (lado maior 640 px, JPEG) antes de ir ao servidor.
+  function reduzirFoto(dataUrl) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, 640 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * k);
+        c.height = Math.round(img.height * k);
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL('image/jpeg', 0.82));
+      };
+      img.onerror = () => resolve(null);
+      img.src = dataUrl;
+    });
   }
 
   function nowDataHora() {
@@ -1884,9 +1912,17 @@
 
         try {
           const payload = coletarFormulario();
-          const result = await salvarVeiculo(payload);
           const fileInput = document.getElementById('frota-veiculo-imagem');
           const file = fileInput?.files?.[0];
+          // A foto vai para o servidor; a que só existia neste navegador sobe junto.
+          if (file) payload.foto = await reduzirFoto(await arquivoParaDataUrl(file));
+          else {
+            const atual = buscarVeiculoPorPlaca(payload.placa);
+            const local = obterImagemVeiculoPorPlaca(payload.placa);
+            if (local && !(atual && atual.tem_foto)) payload.foto = await reduzirFoto(local);
+          }
+          if (!payload.foto) delete payload.foto;
+          const result = await salvarVeiculo(payload);
           if (file) {
             const dataUrl = await arquivoParaDataUrl(file);
             const mapa = carregarImagensVeiculosLocal();

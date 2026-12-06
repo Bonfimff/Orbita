@@ -97,7 +97,7 @@
       const os = v.operacao && !v.operacao.reservado
         ? `<br>${escapar(v.operacao.numero_os || 'O.S. #' + v.operacao.ordem_id)}`
         : '';
-      const ponto = window.MapaIcones.veiculo([Number(v.latitude), Number(v.longitude)], CORES[sit], { placa: v.placa, tipo: v.tipo_veiculo, icone: v.icone_mapa, direcao: v.direcao }).addTo(camadas.veiculos);
+      const ponto = window.MapaIcones.veiculo([Number(v.latitude), Number(v.longitude)], CORES[sit], { placa: v.placa, tipo: v.tipo_veiculo, icone: v.icone_mapa, direcao: v.direcao, veiculoId: v.id, temFoto: v.tem_foto }).addTo(camadas.veiculos);
       window.MapaIcones.contratos(ponto, v.contratos);
       window.MapaIcones.registrar(mapa, ponto);
       ponto.bindPopup(
