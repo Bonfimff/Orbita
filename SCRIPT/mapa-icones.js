@@ -122,6 +122,10 @@
   };
   const VISTAS = 16;
   const DIRECAO_PADRAO = 90; // sem direção do rastreador: de lado, indo para leste
+  // De longe (zoom menor que este) a figura fica em três quartos (frente e lado),
+  // sem girar: a direção só aparece quando o mapa está perto do veículo.
+  const ZOOM_DIRECAO = 15;
+  const VISTA_TRES_QUARTOS = 6; // 135°: frente para a câmera, de lado
   function vistaDaDirecao(direcao) {
     const d = Number(direcao);
     const graus = Number.isFinite(d) && direcao !== null && direcao !== '' ? d : DIRECAO_PADRAO;
@@ -134,7 +138,7 @@
   }
   function iconeVeiculo(s, m) {
     const { f, k, w, h } = tamanhoVeiculo(s, m);
-    const vista = vistaDaDirecao(m._miDirecao);
+    const vista = m._miLonge ? VISTA_TRES_QUARTOS : vistaDaDirecao(m._miDirecao);
     // Em cima de uma base: círculo em volta do veículo para destacá-lo.
     let halo = '';
     if (m._miDestaque) {
@@ -432,6 +436,7 @@
       const { w, h } = tamanhoVeiculo(s, m);
       const c = mapa.latLngToLayerPoint(m.getLatLng());
       const raio = Math.max(w, h) / 2 + PIN[0] * s / 2;
+      m._miLonge = zoom < ZOOM_DIRECAO;
       m._miDestaque = pinos.some((p) => Math.abs(p.x - c.x) < raio && Math.abs(p.y - c.y) < raio + PIN[1] * s / 4);
     });
     ativos.forEach((m) => {
