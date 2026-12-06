@@ -1213,3 +1213,53 @@
   #form-cadastro-produto .form-coluna > :has(#quantidade) { grid-column: 2; grid-row: 3; }
   #form-kits .form-coluna > .mov-alto3 { min-height: 160px; }
 }
+
+/* Seletor de colunas: uma caixa só, opções em grade (sem moldura dupla
+   nem rolagem interna), caixa de marcar antes do nome. */
+.colunas-selector-container.ativo {
+  width: 100%;
+  box-sizing: border-box;
+  max-height: none;
+  overflow: visible;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid #e6e1d8;
+  border-radius: 12px;
+  box-shadow: 0 1px 6px rgba(16, 24, 40, 0.05);
+}
+.colunas-selector-container > div {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 4px 14px;
+  width: 100%;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+.colunas-selector-container > div label {
+  display: flex !important;
+  flex-direction: row !important;
+  justify-content: flex-start !important;
+  align-items: center;
+  gap: 8px;
+  margin: 0 !important;
+  padding: 6px 8px !important;
+  background: none !important;
+  border: none !important;
+  border-radius: 6px;
+  white-space: normal;
+  font-size: 14px;
+  color: #262626;
+}
+.colunas-selector-container > div label:hover { background: #f3f1ec !important; }
+.colunas-selector-container > div input[type="checkbox"] {
+  order: -1;
+  margin: 0 !important;
+  flex: 0 0 auto;
+}
+@media (max-width: 768px) {
+  .colunas-selector-container > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
