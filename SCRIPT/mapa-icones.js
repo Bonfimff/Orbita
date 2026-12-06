@@ -126,7 +126,7 @@
   const estiloVeiculo = document.createElement('style');
   estiloVeiculo.textContent = `
     .mi-veiculo { background: none; border: 0; }
-    .mi-veiculo img { position: absolute; left: 0; bottom: 6%; width: 100%; height: auto; pointer-events: none;
+    .leaflet-container .leaflet-marker-pane .mi-veiculo img { position: absolute; left: 0; bottom: 6%; width: 100% !important; height: auto !important; pointer-events: none;
       filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
     .mi-veiculo-anel { position: absolute; left: 6%; right: 6%; bottom: 0; height: 42%; border: 3px solid;
       border-radius: 50%; box-sizing: border-box; }
