@@ -179,6 +179,7 @@ if (window.ExportarTabela) {
 document.addEventListener('DOMContentLoaded', function() {
   const selectTipoBusca = document.getElementById('tipo-busca');
 
+  const COM_PERIODO = ['entradas', 'retiradas', 'devolucoes'];
   // Mapa: valor do select → ID do bloco
   const blocosBusca = {
     produtos:      'busca-bloco-produtos',
@@ -204,31 +205,32 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Período só vale para movimentações; o resto carrega tudo.
     const periodo = document.getElementById('busca-periodo');
-    if (periodo) periodo.style.display = TIPOS_COM_PERIODO.includes(tipo) ? '' : 'none';
+    if (periodo) periodo.style.display = COM_PERIODO.includes(tipo) ? '' : 'none';
   }
 
   function carregarDadosTipo(tipo) {
+    const w = window;
     switch(tipo) {
       case 'produtos':
-        if (typeof carregarTodosProdutos === 'function') carregarTodosProdutos();
+        if (typeof w.carregarTodosProdutos === 'function') w.carregarTodosProdutos();
         break;
       case 'kits':
-        if (typeof carregarTodosKits === 'function') carregarTodosKits();
+        if (typeof w.carregarTodosKits === 'function') w.carregarTodosKits();
         break;
       case 'entradas':
-        if (typeof carregarTodasEntradas === 'function') carregarTodasEntradas();
+        if (typeof w.carregarTodasEntradas === 'function') w.carregarTodasEntradas();
         break;
       case 'retiradas':
-        if (typeof carregarTodasRetiradas === 'function') carregarTodasRetiradas();
+        if (typeof w.carregarTodasRetiradas === 'function') w.carregarTodasRetiradas();
         break;
       case 'devolucoes':
-        if (typeof carregarTodasDevolucoes === 'function') carregarTodasDevolucoes();
+        if (typeof w.carregarTodasDevolucoes === 'function') w.carregarTodasDevolucoes();
         break;
       case 'fornecedores':
-        if (typeof carregarTodosFornecedores === 'function') carregarTodosFornecedores();
+        if (typeof w.carregarTodosFornecedores === 'function') w.carregarTodosFornecedores();
         break;
       case 'requisitantes':
-        if (typeof carregarTodosRequisitantes === 'function') carregarTodosRequisitantes();
+        if (typeof w.carregarTodosRequisitantes === 'function') w.carregarTodosRequisitantes();
         break;
     }
   }
@@ -240,11 +242,19 @@ document.addEventListener('DOMContentLoaded', function() {
     carregarDadosTipo(tipo);
   }
 
-  periodoPadraoConsulta();
+  // Consultas de movimentação abrem no mês atual (do dia 1º até hoje).
+  (function periodoPadrao() {
+    const ini = document.getElementById('data-inicio');
+    const fim = document.getElementById('data-fim');
+    const hoje = new Date();
+    const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    if (ini && !ini.value) ini.value = iso(new Date(hoje.getFullYear(), hoje.getMonth(), 1));
+    if (fim && !fim.value) fim.value = iso(hoje);
+  })();
   // Mudou a data: recarrega a consulta aberta (sem precisar clicar em Buscar).
   ['data-inicio', 'data-fim'].forEach((id) => document.getElementById(id)?.addEventListener('change', () => {
     const tipo = selectTipoBusca ? selectTipoBusca.value : '';
-    if (TIPOS_COM_PERIODO.includes(tipo)) carregarDadosTipo(tipo);
+    if (COM_PERIODO.includes(tipo)) carregarDadosTipo(tipo);
   }));
   if (selectTipoBusca) {
     selectTipoBusca.addEventListener('change', atualizarBusca);
@@ -3398,16 +3408,13 @@ function dataConsulta(v) {
   return dia.split('-').reverse().join('/') + (hora ? ' ' + hora[0] : '');
 }
 
-// Consultas de movimentação abrem no mês atual (do dia 1º até hoje).
-const TIPOS_COM_PERIODO = ['entradas', 'retiradas', 'devolucoes'];
-function periodoPadraoConsulta() {
-  const ini = document.getElementById('data-inicio');
-  const fim = document.getElementById('data-fim');
-  const hoje = new Date();
-  const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  if (ini && !ini.value) ini.value = iso(new Date(hoje.getFullYear(), hoje.getMonth(), 1));
-  if (fim && !fim.value) fim.value = iso(hoje);
-}
+// As cargas da Consulta ficam neste bloco; o seletor "Buscar em" (outro
+// bloco) as chama por window.
+Object.assign(window, {
+  carregarTodosKits, carregarTodasEntradas, carregarTodasRetiradas, carregarTodasDevolucoes,
+  carregarTodosFornecedores, carregarTodosRequisitantes,
+});
+if (typeof carregarTodosProdutos === 'function') window.carregarTodosProdutos = carregarTodosProdutos;
 
 // Entradas no estoque (histórico de movimentações) dentro do período.
 async function carregarTodasEntradas() {
