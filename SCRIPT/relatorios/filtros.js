@@ -194,22 +194,26 @@
 
   //------------------------------------------------- tipos de serviço
   // Vários podem ser escolhidos; nenhum marcado = todos os tipos.
+  // Dois lugares com a mesma escolha: o painel de filtros e o topo da aba
+  // Relatório Completo. Marcar num marca no outro.
+  const CAIXAS_TIPOS = ['rel-tipos-servico', 'rel-completo-tipos'];
+  const caixasTipos = () => CAIXAS_TIPOS.map(elemento).filter(Boolean);
+
   function marcarTiposServico() {
-    const caixa = elemento('rel-tipos-servico');
-    if (!caixa) return;
     const escolhidos = estado.tipos_servico ? estado.tipos_servico.split(',') : [];
-    caixa.querySelectorAll('[data-tipo]').forEach((b) => {
-      const ativo = escolhidos.includes(b.dataset.tipo);
-      b.classList.toggle('rel-chip-ativo', ativo);
-      b.setAttribute('aria-pressed', ativo ? 'true' : 'false');
+    caixasTipos().forEach((caixa) => {
+      caixa.querySelectorAll('[data-tipo]').forEach((b) => {
+        const ativo = escolhidos.includes(b.dataset.tipo);
+        b.classList.toggle('rel-chip-ativo', ativo);
+        b.setAttribute('aria-pressed', ativo ? 'true' : 'false');
+      });
+      const todos = caixa.querySelector('[data-tipo-todos]');
+      if (todos) todos.classList.toggle('rel-chip-ativo', !escolhidos.length);
     });
-    const todos = caixa.querySelector('[data-tipo-todos]');
-    if (todos) todos.classList.toggle('rel-chip-ativo', !escolhidos.length);
   }
 
   async function carregarTiposServico() {
-    const caixa = elemento('rel-tipos-servico');
-    if (!caixa) return;
+    if (!caixasTipos().length) return;
     let tipos = [];
     try {
       const resposta = await fetch(api.urlApi('/ordens/tipos-servico'), {
@@ -220,10 +224,12 @@
     } catch (erro) {
       console.warn('[relatorios] tipos de serviço indisponiveis:', erro.message);
     }
-    if (!tipos.length) { caixa.closest('.rel-campo').hidden = true; return; }
+    caixasTipos().forEach((caixa) => {
+    if (!tipos.length) { const campo = caixa.closest('.rel-campo'); if (campo) campo.hidden = true; return; }
     caixa.innerHTML = '<button type="button" class="rel-chip" data-tipo-todos>Todos</button>'
       + tipos.map((t) => '<button type="button" class="rel-chip" data-tipo="' + api.escaparHtml(t.nome) + '">'
         + api.escaparHtml(t.nome) + '</button>').join('');
+    const foraDoPainel = caixa.id !== 'rel-tipos-servico';
     caixa.addEventListener('click', (evento) => {
       const botao = evento.target.closest('[data-tipo], [data-tipo-todos]');
       if (!botao) return;
@@ -233,8 +239,9 @@
       else escolhidos.push(botao.dataset.tipo);
       estado.tipos_servico = escolhidos.join(',');
       marcarTiposServico();
-      if (!window.matchMedia('(max-width: 767px)').matches) notificar();
+      if (foraDoPainel || !window.matchMedia('(max-width: 767px)').matches) notificar();
       else atualizarResumo();
+    });
     });
     marcarTiposServico();
   }
