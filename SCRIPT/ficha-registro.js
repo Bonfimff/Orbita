@@ -9,6 +9,7 @@
 //     titulo, subtitulo,
 //     campos: [['Rótulo', 'valor'], ['Outro', '<b>html</b>', { html: true }]],  // vazios somem
 //     corpo: 'html extra' | elemento,          // opcional (tabela, explorador...)
+//     imagem: 'src' | '',                      // opcional: quadro de imagem no topo ('' = imagem padrão)
 //     editar: () => {...}, podeEditar: true,   // sem editar, o botão não aparece
 //     excluir: async () => {...}, podeExcluir: true, confirmar: 'Excluir este registro?',
 //     semExcluir: 'motivo',                    // mostra o botão desativado com o motivo
@@ -25,6 +26,7 @@
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let fundo = null;
   let atual = null;
+  const SEM_IMAGEM = '../IMG/Sem_imagem.png';
 
   function construir() {
     fundo = document.createElement('div');
@@ -40,6 +42,7 @@
           </div>
         </div>
         <div class="fr-conteudo">
+          <figure class="fr-imagem" hidden><img alt=""></figure>
           <dl class="fr-campos"></dl>
           <div class="fr-corpo"></div>
         </div>
@@ -81,6 +84,16 @@
       .filter((c) => c && c[1] !== undefined && c[1] !== null && String(c[1]).trim() !== '')
       .map((c) => `<div${c[2] && c[2].largo ? ' class="fr-largo"' : ''}><dt>${esc(c[0])}</dt><dd>${c[2] && c[2].html ? c[1] : esc(c[1])}</dd></div>`)
       .join('');
+    // Imagem do registro (ex.: item do estoque); sem imagem = a padrão.
+    const quadro = fundo.querySelector('.fr-imagem');
+    const temImagem = typeof atual.imagem === 'string';
+    quadro.hidden = !temImagem;
+    if (temImagem) {
+      const img = quadro.querySelector('img');
+      img.onerror = () => { img.onerror = null; img.src = SEM_IMAGEM; };
+      img.src = atual.imagem || SEM_IMAGEM;
+      img.alt = atual.titulo || '';
+    }
     const corpo = fundo.querySelector('.fr-corpo');
     corpo.innerHTML = '';
     if (typeof atual.corpo === 'string') corpo.innerHTML = atual.corpo;

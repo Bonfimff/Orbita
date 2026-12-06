@@ -790,11 +790,16 @@ function abrirFichaProduto(dados, row, cells) {
   const F = window.FichaRegistro;
   const tabela = row.closest('table');
   const cab = Array.from(tabela.tHead ? tabela.tHead.rows[0].cells : []);
+  // A imagem vai no quadro do topo da ficha (mesmo com a coluna escondida).
+  const celulaImagem = Array.from(cells).find((td) => td.dataset.coluna === 'imagem');
+  const fotoProduto = celulaImagem && celulaImagem.querySelector('img') ? celulaImagem.querySelector('img').getAttribute('src') : '';
   const campos = Array.from(cells)
+    .filter((td) => td !== celulaImagem)
     .map((td, i) => { const th = (td.dataset.coluna && cab.find((h) => h.dataset.coluna === td.dataset.coluna)) || cab[i]; return [th ? th.textContent.trim() : '', td.style.display === 'none' ? '' : td.innerHTML.trim(), { html: true }]; })
     .filter((c) => c[0] && c[1] && c[1] !== '-');
   F.abrir({
     titulo: (dados.nome || 'Produto').trim(),
+    imagem: fotoProduto || '',
     subtitulo: 'Produto ' + String(dados.id).trim(),
     campos: campos,
     editar: () => editarProdutoComBusca(dados.id),
