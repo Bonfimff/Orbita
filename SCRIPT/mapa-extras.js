@@ -182,7 +182,7 @@
         irParaMinhaLocalizacao(mapa, a);
       });
       mapa.whenReady(() => setTimeout(() => {
-        if (!mapa._miArea) { botaoCentro.title = 'Minha localização'; botaoCentro.setAttribute('aria-label', botaoCentro.title); }
+        if (!mapa._miArea && !mapa._miSemArea) { botaoCentro.title = 'Minha localização'; botaoCentro.setAttribute('aria-label', botaoCentro.title); }
       }, 3000));
       L.DomEvent.disableClickPropagation(barra);
       return barra;

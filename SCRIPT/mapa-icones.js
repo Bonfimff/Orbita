@@ -203,6 +203,8 @@
   // Botão de centralizar: volta ao centro da área de atuação (bases do
   // contrato escolhido no filtro, ou de todos) com o zoom que mostra todas.
   function centralizarArea(mapa) {
+    // Sem trava de área: centraliza nos pontos do mapa.
+    if (mapa && mapa._miSemArea && mapa._mi && mapa._mi.length) { enquadrar(mapa); return true; }
     const area = mapa && mapa._miArea;
     if (!area) return false;
     const c = mapa._miContrato;
@@ -239,7 +241,9 @@
       mapa._mi = [];
       mapa._miGrupos = L.layerGroup().addTo(mapa);
       limitarAoBrasil(mapa);
-      buscarArea().then((area) => {
+      // semArea: mapa sem a trava da área das bases (ex.: Frota para quem vê a frota toda).
+      mapa._miSemArea = Boolean(opcoes && opcoes.semArea);
+      if (!mapa._miSemArea) buscarArea().then((area) => {
         if (!area) return;
         mapa._miArea = area;
         limitarAoBrasil(mapa);

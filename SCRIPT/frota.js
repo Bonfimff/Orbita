@@ -246,7 +246,11 @@
         attribution: '&copy; OpenStreetMap contributors',
       }).addTo(frotaMapa);
       frotaMapaCamada = L.layerGroup().addTo(frotaMapa);
-      if (window.MapaIcones) window.MapaIcones.preparar(frotaMapa, { tipos: ['veiculo'] });
+      if (window.MapaIcones) window.MapaIcones.preparar(frotaMapa, {
+        tipos: ['veiculo'],
+        // Quem vê a frota toda não fica preso à área das bases.
+        semArea: typeof window.temPermissao === 'function' && window.temPermissao('frota_localizacao', 'ver'),
+      });
     }
 
     if (frotaMapaCamada) {
