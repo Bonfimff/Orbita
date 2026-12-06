@@ -2433,7 +2433,23 @@ if (previewImgEntrada && inputImagemEntrada) {
       }
     });
 
-    return itens;
+    // Mesmo produto em mais de uma linha: vira uma linha só com a soma.
+    // (O servidor guarda um registro por produto em cada retirada; mandar
+    // duas linhas fazia a segunda substituir a primeira.)
+    const unidos = [];
+    const porNome = new Map();
+    itens.forEach((item) => {
+      const chave = item.produto.trim().toLowerCase();
+      const ja = porNome.get(chave);
+      if (ja) {
+        ja.quantidade = String((parseInt(ja.quantidade, 10) || 0) + (parseInt(item.quantidade, 10) || 0));
+      } else {
+        const novo = { ...item };
+        porNome.set(chave, novo);
+        unidos.push(novo);
+      }
+    });
+    return unidos;
   }
 
   // FUNÇÃO PARA CONSULTAR ESTOQUE
