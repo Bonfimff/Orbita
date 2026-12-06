@@ -141,6 +141,12 @@
           <label for="rel-equipamento">Equipamento</label>
           <select id="rel-equipamento"><option value="">Todos</option></select>
         </div>
+        <div class="rel-campo rel-campo-largo">
+          <label>Tipos de serviço no relatório</label>
+          <div class="rel-periodo-chips" id="rel-tipos-servico" role="group" aria-label="Tipos de serviço">
+            <span class="rel-tipos-vazio">Carregando...</span>
+          </div>
+        </div>
         <div class="rel-campo">
           <label for="rel-status">Status da O.S.</label>
           <select id="rel-status">
@@ -383,7 +389,6 @@
       </div>
       <hr class="aba-linha">
 
-      <p class="rel-fot-ajuda">Marque as análises que entram no relatório. Elas seguem o período e os filtros escolhidos acima.</p>
       <div class="cad-cabecalho rel-completo-acoes">
         <button type="button" class="rel-btn rel-btn-secundario" id="rel-completo-todos">Marcar todas</button>
         <button type="button" class="rel-btn rel-btn-secundario" id="rel-completo-nenhum">Desmarcar todas</button>
@@ -431,7 +436,7 @@
   <script src="../SCRIPT/gestao-nav.js?v=15"></script>
   <script src="../SCRIPT/relatorios/api.js?v=2"></script>
   <script src="../SCRIPT/relatorios/graficos.js?v=5"></script>
-  <script src="../SCRIPT/relatorios/filtros.js?v=8"></script>
+  <script src="../SCRIPT/relatorios/filtros.js?v=9"></script>
   <script src="../SCRIPT/relatorios/painel.js?v=13"></script>
   <script src="../SCRIPT/relatorios/extras.js?v=8"></script>
   <script src="../SCRIPT/relatorios/exportar.js?v=5"></script>

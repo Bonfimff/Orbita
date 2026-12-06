@@ -25,6 +25,7 @@
     causa_id: '',
     equipamento_id: '',
     status: '',
+    tipos_servico: '',   // nomes separados por vírgula; vazio = todos
   };
 
   // Link de outra tela (ex.: ficha do equipamento) já com o filtro aplicado.
@@ -47,7 +48,7 @@
       saida.periodo = estado.periodo;
     }
     ['contrato_id', 'base_id', 'ponto_id', 'categoria_id', 'problema_id',
-     'causa_id', 'equipamento_id', 'status'].forEach((campo) => {
+     'causa_id', 'equipamento_id', 'status', 'tipos_servico'].forEach((campo) => {
       if (estado[campo]) saida[campo] = estado[campo];
     });
     return Object.assign(saida, extras || {});
@@ -55,7 +56,7 @@
 
   function contarAtivos() {
     return ['contrato_id', 'base_id', 'ponto_id', 'categoria_id', 'problema_id',
-            'causa_id', 'equipamento_id', 'status']
+            'causa_id', 'equipamento_id', 'status', 'tipos_servico']
       .filter((campo) => !!estado[campo]).length;
   }
 
@@ -191,6 +192,53 @@
     }
   }
 
+  //------------------------------------------------- tipos de serviço
+  // Vários podem ser escolhidos; nenhum marcado = todos os tipos.
+  function marcarTiposServico() {
+    const caixa = elemento('rel-tipos-servico');
+    if (!caixa) return;
+    const escolhidos = estado.tipos_servico ? estado.tipos_servico.split(',') : [];
+    caixa.querySelectorAll('[data-tipo]').forEach((b) => {
+      const ativo = escolhidos.includes(b.dataset.tipo);
+      b.classList.toggle('rel-chip-ativo', ativo);
+      b.setAttribute('aria-pressed', ativo ? 'true' : 'false');
+    });
+    const todos = caixa.querySelector('[data-tipo-todos]');
+    if (todos) todos.classList.toggle('rel-chip-ativo', !escolhidos.length);
+  }
+
+  async function carregarTiposServico() {
+    const caixa = elemento('rel-tipos-servico');
+    if (!caixa) return;
+    let tipos = [];
+    try {
+      const resposta = await fetch(api.urlApi('/ordens/tipos-servico'), {
+        headers: { Authorization: 'Bearer ' + localStorage.getItem('token') },
+      });
+      const corpo = await resposta.json();
+      tipos = resposta.ok && Array.isArray(corpo.dados) ? corpo.dados : [];
+    } catch (erro) {
+      console.warn('[relatorios] tipos de serviço indisponiveis:', erro.message);
+    }
+    if (!tipos.length) { caixa.closest('.rel-campo').hidden = true; return; }
+    caixa.innerHTML = '<button type="button" class="rel-chip" data-tipo-todos>Todos</button>'
+      + tipos.map((t) => '<button type="button" class="rel-chip" data-tipo="' + api.escaparHtml(t.nome) + '">'
+        + api.escaparHtml(t.nome) + '</button>').join('');
+    caixa.addEventListener('click', (evento) => {
+      const botao = evento.target.closest('[data-tipo], [data-tipo-todos]');
+      if (!botao) return;
+      let escolhidos = estado.tipos_servico ? estado.tipos_servico.split(',') : [];
+      if (botao.hasAttribute('data-tipo-todos')) escolhidos = [];
+      else if (escolhidos.includes(botao.dataset.tipo)) escolhidos = escolhidos.filter((t) => t !== botao.dataset.tipo);
+      else escolhidos.push(botao.dataset.tipo);
+      estado.tipos_servico = escolhidos.join(',');
+      marcarTiposServico();
+      if (!window.matchMedia('(max-width: 767px)').matches) notificar();
+      else atualizarResumo();
+    });
+    marcarTiposServico();
+  }
+
   //------------------------------------------------------------ inicializacao
   function iniciar() {
     const chips = elemento('rel-periodo-chips');
@@ -252,9 +300,10 @@
     if (limpar) {
       limpar.addEventListener('click', () => {
         ['contrato_id', 'base_id', 'ponto_id', 'categoria_id', 'problema_id',
-         'causa_id', 'equipamento_id', 'status'].forEach((campo) => {
+         'causa_id', 'equipamento_id', 'status', 'tipos_servico'].forEach((campo) => {
           estado[campo] = '';
         });
+        marcarTiposServico();
         ['rel-contrato', 'rel-ponto', 'rel-categoria', 'rel-problema',
          'rel-causa', 'rel-equipamento', 'rel-status'].forEach((id) => {
           const entrada = elemento(id);
@@ -289,6 +338,7 @@
     }
     atualizarResumo();
     carregarListas();
+    carregarTiposServico();
   }
 
   window.RelatoriosFiltros = {
