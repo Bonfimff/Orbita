@@ -67,6 +67,14 @@
       camadas.bases = L.featureGroup().addTo(mapa);
       camadas.veiculos = L.featureGroup().addTo(mapa);
       if (window.MapaIcones) window.MapaIcones.preparar(mapa);
+      // Recalcula quando o quadro muda de tamanho (senão parte fica cinza).
+      if (window.ResizeObserver) {
+        let pendente = null;
+        new ResizeObserver(() => {
+          cancelAnimationFrame(pendente);
+          pendente = requestAnimationFrame(() => { if (el.offsetWidth && el.offsetHeight) mapa.invalidateSize(); });
+        }).observe(el);
+      }
     }
     camadas.bases.clearLayers();
     camadas.veiculos.clearLayers();

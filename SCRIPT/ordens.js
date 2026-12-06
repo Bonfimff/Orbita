@@ -376,6 +376,7 @@ async function renderizarMapaBasesGerenciamento() {
 
   basesMapaLeafletCamada = L.featureGroup().addTo(basesMapaLeaflet);
   if (window.MapaIcones) window.MapaIcones.preparar(basesMapaLeaflet);
+  vigiarTamanhoMapaBases(mapaEl);
 
   // ---- Bases: usa lat/long já salvo; só geocodifica o que ainda não tem ----
   const cacheGeo = carregarCacheGeocodificacaoBases();
@@ -433,7 +434,24 @@ async function renderizarMapaBasesGerenciamento() {
   legendaEl.innerHTML = '';
 
   // Ao abrir: centraliza mostrando todas as bases do usuário.
+  basesMapaLeaflet.invalidateSize();
   window.MapaIcones.enquadrar(basesMapaLeaflet);
+}
+
+// O quadro do mapa muda de tamanho depois de criado (carregamento da página,
+// barra lateral, troca de aba). Sem recalcular, o Leaflet desenha só o
+// pedaço do tamanho inicial e o resto fica cinza.
+let basesMapaObservador = null;
+function vigiarTamanhoMapaBases(mapaEl) {
+  if (basesMapaObservador || !window.ResizeObserver || !mapaEl) return;
+  let pendente = null;
+  basesMapaObservador = new ResizeObserver(() => {
+    cancelAnimationFrame(pendente);
+    pendente = requestAnimationFrame(() => {
+      if (basesMapaLeaflet && mapaEl.offsetWidth && mapaEl.offsetHeight) basesMapaLeaflet.invalidateSize();
+    });
+  });
+  basesMapaObservador.observe(mapaEl);
 }
 
 function renderizarListaItens(containerId, itens) {
