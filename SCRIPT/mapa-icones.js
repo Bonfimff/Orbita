@@ -110,38 +110,58 @@
     if (t.includes('carro') || t.includes('moto')) return 'carro';
     return null;
   }
-  const LARGURA_VEICULO = 50;
-  function iconeVeiculo(s, figura, cor) {
-    const w = Math.max(22, Math.round(LARGURA_VEICULO * s));
-    const h = Math.round(w * 0.85);
+  // Cada figura é uma tira com 16 vistas do veículo (0° = indo para o norte,
+  // girando no sentido horário de 22,5° em 22,5°), desenhadas em 2x e com o
+  // centro do veículo no mesmo ponto em todas. w/h: tamanho de uma vista;
+  // ax/ay: onde fica o centro do veículo dentro dela.
+  const FIGURAS = {
+    carro: { w: 66, h: 56, ax: 33.2, ay: 34.2 },
+    bau: { w: 118, h: 114, ax: 59, ay: 74.3 },
+    cesto: { w: 115, h: 112, ax: 57.3, ay: 74.3 },
+    plataforma: { w: 129, h: 115, ax: 64.3, ay: 71.7 },
+  };
+  const VISTAS = 16;
+  const DIRECAO_PADRAO = 90; // sem direção do rastreador: de lado, indo para leste
+  function vistaDaDirecao(direcao) {
+    const d = Number(direcao);
+    const graus = Number.isFinite(d) && direcao !== null && direcao !== '' ? d : DIRECAO_PADRAO;
+    return Math.round((((graus % 360) + 360) % 360) / (360 / VISTAS)) % VISTAS;
+  }
+  function iconeVeiculo(s, m) {
+    const f = FIGURAS[m._miFigura];
+    const k = Math.max(0.55, s) / 2;
+    const w = Math.round(f.w * k);
+    const h = Math.round(f.h * k);
+    const vista = vistaDaDirecao(m._miDirecao);
     return L.divIcon({
       className: 'mi-veiculo',
       iconSize: [w, h],
-      iconAnchor: [Math.round(w / 2), Math.round(h * 0.82)],
-      popupAnchor: [0, -Math.round(h * 0.7)],
-      html: '<span class="mi-veiculo-anel" style="border-color:' + cor + ';background:' + cor + '40"></span>'
-        + '<img src="' + PASTA_VEICULOS + figura + '.png" alt="" draggable="false">',
+      iconAnchor: [Math.round(f.ax * k), Math.round(f.ay * k)],
+      popupAnchor: [0, -Math.round(f.ay * k * 0.8)],
+      html: '<span style="background-image:url(' + PASTA_VEICULOS + m._miFigura + '_16.png);background-size:'
+        + (w * VISTAS) + 'px ' + h + 'px;background-position:-' + (w * vista) + 'px 0"></span>',
     });
   }
   const estiloVeiculo = document.createElement('style');
   estiloVeiculo.textContent = `
     .mi-veiculo { background: none; border: 0; }
-    .leaflet-container .leaflet-marker-pane .mi-veiculo img { position: absolute; left: 0; bottom: 6%; width: 100% !important; height: auto !important; pointer-events: none;
+    .mi-veiculo span { display: block; width: 100%; height: 100%; background-repeat: no-repeat;
       filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
-    .mi-veiculo-anel { position: absolute; left: 6%; right: 6%; bottom: 0; height: 42%; border: 3px solid;
-      border-radius: 50%; box-sizing: border-box; }
   `;
   document.head.appendChild(estiloVeiculo);
 
   function veiculo(latlng, cor, opcoes) {
     const o = Object.assign({}, opcoes || {});
     const figura = figuraDoTipo(o.tipo);
+    const direcao = o.direcao;
     delete o.tipo;
+    delete o.direcao;
     let m;
     if (figura) {
-      m = L.marker(latlng, Object.assign({ icon: iconeVeiculo(1, figura, cor || '#64748b'), riseOnHover: true }, o));
+      m = L.marker(latlng, Object.assign({ riseOnHover: true }, o));
       m._miFigura = figura;
-      m._miCor = cor || '#64748b';
+      m._miDirecao = direcao;
+      m.setIcon(iconeVeiculo(1, m));
     } else {
       m = L.circleMarker(latlng, Object.assign({
         radius: RAIO_VEICULO, color: '#ffffff', weight: 2, fillColor: cor || '#64748b', fillOpacity: 0.92,
@@ -269,6 +289,11 @@
       if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
       const atual = m.getLatLng();
       if (atual.lat !== lat || atual.lng !== lng) m.setLatLng([lat, lng]);
+      // Vira a figura para a direção em que o veículo está indo.
+      if (m._miFigura && v.direcao != null && vistaDaDirecao(v.direcao) !== vistaDaDirecao(m._miDirecao)) {
+        m._miDirecao = v.direcao;
+        m.setIcon(iconeVeiculo(m._miEscala || 1, m));
+      }
       m.options.semLinkMaps = false;
       // Atualiza só a linha "Posição de ..." do balão, se houver.
       const popup = m.getPopup && m.getPopup();
@@ -352,7 +377,7 @@
     const ativos = mapa._mi.filter((m) => mapa.hasLayer(m) && !filtrado(mapa, m));
     ativos.forEach((m) => {
       if (m._miTipo === 'base') m.setIcon(iconeBase(s, m._miSituacao));
-      else if (m._miFigura) m.setIcon(iconeVeiculo(s, m._miFigura, m._miCor));
+      else if (m._miFigura) { m._miEscala = s; m.setIcon(iconeVeiculo(s, m)); }
       else if (m.setRadius) {
         m.setRadius(Math.max(3, RAIO_VEICULO * s));
         m.setStyle({ weight: s < 0.6 ? 1 : 2 });
