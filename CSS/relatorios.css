@@ -184,6 +184,9 @@ body.rel-filtros-aberto .rel-filtros {
   color: #fff;
 }
 
+/* Marcado continua legível com o mouse em cima (o hover claro apagava o texto branco). */
+.rel-chip-ativo:hover { background: var(--cor-primaria-escura, var(--cor-primaria)); border-color: var(--cor-primaria-escura, var(--cor-primaria)); color: #fff; }
+
 .rel-filtros-acoes {
   display: flex;
   justify-content: flex-end;
