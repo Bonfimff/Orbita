@@ -10,7 +10,8 @@
 //   usuário, com uma margem em volta. Sem base com posição, limita ao Brasil.
 //
 // Uso: const m = MapaIcones.base([lat, lng]).addTo(camada); MapaIcones.registrar(mapa, m);
-//      const v = MapaIcones.veiculo([lat, lng], cor).addTo(camada); MapaIcones.registrar(mapa, v);
+//      const v = MapaIcones.veiculo([lat, lng], cor, { placa, tipo }).addTo(camada); MapaIcones.registrar(mapa, v);
+//        (com tipo conhecido o veículo vira a figura do tipo, com um anel na cor da situação)
 //      MapaIcones.contratos(m, ['Contrato A']);  // para o seletor de contrato
 //      MapaIcones.enquadrar(mapa);               // centraliza nas bases visíveis
 //======================================================================================================
@@ -95,10 +96,57 @@
     return m;
   }
 
+  // Figura do veículo pelo tipo do cadastro (IMG/veiculos). Sem tipo conhecido: bolinha.
+  const PASTA_VEICULOS = (() => {
+    const src = (document.currentScript && document.currentScript.src) || '';
+    return src ? src.replace(/SCRIPT\/mapa-icones\.js.*$/, 'IMG/veiculos/') : '../IMG/veiculos/';
+  })();
+  function figuraDoTipo(tipo) {
+    const t = sem(tipo);
+    if (!t) return null;
+    if (t.includes('cesto')) return 'cesto';
+    if (t.includes('plataforma') || t.includes('utilit')) return 'plataforma';
+    if (t.includes('bau') || t.includes('caminh') || t.includes('van')) return 'bau';
+    if (t.includes('carro') || t.includes('moto')) return 'carro';
+    return null;
+  }
+  const LARGURA_VEICULO = 50;
+  function iconeVeiculo(s, figura, cor) {
+    const w = Math.max(22, Math.round(LARGURA_VEICULO * s));
+    const h = Math.round(w * 0.85);
+    return L.divIcon({
+      className: 'mi-veiculo',
+      iconSize: [w, h],
+      iconAnchor: [Math.round(w / 2), Math.round(h * 0.82)],
+      popupAnchor: [0, -Math.round(h * 0.7)],
+      html: '<span class="mi-veiculo-anel" style="border-color:' + cor + ';background:' + cor + '40"></span>'
+        + '<img src="' + PASTA_VEICULOS + figura + '.png" alt="" draggable="false">',
+    });
+  }
+  const estiloVeiculo = document.createElement('style');
+  estiloVeiculo.textContent = `
+    .mi-veiculo { background: none; border: 0; }
+    .mi-veiculo img { position: absolute; left: 0; bottom: 6%; width: 100%; height: auto; pointer-events: none;
+      filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
+    .mi-veiculo-anel { position: absolute; left: 6%; right: 6%; bottom: 0; height: 42%; border: 3px solid;
+      border-radius: 50%; box-sizing: border-box; }
+  `;
+  document.head.appendChild(estiloVeiculo);
+
   function veiculo(latlng, cor, opcoes) {
-    const m = L.circleMarker(latlng, Object.assign({
-      radius: RAIO_VEICULO, color: '#ffffff', weight: 2, fillColor: cor || '#64748b', fillOpacity: 0.92,
-    }, opcoes || {}));
+    const o = Object.assign({}, opcoes || {});
+    const figura = figuraDoTipo(o.tipo);
+    delete o.tipo;
+    let m;
+    if (figura) {
+      m = L.marker(latlng, Object.assign({ icon: iconeVeiculo(1, figura, cor || '#64748b'), riseOnHover: true }, o));
+      m._miFigura = figura;
+      m._miCor = cor || '#64748b';
+    } else {
+      m = L.circleMarker(latlng, Object.assign({
+        radius: RAIO_VEICULO, color: '#ffffff', weight: 2, fillColor: cor || '#64748b', fillOpacity: 0.92,
+      }, o));
+    }
     m._miTipo = 'veiculo';
     return m;
   }
@@ -304,6 +352,7 @@
     const ativos = mapa._mi.filter((m) => mapa.hasLayer(m) && !filtrado(mapa, m));
     ativos.forEach((m) => {
       if (m._miTipo === 'base') m.setIcon(iconeBase(s, m._miSituacao));
+      else if (m._miFigura) m.setIcon(iconeVeiculo(s, m._miFigura, m._miCor));
       else if (m.setRadius) {
         m.setRadius(Math.max(3, RAIO_VEICULO * s));
         m.setStyle({ weight: s < 0.6 ? 1 : 2 });
