@@ -15,10 +15,11 @@
 
   const OPCOES = [25, 50, 100, 0];          // 0 = todas
   const PADRAO = 25;
-  // Formulários em preenchimento, fichas e tabelas com paginação própria.
-  const IGNORAR = '#tabela-retiradas, #tabela-devolucoes, #tabela-transf-itens, #tabela-entrada-itens, #tabelaProdutos, '
-    + '#tabela-kits-lista-cadastro, #aud-tabela, .fr-janela table, .frota-detalhe table, .eqi-fundo table, .jor-cal table, '
-    + '.modal table, .ficha-tabela, #ponto-tabela, .mat-tabela, .devolucoes-os-tabela table, [data-sem-paginacao]';
+  // Só ficam de fora: itens de um formulário ainda em preenchimento, a ficha
+  // (campo/valor), o calendário e as tabelas paginadas no servidor (essas
+  // usam a mesma barra por PaginacaoTabelas.servidor).
+  const IGNORAR = '#tabela-retiradas, #tabela-devolucoes, #tabela-transf-itens, #tabela-entrada-itens, '
+    + '#tabela-kits-lista-cadastro, #aud-tabela table, .fr-janela table, .jor-cal table, [data-sem-paginacao]';
   const ESTADOS = new WeakMap();
 
   // Estilos próprios (não dependem de outro CSS).
@@ -112,7 +113,7 @@
     }));
     if (!est.barra || !est.barra.isConnected) est.barra = montarBarra(tabela, est);
     const b = est.barra;
-    b.hidden = total <= PADRAO && (est.porPagina === 0 || est.porPagina >= total);
+    b.hidden = total === 0;   // com registro, a barra aparece sempre
     b.querySelector('.pg-pagina').textContent = est.pagina + (paginas > 1 ? ' de ' + paginas : '');
     b.querySelector('.pg-ant').disabled = est.pagina <= 1;
     b.querySelector('.pg-prox').disabled = est.pagina >= paginas;
@@ -142,7 +143,7 @@
   }
 
   function varrer() {
-    document.querySelectorAll('.content table').forEach((t) => {
+    document.querySelectorAll('body table').forEach((t) => {
       if (t.closest('.tf-painel')) return;
       ligar(t);
     });
@@ -164,5 +165,42 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(iniciar, 0));
   else setTimeout(iniciar, 0);
-  window.PaginacaoTabelas = { varrer, aplicar };
+  //---------------------------------------------------------------- servidor
+  // Tabelas que o servidor devolve página a página (relatórios, auditoria):
+  // a mesma barra, desenhada dentro de `alvo`. O tamanho escolhido fica salvo
+  // em `chave` e é lido de novo por porPaginaSalvo() na próxima consulta.
+  const OPCOES_SERVIDOR = [25, 50, 100];
+
+  function porPaginaSalvo(chave, padrao) {
+    try {
+      const v = Number(localStorage.getItem('kernel:pg:srv:' + chave));
+      if (OPCOES_SERVIDOR.includes(v)) return v;
+    } catch (e) { /* segue */ }
+    return padrao || PADRAO;
+  }
+
+  function servidor(alvo, cfg) {
+    if (!alvo) return;
+    const total = Number(cfg.total) || 0;
+    if (!total) { alvo.innerHTML = ''; return; }
+    const por = Number(cfg.porPagina) || PADRAO;
+    const pagina = Math.max(1, Number(cfg.pagina) || 1);
+    const paginas = Math.max(1, Math.ceil(total / por));
+    const opcoes = OPCOES_SERVIDOR.includes(por) ? OPCOES_SERVIDOR : OPCOES_SERVIDOR.concat(por).sort((a, b) => a - b);
+    alvo.innerHTML = '<div class="pg-barra"><select aria-label="Registros por página">'
+      + opcoes.map((n) => '<option value="' + n + '"' + (n === por ? ' selected' : '') + '>' + n + '</option>').join('')
+      + '</select><span class="pg-nav">'
+      + '<button type="button" class="pg-ant" aria-label="Página anterior" title="Página anterior"' + (pagina <= 1 ? ' disabled' : '') + '>' + SETA_ESQ + '</button>'
+      + '<span class="pg-pagina">' + pagina + (paginas > 1 ? ' de ' + paginas : '') + '</span>'
+      + '<button type="button" class="pg-prox" aria-label="Próxima página" title="Próxima página"' + (pagina >= paginas ? ' disabled' : '') + '>' + SETA_DIR + '</button>'
+      + '</span><span class="pg-total">' + total.toLocaleString('pt-BR') + ' registro' + (total === 1 ? '' : 's') + '</span></div>';
+    alvo.querySelector('select').addEventListener('change', (ev) => {
+      try { if (cfg.chave) localStorage.setItem('kernel:pg:srv:' + cfg.chave, ev.target.value); } catch (e) { /* segue */ }
+      cfg.aoTrocar(1, Number(ev.target.value));
+    });
+    alvo.querySelector('.pg-ant').addEventListener('click', () => cfg.aoTrocar(pagina - 1, por));
+    alvo.querySelector('.pg-prox').addEventListener('click', () => cfg.aoTrocar(pagina + 1, por));
+  }
+
+  window.PaginacaoTabelas = { varrer, aplicar, servidor, porPaginaSalvo };
 })();

@@ -28,8 +28,13 @@
     equipamento: 'Equipamento', categoria: 'Categoria',
   };
 
-  function paginacao(alvo, total, pagina, limite, aoTrocar) {
+  const porPag = (chave) => (window.PaginacaoTabelas ? window.PaginacaoTabelas.porPaginaSalvo('rel-' + chave, 25) : 25);
+
+  function paginacao(alvo, total, pagina, limite, aoTrocar, chave) {
     if (!alvo) return;
+    if (window.PaginacaoTabelas) {
+      return window.PaginacaoTabelas.servidor(alvo, { total, pagina, porPagina: limite, chave: 'rel-' + chave, aoTrocar });
+    }
     const paginas_ = Math.ceil((total || 0) / limite);
     if (paginas_ <= 1) { alvo.innerHTML = ''; return; }
     alvo.innerHTML =
@@ -133,7 +138,7 @@
     api.estadoCarregando(alvoTabela);
     try {
       const dados = await api.buscar('/analitico/ranking/' + dimensaoAtual,
-        filtros.parametros({ limite: 20, pagina: paginas.dimensao }), 'dimensao');
+        filtros.parametros({ limite: porPag('dimensao'), pagina: paginas.dimensao }), 'dimensao');
 
       graficos.barras(alvoGrafico, (dados.itens || []).slice(0, 8).map((item) => ({
         id: item.dimensao_id, rotulo: item.rotulo, valor: item.ocorrencias,
@@ -167,7 +172,7 @@
       paginacao(elemento('rel-paginacao-dimensao'), dados.total_classificadas,
         dados.pagina, dados.limite, (nova) => {
           paginas.dimensao = nova; carregarDimensao();
-        });
+        }, 'dimensao');
     } catch (erro) {
       api.estadoErro(alvoGrafico, erro.message);
       api.estadoErro(alvoTabela, erro.message);

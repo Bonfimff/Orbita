@@ -182,7 +182,9 @@
       const cab = Array.from((tabela.tHead && tabela.tHead.rows[0] ? tabela.tHead.rows[0].cells : []));
       const celulas = Array.from(tr.cells);
       const campos = celulas
-        .filter((td) => td.style.display !== 'none' && td.dataset.coluna !== 'acao' && !td.querySelector('button'))
+        // Coluna escondida pelo seletor de colunas continua na ficha: o seletor
+        // só muda a tabela; a ficha mostra o registro completo.
+        .filter((td) => td.dataset.coluna !== 'acao' && !td.querySelector('button'))
         .map((td) => { const i = celulas.indexOf(td); const th = (td.dataset.coluna && cab.find((h) => h.dataset.coluna === td.dataset.coluna)) || cab[i]; return [th ? th.textContent.trim() : 'Coluna ' + (i + 1), td.innerHTML.trim(), { html: true }]; })
         .filter((c) => c[0] && c[1] && c[1] !== '-');
       abrir({

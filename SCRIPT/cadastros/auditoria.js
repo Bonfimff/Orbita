@@ -74,10 +74,11 @@
     const alvo = elemento('aud-tabela');
     api.estadoCarregando(alvo);
     try {
+      const porPagina = window.PaginacaoTabelas ? window.PaginacaoTabelas.porPaginaSalvo('auditoria', 25) : POR_PAGINA;
       const dados = await api.buscar('/auditoria', {
         entidade: elemento('aud-entidade').value || '',
-        limite: POR_PAGINA,
-        offset: (pagina - 1) * POR_PAGINA,
+        limite: porPagina,
+        offset: (pagina - 1) * porPagina,
       }, 'auditoria');
 
       if (!dados.itens || !dados.itens.length) {
@@ -117,9 +118,14 @@
           { titulo: (tr, c) => (c[2] ? c[2].textContent.trim() : 'Registro'), subtitulo: 'Auditoria' });
       }
 
-      const paginas = Math.ceil(dados.total / POR_PAGINA);
+      const paginas = Math.ceil(dados.total / porPagina);
       const paginacao = elemento('aud-paginacao');
-      if (paginas <= 1) {
+      if (window.PaginacaoTabelas) {
+        window.PaginacaoTabelas.servidor(paginacao, {
+          total: dados.total, pagina, porPagina, chave: 'auditoria',
+          aoTrocar: (nova) => { pagina = nova; carregar(); },
+        });
+      } else if (paginas <= 1) {
         paginacao.innerHTML = '';
       } else {
         paginacao.innerHTML =

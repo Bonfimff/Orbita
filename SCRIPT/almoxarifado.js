@@ -865,7 +865,7 @@ function abrirFichaProduto(dados, row, cells) {
   const fotoProduto = celulaImagem && celulaImagem.querySelector('img') ? celulaImagem.querySelector('img').getAttribute('src') : '';
   const campos = Array.from(cells)
     .filter((td) => td !== celulaImagem)
-    .map((td, i) => { const th = (td.dataset.coluna && cab.find((h) => h.dataset.coluna === td.dataset.coluna)) || cab[i]; return [th ? th.textContent.trim() : '', td.style.display === 'none' ? '' : td.innerHTML.trim(), { html: true }]; })
+    .map((td, i) => { const th = (td.dataset.coluna && cab.find((h) => h.dataset.coluna === td.dataset.coluna)) || cab[i]; return [th ? th.textContent.trim() : '', td.innerHTML.trim(), { html: true }]; })
     .filter((c) => c[0] && c[1] && c[1] !== '-');
   F.abrir({
     titulo: (dados.nome || 'Produto').trim(),

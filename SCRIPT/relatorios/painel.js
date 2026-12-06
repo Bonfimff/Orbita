@@ -286,8 +286,14 @@
     if (!config.acao && window.FichaRegistro) window.FichaRegistro.ligarConsulta(alvo.querySelector('table'));
   }
 
-  function renderizarPaginacao(alvo, total, pagina, limite, aoTrocar) {
+  // Linhas por página escolhidas no rodapé (padrão do sistema: 25).
+  const porPag = (chave) => (window.PaginacaoTabelas ? window.PaginacaoTabelas.porPaginaSalvo('rel-' + chave, 25) : 25);
+
+  function renderizarPaginacao(alvo, total, pagina, limite, aoTrocar, chave) {
     if (!alvo) return;
+    if (window.PaginacaoTabelas) {
+      return window.PaginacaoTabelas.servidor(alvo, { total, pagina, porPagina: limite, chave: 'rel-' + chave, aoTrocar });
+    }
     const paginas_ = Math.ceil((total || 0) / limite);
     if (paginas_ <= 1) { alvo.innerHTML = ''; return; }
     alvo.innerHTML =
@@ -311,7 +317,7 @@
     api.estadoCarregando(alvo);
     try {
       const dados = await api.buscar('/analitico/ranking-pontos',
-        filtros.parametros({ limite: 20, pagina: paginas.pontos }), 'rk-pontos');
+        filtros.parametros({ limite: porPag('pontos'), pagina: paginas.pontos }), 'rk-pontos');
 
       renderizarColecao(alvo, dados.itens, [
         { titulo: '#', valor: (i) => i.posicao, numerica: true, ocultarCard: true },
@@ -337,7 +343,7 @@
       renderizarPaginacao(elemento('rel-paginacao-pontos'), dados.total,
         dados.pagina, dados.limite, (nova) => {
           paginas.pontos = nova; carregarRankingPontos();
-        });
+        }, 'pontos');
     } catch (erro) {
       api.estadoErro(alvo, erro.message);
     }
@@ -349,7 +355,7 @@
     api.estadoCarregando(alvo);
     try {
       const dados = await api.buscar('/analitico/ranking-problemas',
-        filtros.parametros({ limite: 20, pagina: paginas.problemas }), 'rk-problemas');
+        filtros.parametros({ limite: porPag('problemas'), pagina: paginas.problemas }), 'rk-problemas');
 
       renderizarColecao(alvo, dados.itens, [
         { titulo: '#', valor: (i) => i.posicao, numerica: true, ocultarCard: true },
@@ -378,7 +384,7 @@
       renderizarPaginacao(elemento('rel-paginacao-problemas'), dados.total_classificadas,
         dados.pagina, dados.limite, (nova) => {
           paginas.problemas = nova; carregarRankingProblemas();
-        });
+        }, 'problemas');
     } catch (erro) {
       api.estadoErro(alvo, erro.message);
     }
@@ -390,7 +396,7 @@
     api.estadoCarregando(alvo);
     try {
       const dados = await api.buscar('/analitico/reincidencias',
-        filtros.parametros({ limite: 20, pagina: paginas.reincidencia }), 'reincidencia');
+        filtros.parametros({ limite: porPag('reincidencia'), pagina: paginas.reincidencia }), 'reincidencia');
 
       renderizarColecao(alvo, dados.itens, [
         { titulo: 'Ponto', valor: (i) => '<strong>' + escapar(i.codigo) + '</strong><br>'
@@ -417,7 +423,7 @@
       renderizarPaginacao(elemento('rel-paginacao-reincidencia'), dados.total,
         dados.pagina, dados.limite, (nova) => {
           paginas.reincidencia = nova; carregarReincidencia();
-        });
+        }, 'reincidencia');
     } catch (erro) {
       api.estadoErro(alvo, erro.message);
     }
