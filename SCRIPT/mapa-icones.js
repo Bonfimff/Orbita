@@ -6,7 +6,8 @@
 // - Nunca saem do ponto: só mudam de tamanho.
 // - Ficam visíveis até a visão de um estado inteiro (zoom 7). Mais longe que
 //   isso, os próximos viram um indicador único e discreto; o clique aproxima.
-// - O mapa fica limitado ao Brasil.
+// - O mapa fica travado na área de atendimento: as bases dos contratos do
+//   usuário, com uma margem em volta. Sem base com posição, limita ao Brasil.
 //
 // Uso: const m = MapaIcones.base([lat, lng]).addTo(camada); MapaIcones.registrar(mapa, m);
 //      const v = MapaIcones.veiculo([lat, lng], cor).addTo(camada); MapaIcones.registrar(mapa, v);
@@ -102,16 +103,43 @@
     return m;
   }
 
+  // Área de atendimento: retângulo das bases (com posição) dos contratos do
+  // usuário, mais uma margem de ~30 km. Uma busca só por página.
+  const MARGEM_GRAUS = 0.3;
+  let _promessaArea = null;
+  function buscarArea() {
+    if (_promessaArea) return _promessaArea;
+    if (typeof window.apiUrl !== 'function') return Promise.resolve(null);
+    _promessaArea = fetch(window.apiUrl('bases'), { headers: { Authorization: 'Bearer ' + localStorage.getItem('token') } })
+      .then((r) => r.json())
+      .then((d) => {
+        const pts = (Array.isArray(d.bases) ? d.bases : [])
+          .map((b) => [Number(b.latitude), Number(b.longitude)])
+          .filter(([la, ln]) => b_ok(la, ln));
+        if (!pts.length) return null;
+        const lim = L.latLngBounds(pts);
+        return L.latLngBounds(
+          [lim.getSouth() - MARGEM_GRAUS, lim.getWest() - MARGEM_GRAUS],
+          [lim.getNorth() + MARGEM_GRAUS, lim.getEast() + MARGEM_GRAUS]);
+      })
+      .catch(() => null);
+    return _promessaArea;
+  }
+  function b_ok(la, ln) {
+    return Number.isFinite(la) && Number.isFinite(ln) && !(la === 0 && ln === 0)
+      && L.latLngBounds(BRASIL).contains([la, ln]);
+  }
+
   function limitarAoBrasil(mapa) {
-    const limites = L.latLngBounds(BRASIL);
-    const maximo = limites.pad(0.05);
+    const limites = mapa._miArea || L.latLngBounds(BRASIL);
+    const maximo = mapa._miArea ? limites : limites.pad(0.05);
     // Tudo sem animação: um zoom/deslocamento animado aqui terminaria depois
     // e desfaria a centralização feita logo em seguida (MapaIcones.enquadrar).
     mapa.off('moveend', mapa._panInsideMaxBounds);
     mapa.options.maxBounds = maximo;
     mapa.on('moveend', mapa._panInsideMaxBounds);
     mapa.options.maxBoundsViscosity = 1;
-    const minimo = Math.max(3, mapa.getBoundsZoom(limites, true) - 0);
+    const minimo = Math.max(3, mapa.getBoundsZoom(limites, true));
     mapa.options.minZoom = minimo;
     const zoom = Math.max(mapa.getZoom(), minimo);
     const centro = mapa._limitCenter ? mapa._limitCenter(mapa.getCenter(), zoom, maximo) : mapa.getCenter();
@@ -127,6 +155,13 @@
       mapa._mi = [];
       mapa._miGrupos = L.layerGroup().addTo(mapa);
       limitarAoBrasil(mapa);
+      buscarArea().then((area) => {
+        if (!area) return;
+        mapa._miArea = area;
+        limitarAoBrasil(mapa);
+        // Se o enquadramento já tinha acontecido, refaz dentro da área.
+        if (mapa._mi && mapa._mi.length) enquadrar(mapa);
+      });
       mapa._miOcultos = { base: false, veiculo: false };
       mapa._miContrato = '';
       criarControle(mapa);
