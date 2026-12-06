@@ -227,6 +227,34 @@
 
   // Tabela abaixo do mapa (só para quem vê a frota toda): clicar numa linha
   // leva o mapa até o veículo e abre o balão dele.
+  // Prévia da figura do mapa ao lado do campo "Ícone no mapa".
+  function atualizarPreviaIcone() {
+    const alvo = document.getElementById('frota-icone-mapa-previa');
+    if (!alvo) return;
+    const figura = window.MapaIcones && window.MapaIcones.figuraVeiculo
+      ? window.MapaIcones.figuraVeiculo(document.getElementById('frota-icone-mapa')?.value, document.getElementById('frota-tipo')?.value)
+      : null;
+    alvo.innerHTML = figura ? window.MapaIcones.fotoVeiculo(figura) : '';
+  }
+  document.addEventListener('change', (e) => {
+    if (e.target && (e.target.id === 'frota-icone-mapa' || e.target.id === 'frota-tipo')) atualizarPreviaIcone();
+  });
+  document.addEventListener('reset', (e) => {
+    if (e.target && e.target.id === 'frota-veiculo-form') setTimeout(atualizarPreviaIcone, 0);
+  });
+
+  // Abre a ficha do veículo pelo mapa (balão "Ficha") ou por frota.html#veiculo-PLACA.
+  let fichaPeloLinkAberta = false;
+  window.FrotaDetalhe = { abrir: (placa) => abrirDetalheVeiculo(placa) };
+  function abrirFichaPeloLink() {
+    if (fichaPeloLinkAberta) return;
+    const m = /^#veiculo-(.+)$/.exec(location.hash || '');
+    if (!m || !buscarVeiculoPorPlaca(decodeURIComponent(m[1]))) return;
+    fichaPeloLinkAberta = true;
+    abrirDetalheVeiculo(decodeURIComponent(m[1]));
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+
   function renderTabelaVeiculosMapa(itens) {
     const tbody = document.querySelector('#frota-tabela-veiculos-mapa tbody');
     if (!tbody) return;
@@ -311,7 +339,7 @@
     lista.forEach((veiculo, indice) => {
       const coords = obterCoordenadasVeiculo(veiculo, indice);
       const status = situacaoOperacional(veiculo);
-      const marker = window.MapaIcones.veiculo(coords, corMarcador(status), { placa: veiculo.placa, tipo: veiculo.tipo_veiculo, direcao: veiculo.direcao }).addTo(frotaMapaCamada);
+      const marker = window.MapaIcones.veiculo(coords, corMarcador(status), { placa: veiculo.placa, tipo: veiculo.tipo_veiculo, icone: veiculo.icone_mapa, direcao: veiculo.direcao }).addTo(frotaMapaCamada);
       const posicaoReal = Number.isFinite(Number(veiculo?.latitude ?? veiculo?.lat))
         && Number.isFinite(Number(veiculo?.longitude ?? veiculo?.lng));
       if (!posicaoReal) marker.options.semLinkMaps = true;
@@ -331,6 +359,7 @@
     atualizarResumoMapa(lista);
     renderTabelaVeiculosMapa(marcadoresTabela);
     setTimeout(focarFrota, 40);
+    setTimeout(abrirFichaPeloLink, 0);
   }
 
   function carregarLocal() {
@@ -517,6 +546,7 @@
       ano: toIntOrNull(document.getElementById('frota-ano').value),
       quilometragem: toIntOrNull(document.getElementById('frota-quilometragem').value),
       tipo_veiculo: document.getElementById('frota-tipo').value || null,
+      icone_mapa: document.getElementById('frota-icone-mapa')?.value || null,
       km_revisoes: toIntOrNull(document.getElementById('frota-km-revisoes').value),
       tipo_combustivel: document.getElementById('frota-combustivel').value || null,
       km_por_litro: toFloatOrNull(document.getElementById('frota-km-por-litro').value),
@@ -586,6 +616,9 @@
     document.getElementById('frota-ano').value = veiculo.ano ?? '';
     document.getElementById('frota-quilometragem').value = veiculo.quilometragem ?? '';
     document.getElementById('frota-tipo').value = veiculo.tipo_veiculo || '';
+    const iconeMapa = document.getElementById('frota-icone-mapa');
+    if (iconeMapa) iconeMapa.value = veiculo.icone_mapa || '';
+    atualizarPreviaIcone();
     document.getElementById('frota-km-revisoes').value = veiculo.km_revisoes ?? '';
     document.getElementById('frota-combustivel').value = veiculo.tipo_combustivel || '';
     document.getElementById('frota-km-por-litro').value = veiculo.km_por_litro ?? '';

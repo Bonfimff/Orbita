@@ -1060,3 +1060,6 @@ td .frota-status-badge + small { display: block; margin-top: 3px; }
 
 .frota-veiculo-linha { cursor: pointer; }
 .frota-veiculo-linha:hover td, .frota-veiculo-linha:focus td { background: rgba(0, 0, 0, 0.05); }
+.frota-icone-mapa-linha { display: flex; align-items: center; gap: 10px; }
+.frota-icone-mapa-linha select { flex: 1; }
+.frota-icone-mapa-previa .mi-pop-foto { float: none; margin: 0; background-repeat: no-repeat; }

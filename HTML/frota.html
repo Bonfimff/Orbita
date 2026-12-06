@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="../CSS/geral.css?v=106" />
   <link rel="stylesheet" href="../CSS/relatorios.css?v=17" />
   <link rel="stylesheet" href="../CSS/explorador.css?v=2" />
-  <link rel="stylesheet" href="../CSS/frota.css?v=16" />
+  <link rel="stylesheet" href="../CSS/frota.css?v=17" />
   <link rel="stylesheet" href="../CSS/ajuda.css?v=7" />
   <link
     rel="stylesheet"
@@ -669,6 +669,20 @@
                   <option value="Outro">Outro</option>
                 </select>
               </div>
+
+              <div class="frota-form-item">
+                <label for="frota-icone-mapa">Ícone no mapa</label>
+                <div class="frota-icone-mapa-linha">
+                  <select id="frota-icone-mapa">
+                    <option value="">Automático (pelo tipo)</option>
+                    <option value="carro">Carro</option>
+                    <option value="bau">Caminhão baú</option>
+                    <option value="plataforma">Caminhão plataforma</option>
+                    <option value="cesto">Caminhão cesto</option>
+                  </select>
+                  <span id="frota-icone-mapa-previa" class="frota-icone-mapa-previa" aria-hidden="true"></span>
+                </div>
+              </div>
             </div>
 
             <div class="frota-form-item frota-form-full">
@@ -925,7 +939,7 @@
   <script src="../SCRIPT/mapa-extras.js?v=9"></script>
     <script src="../SCRIPT/config.js?v=3"></script>
     <script src="../SCRIPT/operacional/explorador.js?v=9"></script>
-  <script src="../SCRIPT/frota.js?v=29"></script>
+  <script src="../SCRIPT/frota.js?v=30"></script>
     <script src="../SCRIPT/relatorios/api.js?v=2"></script>
     <script src="../SCRIPT/relatorios/graficos.js?v=5"></script>
     <script src="../SCRIPT/exportar-tabela.js?v=4"></script>
@@ -933,7 +947,7 @@
   <script src="../SCRIPT/logo-liquido.js?v=2"></script>
   <script src="../SCRIPT/geral.js?v=48"></script>
   <script src="../SCRIPT/ficha-registro.js?v=6"></script>
-  <script src="../SCRIPT/mapa-icones.js?v=22"></script>
+  <script src="../SCRIPT/mapa-icones.js?v=23"></script>
   <script src="../SCRIPT/filtros-tabela.js?v=11"></script>
   <script src="../SCRIPT/paginacao-tabelas.js?v=2"></script>
   <script src="../SCRIPT/navegacao-subabas.js?v=4"></script>

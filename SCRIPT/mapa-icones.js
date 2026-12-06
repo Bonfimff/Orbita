@@ -154,6 +154,7 @@
   const estiloVeiculo = document.createElement('style');
   estiloVeiculo.textContent = `
     .mi-veiculo { background: none; border: 0; }
+    .mi-pop-foto { float: right; margin: 0 0 4px 10px; background-repeat: no-repeat; }
     .mi-veiculo-halo { position: absolute; border: 2px solid; border-radius: 50%; box-sizing: border-box;
       background: rgba(255,255,255,.85); box-shadow: 0 1px 4px rgba(0,0,0,.35); }
     .mi-veiculo span { position: relative; display: block; width: 100%; height: 100%; background-repeat: no-repeat;
@@ -161,12 +162,43 @@
   `;
   document.head.appendChild(estiloVeiculo);
 
+  // Balão do veículo: figura dele (de lado) e o botão "Ficha" com os dados do
+  // cadastro. Na página da Frota abre a ficha ali mesmo; nas outras, leva até lá.
+  function fotoVeiculo(figura) {
+    const f = FIGURAS[figura];
+    const k = 0.5;
+    const w = Math.round(f.w * k);
+    const h = Math.round(f.h * k);
+    return '<div class="mi-pop-foto" aria-hidden="true" style="width:' + w + 'px;height:' + h + 'px;background-image:url('
+      + PASTA_VEICULOS + figura + '_16.png);background-size:' + (w * VISTAS) + 'px ' + h + 'px;background-position:-'
+      + (w * 4) + 'px 0"></div>';
+  }
+  function abrirFichaVeiculo(placa) {
+    if (window.FrotaDetalhe && typeof window.FrotaDetalhe.abrir === 'function') { window.FrotaDetalhe.abrir(placa); return; }
+    location.href = PASTA_VEICULOS.replace(/IMG\/veiculos\/$/, 'HTML/') + 'frota.html#veiculo-' + encodeURIComponent(placa);
+  }
+  function ligarBalaoVeiculo(m) {
+    const placa = m.options.placa;
+    if (placa && (typeof window.temPermissao !== 'function' || window.temPermissao('frota_veiculos', 'ver'))) {
+      m.options.acoesPopup = (m.options.acoesPopup || []).concat([{ rotulo: 'Ficha', aoClicar: () => { m.closePopup(); abrirFichaVeiculo(placa); } }]);
+    }
+    m.on('popupopen', (e) => {
+      const el = e.popup.getElement() && e.popup.getElement().querySelector('.leaflet-popup-content');
+      if (!el || el.querySelector('.mi-pop-foto')) return;
+      el.insertAdjacentHTML('afterbegin', fotoVeiculo(m._miFigura));
+      if (e.popup._updateLayout) e.popup._updateLayout();
+      if (e.popup._updatePosition) e.popup._updatePosition();
+    });
+  }
+
   function veiculo(latlng, cor, opcoes) {
     const o = Object.assign({}, opcoes || {});
-    const figura = figuraDoTipo(o.tipo);
+    // Ícone escolhido no cadastro do veículo; sem escolha, vem do tipo.
+    const figura = FIGURAS[o.icone] ? o.icone : figuraDoTipo(o.tipo);
     const direcao = o.direcao;
     delete o.tipo;
     delete o.direcao;
+    delete o.icone;
     let m;
     if (figura) {
       // Veículo sempre por cima dos alfinetes das bases.
@@ -175,6 +207,7 @@
       m._miCor = cor || '#64748b';
       m._miDirecao = direcao;
       m.setIcon(iconeVeiculo(1, m));
+      ligarBalaoVeiculo(m);
     } else {
       m = L.circleMarker(latlng, Object.assign({
         radius: RAIO_VEICULO, color: '#ffffff', weight: 2, fillColor: cor || '#64748b', fillOpacity: 0.92,
@@ -570,5 +603,6 @@
     });
   }
 
-  window.MapaIcones = { preparar, centralizarArea, base, veiculo, registrar, ajustar, escala, contratos, enquadrar, visivel, textoSituacao, textoPosicao };
+  const figuraVeiculo = (icone, tipo) => (FIGURAS[icone] ? icone : figuraDoTipo(tipo));
+  window.MapaIcones = { figuraVeiculo, fotoVeiculo, preparar, centralizarArea, base, veiculo, registrar, ajustar, escala, contratos, enquadrar, visivel, textoSituacao, textoPosicao };
 })();
