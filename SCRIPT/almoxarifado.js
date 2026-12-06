@@ -374,25 +374,63 @@ document.addEventListener('DOMContentLoaded', function () {
   // FUNÇÃO AUXILIAR: Renderizar Conteúdo Padrão na Barra Lateral
   // Renderiza o conteúdo padrão na barra lateral do sistema.
   //======================================================================================================
-  function renderSidebar() {
-    if (sidebarContent) {
+  // Lateral: alertas e resumo calculados dos itens cadastrados.
+  async function renderSidebar() {
+    if (!sidebarContent) return;
+    const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const montar = (alertas, resumo, final) => {
+      // Se a lateral passou a mostrar outra coisa (ex.: prévia da retirada), não sobrescreve.
+      if (final && !sidebarContent.querySelector('[data-resumo-estoque]')) return;
       sidebarContent.innerHTML = `
-        <div class="sidebar-section">
+        <div class="sidebar-section" data-resumo-estoque>
           <h3>Status do Sistema</h3>
-          <ul>
-            <li>Notificação: Novo produto salvo com sucesso!</li>
-            <li>Estoque crítico: Parafuso M10 - Qtde: 2</li>
-          </ul>
+          <ul>${alertas.length ? alertas.map((t) => `<li>${t}</li>`).join('') : '<li>Nenhum alerta no momento.</li>'}</ul>
         </div>
         <div class="sidebar-section">
           <h3>Resumo</h3>
-          <ul>
-            <li>Total Produtos: 245</li>
-            <li>Vencendo em 30 dias: 12</li>
-            <li>Média Estoque: 38 unid</li>
-          </ul>
+          <ul>${resumo.map((t) => `<li>${t}</li>`).join('')}</ul>
         </div>
       `;
+    };
+    const cache = renderSidebar.cache;
+    if (cache && Date.now() - cache.em < 60000) { montar(cache.alertas, cache.resumo); return; }
+    montar([], ['Carregando…']);
+    try {
+      const resp = await fetch(apiUrl('produtos/consultar'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + localStorage.getItem('token') },
+        body: JSON.stringify({}),
+      });
+      const data = await resp.json();
+      if (!resp.ok || data.status !== 'ok') throw new Error(data.mensagem || resp.status);
+      const itens = Array.isArray(data.produtos) ? data.produtos : [];
+      const num = (v) => Number(v) || 0;
+      const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+      const limite = new Date(hoje); limite.setDate(limite.getDate() + 30);
+      const dataValida = (v) => {
+        const m = String(v || '').match(/(\d{4})-(\d{2})-(\d{2})/);
+        if (!m || m[1] < '1900') return null;
+        return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      };
+      const criticos = itens.filter((p) => num(p.estoque_minimo) > 0 && num(p.quantidade) <= num(p.estoque_minimo));
+      const zerados = itens.filter((p) => num(p.quantidade) <= 0);
+      const vencendo = itens.filter((p) => { const d = dataValida(p.data_validade); return d && d >= hoje && d <= limite; });
+      const vencidos = itens.filter((p) => { const d = dataValida(p.data_validade); return d && d < hoje && num(p.quantidade) > 0; });
+      const unidades = itens.reduce((t, p) => t + num(p.quantidade), 0);
+      const alertas = criticos.slice(0, 3).map((p) => `Estoque crítico: ${esc(p.nome_produto)} - Qtde: ${num(p.quantidade)}`);
+      if (criticos.length > 3) alertas.push(`+ ${criticos.length - 3} item(ns) no estoque mínimo`);
+      if (vencidos.length) alertas.push(`${vencidos.length} item(ns) vencido(s) com saldo`);
+      const resumo = [
+        `Itens cadastrados: ${itens.length}`,
+        `Unidades em estoque: ${unidades.toLocaleString('pt-BR')}`,
+        `Sem saldo: ${zerados.length}`,
+        `Vencendo em 30 dias: ${vencendo.length}`,
+      ];
+      renderSidebar.cache = { em: Date.now(), alertas, resumo };
+      montar(alertas, resumo, true);
+    } catch (e) {
+      console.error('Resumo do estoque:', e);
+      montar([], ['Não foi possível carregar o resumo.'], true);
     }
   }
 
@@ -619,6 +657,7 @@ document.addEventListener('DOMContentLoaded', function () {
       linha.style.display = passa ? '' : 'none';
     });
   }
+  window.filtrarTabelaGenerica = filtrarTabelaGenerica;
 
   // ===== FILTRO EM TEMPO REAL NA TABELA DE PRODUTOS =====
   // Função para filtrar a tabela conforme o usuário digita nos campos
@@ -747,9 +786,11 @@ document.addEventListener('DOMContentLoaded', function () {
           alert('Erro ao buscar produtos. Verifique o console para mais detalhes.');
         }
       } else {
-        // Lógica para outros tipos de busca (exemplo: mostrar mensagem)
-        document.getElementById('produtos-tabela-bloco').style.display = 'none';
-        document.getElementById('resultado-busca').innerHTML = `<div style="margin-top:20px;color:#888;">Busca para o contexto <b>${tipoBusca}</b> ainda não implementada.</div>`;
+        const carregar = {
+          kits: carregarTodosKits, retiradas: carregarTodasRetiradas, devolucoes: carregarTodasDevolucoes,
+          fornecedores: carregarTodosFornecedores, requisitantes: carregarTodosRequisitantes,
+        }[tipoBusca];
+        if (carregar) await carregar();
       }
     });
   }
@@ -3303,23 +3344,39 @@ async function carregarTodosKits() {
   }
 }
 
-// Adiciona listener ao dropdown para carregar dados quando selecionado
-document.getElementById('tipo-busca')?.addEventListener('change', function() {
-  if (this.value === 'kits') {
-    carregarTodosKits();
-  } else if (this.value === 'retiradas') {
-    carregarTodasRetiradas();
-  } else if (this.value === 'devolucoes') {
-    carregarTodasDevolucoes();
-  } else if (this.value === 'fornecedores') {
-    carregarTodosFornecedores();
-  }
-});
+// Texto seguro dentro do HTML das listas da Consulta.
+function escConsulta(v) {
+  return String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+// Data para exibição (dd/mm/aaaa hh:mm) e o dia (aaaa-mm-dd) para o período.
+function diaConsulta(v) {
+  const m = String(v || '').match(/(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return m[0];
+  const d = new Date(v);
+  return isNaN(d) ? '' : d.toISOString().slice(0, 10);
+}
+function dataConsulta(v) {
+  const dia = diaConsulta(v);
+  if (!dia) return escConsulta(v);
+  const hora = String(v).match(/(\d{2}):(\d{2})/);
+  return dia.split('-').reverse().join('/') + (hora ? ' ' + hora[0] : '');
+}
+
+// Período da Consulta (campos "de"/"a"): esconde as linhas fora dele.
+function aplicarPeriodoConsulta(tbody) {
+  const ini = document.getElementById('data-inicio')?.value || '';
+  const fim = document.getElementById('data-fim')?.value || '';
+  tbody.querySelectorAll('tr[data-dia]').forEach((tr) => {
+    const dia = tr.dataset.dia;
+    tr.hidden = Boolean(dia) && ((ini && dia < ini) || (fim && dia > fim));
+  });
+}
 
 // ===== CARREGAR TODAS AS RETIRADAS =====
 async function carregarTodasRetiradas() {
   try {
-    const response = await fetch(apiUrl('retiradas/listar'), {
+    const response = await fetch(apiUrl('retiradas'), {
       method: 'GET',
       headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') },
     });
@@ -3333,18 +3390,21 @@ async function carregarTodasRetiradas() {
       const row = document.createElement('tr');
       const idRetirada = item.id_retirada || item.id || '';
       row.dataset.idRetirada = idRetirada;
+      row.dataset.dia = diaConsulta(item.data || item.data_retirada);
       row.innerHTML = `
-        <td data-coluna="id">${item.id || ''}</td>
-        <td data-coluna="data">${item.data || item.data_retirada || ''}</td>
-        <td data-coluna="requisitante">${item.requisitante || item.nome_requisitante || ''}</td>
-        <td data-coluna="produto">${item.produto || item.nome_produto || ''}</td>
-        <td data-coluna="quantidade">${item.quantidade || ''}</td>
-        <td data-coluna="local">${item.local || ''}</td>
-        <td data-coluna="observacao">${item.observacao || ''}</td>
+        <td data-coluna="id">${escConsulta(idRetirada)}</td>
+        <td data-coluna="data">${dataConsulta(item.data || item.data_retirada)}</td>
+        <td data-coluna="requisitante">${escConsulta(item.requisitante || item.nome_requisitante)}</td>
+        <td data-coluna="produto">${escConsulta(item.produto || item.nome_produto)}</td>
+        <td data-coluna="quantidade">${escConsulta(item.quantidade)}</td>
+        <td data-coluna="local">${escConsulta(item.local_destino || item.local)}</td>
+        <td data-coluna="observacao">${escConsulta(item.observacoes || item.observacao)}</td>
       `;
       tbody.appendChild(row);
     });
-    
+    aplicarPeriodoConsulta(tbody);
+    window.filtrarTabelaGenerica?.('tabela-retiradas-lista');
+
   } catch (error) {
     console.error('Erro ao carregar retiradas:', error);
   }
@@ -3576,19 +3636,22 @@ async function carregarTodasDevolucoes() {
     const tbody = document.querySelector('#tabela-devolucoes-lista tbody');
     if (!tbody) return;
     tbody.innerHTML = '';
-    const items = Array.isArray(data.devolucoes || data) ? (data.devolucoes || data) : [];
+    const items = Array.isArray(data.itens) ? data.itens : [];
     items.forEach(item => {
       const row = document.createElement('tr');
+      row.dataset.dia = diaConsulta(item.data);
       row.innerHTML = `
-        <td data-coluna="id">${item.id || ''}</td>
-        <td data-coluna="data">${item.data || item.data_devolucao || ''}</td>
-        <td data-coluna="requisitante">${item.requisitante || item.nome_requisitante || ''}</td>
-        <td data-coluna="produto">${item.produto || item.nome_produto || ''}</td>
-        <td data-coluna="quantidade">${item.quantidade || ''}</td>
-        <td data-coluna="observacao">${item.observacao || ''}</td>
+        <td data-coluna="id">${escConsulta(item.id_retirada || item.id)}</td>
+        <td data-coluna="data">${dataConsulta(item.data)}</td>
+        <td data-coluna="requisitante">${escConsulta(item.requisitante)}</td>
+        <td data-coluna="produto">${escConsulta(item.produto)}</td>
+        <td data-coluna="quantidade">${escConsulta(item.quantidade)}</td>
+        <td data-coluna="observacao">${escConsulta(item.observacao)}</td>
       `;
       tbody.appendChild(row);
     });
+    aplicarPeriodoConsulta(tbody);
+    window.filtrarTabelaGenerica?.('tabela-devolucoes-lista');
   } catch (error) {
     console.error('Erro ao carregar devoluções:', error);
   }
@@ -3605,19 +3668,21 @@ async function carregarTodosFornecedores() {
     const tbody = document.querySelector('#tabela-fornecedores-lista tbody');
     if (!tbody) return;
     tbody.innerHTML = '';
-    const items = Array.isArray(data.fornecedores || data) ? (data.fornecedores || data) : [];
+    const items = Array.isArray(data.itens) ? data.itens : [];
     items.forEach(item => {
       const row = document.createElement('tr');
+      const endereco = [item.endereco, item.cidade, item.estado].filter(Boolean).join(' - ');
       row.innerHTML = `
-        <td data-coluna="id">${item.id || ''}</td>
-        <td data-coluna="nome">${item.nome || ''}</td>
-        <td data-coluna="cnpj">${item.cnpj || ''}</td>
-        <td data-coluna="telefone">${item.telefone || ''}</td>
-        <td data-coluna="email">${item.email || ''}</td>
-        <td data-coluna="endereco">${item.endereco || ''}</td>
+        <td data-coluna="id">${escConsulta(item.id)}</td>
+        <td data-coluna="nome">${escConsulta(item.nome)}</td>
+        <td data-coluna="cnpj">${escConsulta(item.cnpj)}</td>
+        <td data-coluna="telefone">${escConsulta(item.telefone)}</td>
+        <td data-coluna="email">${escConsulta(item.email)}</td>
+        <td data-coluna="endereco">${escConsulta(endereco)}</td>
       `;
       tbody.appendChild(row);
     });
+    window.filtrarTabelaGenerica?.('tabela-fornecedores-lista');
   } catch (error) {
     console.error('Erro ao carregar fornecedores:', error);
   }
@@ -3634,18 +3699,19 @@ async function carregarTodosRequisitantes() {
     const tbody = document.querySelector('#tabela-requisitantes-lista tbody');
     if (!tbody) return;
     tbody.innerHTML = '';
-    const items = Array.isArray(data.requisitantes || data) ? (data.requisitantes || data) : [];
+    const items = Array.isArray(data.itens) ? data.itens : [];
     items.forEach(item => {
       const row = document.createElement('tr');
       row.innerHTML = `
-        <td data-coluna="id">${item.id || ''}</td>
-        <td data-coluna="nome">${item.nome || ''}</td>
-        <td data-coluna="setor">${item.setor || ''}</td>
-        <td data-coluna="cargo">${item.cargo || ''}</td>
-        <td data-coluna="telefone">${item.telefone || ''}</td>
+        <td data-coluna="id">${escConsulta(item.id)}</td>
+        <td data-coluna="nome">${escConsulta(item.nome)}</td>
+        <td data-coluna="setor">${escConsulta(item.setor)}</td>
+        <td data-coluna="cargo">${escConsulta(item.cargo)}</td>
+        <td data-coluna="telefone">${escConsulta(item.telefone)}</td>
       `;
       tbody.appendChild(row);
     });
+    window.filtrarTabelaGenerica?.('tabela-requisitantes-lista');
   } catch (error) {
     console.error('Erro ao carregar requisitantes:', error);
   }

@@ -3082,9 +3082,9 @@ async function processarDespachoOS(acao = 'salvar') {
     // Após salvar o despacho, salva os itens manuais como retiradas
     // Precisa passar o número da O.S., então vamos buscar do modal ou usar o ID
     const numeroOS = document.querySelector('table [data-coluna="numero_os"]')?.textContent || id;
-    await salvarItensManualSomeRetiradas(id, numeroOS);
+    const semSaldo = await salvarItensManualSomeRetiradas(id, numeroOS);
 
-    alert(data.mensagem || 'Despacho atualizado com sucesso.');
+    alert((data.mensagem || 'Despacho atualizado com sucesso.') + avisoSemSaldo(semSaldo));
     await recarregarDadosOrdemModal(id);
     if (window.OSMateriais && window.OSMateriais.recarregar) window.OSMateriais.recarregar();
     carregarDashboard();
@@ -3095,7 +3095,14 @@ async function processarDespachoOS(acao = 'salvar') {
   }
 }
 
+// Itens do despacho que o estoque recusou (ex.: saldo insuficiente).
+function avisoSemSaldo(lista) {
+  if (!lista || !lista.length) return '';
+  return '\n\nNão saíram do estoque:\n• ' + lista.join('\n• ');
+}
+
 async function salvarItensManualSomeRetiradas(osId, numeroOS) {
+  const semSaldo = [];
   // Filtra apenas itens manuais (ID começa com MANU)
   const itensManuals = despachoItens.filter(item => 
     item.id_retirada && item.id_retirada.startsWith('MANU')
@@ -3103,7 +3110,7 @@ async function salvarItensManualSomeRetiradas(osId, numeroOS) {
   
   if (itensManuals.length === 0) {
     console.log('ℹ Nenhum item manual para salvar como retirada');
-    return;
+    return semSaldo;
   }
   
   console.log(`📦 Salvando ${itensManuals.length} item(ns) manual(is) como retirada(s)...`);
@@ -3145,6 +3152,7 @@ async function salvarItensManualSomeRetiradas(osId, numeroOS) {
       const dataRetirada = await respRetirada.json();
       if (!respRetirada.ok || dataRetirada.status !== 'ok') {
         console.warn(`⚠ Erro ao salvar retirada para ${item.nome}:`, dataRetirada.mensagem);
+        semSaldo.push(dataRetirada.mensagem || item.nome);
       } else {
         console.log(`✓ Retirada salva para ${item.nome}`);
       }
@@ -3154,6 +3162,7 @@ async function salvarItensManualSomeRetiradas(osId, numeroOS) {
   }
   
   console.log('✓ Itens manuais processados');
+  return semSaldo;
 }
 
 // Itens do despacho salvo na O.S. (JSON em equipamentos_despacho). Precisa
@@ -3667,7 +3676,8 @@ async function salvarEdicaoOS() {
       }
 
       const numeroOS = document.getElementById('edit-os-id')?.value || id;
-      await salvarItensManualSomeRetiradas(id, numeroOS);
+      const semSaldo = await salvarItensManualSomeRetiradas(id, numeroOS);
+      if (semSaldo && semSaldo.length) alert(avisoSemSaldo(semSaldo).trim());
     }
 
     document.getElementById('modal-editar-os').style.display = 'none';
