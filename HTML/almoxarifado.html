@@ -220,13 +220,14 @@
             <select id="tipo-busca" name="tipo-busca" required>
               <option value="produtos" selected>Produtos</option>
               <option value="kits">Kits</option>
+              <option value="entradas">Entradas</option>
               <option value="retiradas">Retiradas</option>
               <option value="devolucoes">Devoluções</option>
               <option value="fornecedores">Fornecedores</option>
               <option value="requisitantes">Requisitantes</option>
             </select>
           </div>
-          <div class="busca-controle-item">
+          <div class="busca-controle-item" id="busca-periodo">
             <label>Período:</label>
             <div style="display: flex; gap: 6px; align-items: center;">
               <input type="date" id="data-inicio" name="data-inicio">
@@ -343,6 +344,36 @@
       </div>
 
       <!-- ===== BLOCO: RETIRADAS ===== -->
+      <!-- ===== BLOCO: ENTRADAS ===== -->
+      <div id="busca-bloco-entradas" class="busca-bloco" style="display:none;">
+        <div class="busca-filtros">
+          <div class="busca-filtro-item">
+            <label for="filtro-entrada-produto">Produto</label>
+            <input type="text" id="filtro-entrada-produto" placeholder="Filtrar por produto..." />
+          </div>
+          <div class="busca-filtro-item">
+            <label for="filtro-entrada-documento">Documento</label>
+            <input type="text" id="filtro-entrada-documento" placeholder="Filtrar por nota/documento..." />
+          </div>
+        </div>
+        <div class="tabela-produtos">
+          <table id="tabela-entradas-lista" class="estilo-tabela">
+            <thead>
+              <tr>
+                <th data-coluna="data">Data</th>
+                <th data-coluna="produto">Produto</th>
+                <th data-coluna="quantidade">Quantidade</th>
+                <th data-coluna="documento">Documento</th>
+                <th data-coluna="estoque">Estoque</th>
+                <th data-coluna="responsavel">Responsável</th>
+                <th data-coluna="observacao">Observação</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
       <div id="busca-bloco-retiradas" class="busca-bloco" style="display:none;">
         <div class="busca-filtros">
           <div class="busca-filtro-item">
@@ -1531,7 +1562,7 @@
  <script src="../SCRIPT/config.js?v=3"></script>
  <script src="../SCRIPT/xlsx.full.min.js"></script>
  <script src="../SCRIPT/exportar-tabela.js?v=4"></script>
- <script src="../SCRIPT/almoxarifado.js?v=18"></script>
+ <script src="../SCRIPT/almoxarifado.js?v=19"></script>
 <script>
 // Exibe campos extras de produtos apenas quando "produtos" está selecionado
 document.addEventListener('DOMContentLoaded', function() {

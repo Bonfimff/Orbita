@@ -168,6 +168,7 @@ function carregarRascunhoRetirada() {
 if (window.ExportarTabela) {
   [['#Lista-dos-produtos', 'Produtos do estoque', 'produtos_estoque'],
    ['#tabela-kits-lista', 'Kits', 'kits_estoque'],
+   ['#tabela-entradas-lista', 'Entradas', 'entradas_estoque'],
    ['#tabela-retiradas-lista', 'Retiradas', 'retiradas_estoque'],
    ['#tabela-devolucoes-lista', 'Devoluções', 'devolucoes_estoque'],
    ['#tabela-fornecedores-lista', 'Fornecedores', 'fornecedores'],
@@ -182,6 +183,7 @@ document.addEventListener('DOMContentLoaded', function() {
   const blocosBusca = {
     produtos:      'busca-bloco-produtos',
     kits:          'busca-bloco-kits',
+    entradas:      'busca-bloco-entradas',
     retiradas:     'busca-bloco-retiradas',
     devolucoes:    'busca-bloco-devolucoes',
     fornecedores:  'busca-bloco-fornecedores',
@@ -199,6 +201,10 @@ document.addEventListener('DOMContentLoaded', function() {
     const blocoId = blocosBusca[tipo];
     const blocoAtivo = blocoId ? document.getElementById(blocoId) : null;
     if (blocoAtivo) blocoAtivo.style.display = 'block';
+
+    // Período só vale para movimentações; o resto carrega tudo.
+    const periodo = document.getElementById('busca-periodo');
+    if (periodo) periodo.style.display = TIPOS_COM_PERIODO.includes(tipo) ? '' : 'none';
   }
 
   function carregarDadosTipo(tipo) {
@@ -208,6 +214,9 @@ document.addEventListener('DOMContentLoaded', function() {
         break;
       case 'kits':
         if (typeof carregarTodosKits === 'function') carregarTodosKits();
+        break;
+      case 'entradas':
+        if (typeof carregarTodasEntradas === 'function') carregarTodasEntradas();
         break;
       case 'retiradas':
         if (typeof carregarTodasRetiradas === 'function') carregarTodasRetiradas();
@@ -231,10 +240,20 @@ document.addEventListener('DOMContentLoaded', function() {
     carregarDadosTipo(tipo);
   }
 
+  periodoPadraoConsulta();
+  // Mudou a data: recarrega a consulta aberta (sem precisar clicar em Buscar).
+  ['data-inicio', 'data-fim'].forEach((id) => document.getElementById(id)?.addEventListener('change', () => {
+    const tipo = selectTipoBusca ? selectTipoBusca.value : '';
+    if (TIPOS_COM_PERIODO.includes(tipo)) carregarDadosTipo(tipo);
+  }));
   if (selectTipoBusca) {
     selectTipoBusca.addEventListener('change', atualizarBusca);
     atualizarBusca(); // Executa ao carregar para exibir o bloco inicial
   }
+
+  // Filtros em tempo real para Entradas
+  document.getElementById('filtro-entrada-produto')?.addEventListener('input', () => filtrarTabelaGenerica('tabela-entradas-lista'));
+  document.getElementById('filtro-entrada-documento')?.addEventListener('input', () => filtrarTabelaGenerica('tabela-entradas-lista'));
 
   // Filtros em tempo real para Retiradas
   document.getElementById('filtro-retirada-requisitante')?.addEventListener('input', () => filtrarTabelaGenerica('tabela-retiradas-lista'));
@@ -787,7 +806,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
       } else {
         const carregar = {
-          kits: carregarTodosKits, retiradas: carregarTodasRetiradas, devolucoes: carregarTodasDevolucoes,
+          kits: carregarTodosKits, entradas: carregarTodasEntradas, retiradas: carregarTodasRetiradas, devolucoes: carregarTodasDevolucoes,
           fornecedores: carregarTodosFornecedores, requisitantes: carregarTodosRequisitantes,
         }[tipoBusca];
         if (carregar) await carregar();
@@ -3379,6 +3398,54 @@ function dataConsulta(v) {
   return dia.split('-').reverse().join('/') + (hora ? ' ' + hora[0] : '');
 }
 
+// Consultas de movimentação abrem no mês atual (do dia 1º até hoje).
+const TIPOS_COM_PERIODO = ['entradas', 'retiradas', 'devolucoes'];
+function periodoPadraoConsulta() {
+  const ini = document.getElementById('data-inicio');
+  const fim = document.getElementById('data-fim');
+  const hoje = new Date();
+  const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  if (ini && !ini.value) ini.value = iso(new Date(hoje.getFullYear(), hoje.getMonth(), 1));
+  if (fim && !fim.value) fim.value = iso(hoje);
+}
+
+// Entradas no estoque (histórico de movimentações) dentro do período.
+async function carregarTodasEntradas() {
+  const tbody = document.querySelector('#tabela-entradas-lista tbody');
+  if (!tbody) return;
+  try {
+    const ini = document.getElementById('data-inicio')?.value || '';
+    const fim = document.getElementById('data-fim')?.value || '';
+    const qs = new URLSearchParams({ tipo: 'entrada' });
+    if (ini) qs.set('inicio', ini);
+    if (fim) qs.set('fim', fim);
+    const response = await fetch(apiUrl('estoque/movimentacoes?' + qs.toString()), {
+      headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') },
+    });
+    const data = await response.json();
+    if (!response.ok || data.status !== 'ok') throw new Error(data.mensagem || response.status);
+    tbody.innerHTML = '';
+    (data.movimentacoes || []).filter((m) => m.origem_tipo === 'entrada').forEach((m) => {
+      const row = document.createElement('tr');
+      row.dataset.dia = diaConsulta(m.criado_em);
+      row.innerHTML = `
+        <td data-coluna="data">${dataConsulta(m.criado_em)}</td>
+        <td data-coluna="produto">${escConsulta(m.produto)}</td>
+        <td data-coluna="quantidade">${escConsulta(Number(m.quantidade) || m.quantidade)}</td>
+        <td data-coluna="documento">${escConsulta(m.documento)}</td>
+        <td data-coluna="estoque">${escConsulta(m.estoque_destino || m.estoque_origem)}</td>
+        <td data-coluna="responsavel">${escConsulta(m.criado_por_nome)}</td>
+        <td data-coluna="observacao">${escConsulta(m.observacao)}</td>
+      `;
+      tbody.appendChild(row);
+    });
+    aplicarPeriodoConsulta(tbody);
+    window.filtrarTabelaGenerica?.('tabela-entradas-lista');
+  } catch (error) {
+    console.error('Erro ao carregar entradas:', error);
+  }
+}
+
 // Período da Consulta (campos "de"/"a"): esconde as linhas fora dele.
 function aplicarPeriodoConsulta(tbody) {
   const ini = document.getElementById('data-inicio')?.value || '';
@@ -3906,6 +3973,7 @@ document.addEventListener('DOMContentLoaded', () => {
       fn: (fechar) => { fechar(); processarRetiradaCompleta(tr.dataset.idRetirada); },
     }],
   });
+  F.ligarConsulta(tab('tabela-entradas-lista'), { titulo: (tr, c) => 'Entrada ' + (c[0] ? c[0].textContent.trim() : '') });
   F.ligarConsulta(tab('tabela-devolucoes-lista'), { titulo: (tr, c) => 'Devolução ' + (c[0] ? c[0].textContent.trim() : '') });
   F.ligarConsulta(tab('tabela-fornecedores-lista'), { titulo: (tr, c) => (c[1] ? c[1].textContent.trim() : 'Fornecedor'), subtitulo: 'Fornecedor' });
   F.ligarConsulta(tab('tabela-requisitantes-lista'), { titulo: (tr, c) => (c[1] ? c[1].textContent.trim() : 'Requisitante'), subtitulo: 'Requisitante' });
