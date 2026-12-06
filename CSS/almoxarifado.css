@@ -1295,3 +1295,8 @@
   .fr-conteudo:has(> .fr-imagem:not([hidden])) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fr-imagem { grid-column: 1 / -1; grid-row: auto; height: 160px; }
 }
+
+/* Dentro do painel de filtros o seletor de colunas ocupa a linha inteira
+   (o painel é flex e o deixava estreito, com as opções em uma coluna). */
+.tf-painel .busca-colunas-controle { flex: 1 1 100% !important; width: 100%; min-width: 0; }
+.tf-painel .busca-colunas-controle .colunas-selector-container.ativo { width: 100%; }

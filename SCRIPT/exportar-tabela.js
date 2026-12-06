@@ -31,6 +31,10 @@
   }
 
   function visivel(el) {
+    if (el && el.classList.contains('pg-oculta')) {
+      // Fora da página atual (paginação): continua indo para a planilha.
+      return el.style.display !== 'none' && !el.hidden && !el.classList.contains('tf-oculta');
+    }
     return el && el.style.display !== 'none' && !el.hidden && !el.classList.contains('tf-oculta') && getComputedStyle(el).display !== 'none';
   }
 
