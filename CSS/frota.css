@@ -1057,3 +1057,6 @@ td .frota-status-badge + small { display: block; margin-top: 3px; }
 }
 .frota-manut-campo select:focus, .frota-manut-campo input:focus, .frota-manut-campo textarea:focus { outline: none; border-color: var(--cor-primaria); }
 .frota-manut-pasta { margin: 10px 0 0; text-transform: none; letter-spacing: 0; font-weight: 500; }
+
+.frota-veiculo-linha { cursor: pointer; }
+.frota-veiculo-linha:hover td, .frota-veiculo-linha:focus td { background: rgba(0, 0, 0, 0.05); }

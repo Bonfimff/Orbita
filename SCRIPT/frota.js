@@ -225,6 +225,45 @@
     else frotaMapa.fitBounds(coords, { padding: [40, 40], maxZoom: 15 });
   }
 
+  // Tabela abaixo do mapa (só para quem vê a frota toda): clicar numa linha
+  // leva o mapa até o veículo e abre o balão dele.
+  function renderTabelaVeiculosMapa(itens) {
+    const tbody = document.querySelector('#frota-tabela-veiculos-mapa tbody');
+    if (!tbody) return;
+    if (!itens.length) {
+      tbody.innerHTML = '<tr><td colspan="6">Nenhum veículo no mapa.</td></tr>';
+      return;
+    }
+    const ordenados = itens.slice().sort((a, b) => String(a.veiculo.placa || '').localeCompare(String(b.veiculo.placa || '')));
+    tbody.innerHTML = ordenados.map((item, i) => {
+      const v = item.veiculo;
+      let situacao = '-';
+      if (v.rastreado) situacao = v.ignicao ? (Number(v.velocidade) > 0 ? Math.round(v.velocidade) + ' km/h' : 'Ligado') : 'Desligado';
+      let quando = item.posicaoReal ? 'Cadastro' : 'Sem posição';
+      const d = v.posicao_em ? new Date(v.posicao_em) : null;
+      if (d && !isNaN(d)) quando = d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      return `<tr class="frota-veiculo-linha" data-i="${i}" tabindex="0" title="Mostrar no mapa">
+        <td>${escapeHtml(v.placa || 'Sem placa')}</td>
+        <td>${escapeHtml([v.marca, v.modelo].filter(Boolean).join(' ') || '-')}</td>
+        <td>${escapeHtml(v.tipo_veiculo || '-')}</td>
+        <td>${escapeHtml(item.status)}</td>
+        <td>${escapeHtml(situacao)}</td>
+        <td>${escapeHtml(quando)}</td>
+      </tr>`;
+    }).join('');
+    const mostrar = (linha) => {
+      const item = ordenados[Number(linha.dataset.i)];
+      if (!item || !frotaMapa) return;
+      document.getElementById('frota-mapa-regiao').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      frotaMapa.setView(item.marker.getLatLng(), Math.max(frotaMapa.getZoom(), 16));
+      item.marker.openPopup();
+    };
+    tbody.querySelectorAll('.frota-veiculo-linha').forEach((linha) => {
+      linha.addEventListener('click', () => mostrar(linha));
+      linha.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); mostrar(linha); } });
+    });
+  }
+
   function renderMapaFrota(lista) {
     // Veículo com posição oculta pelo perfil não entra no mapa (nem estimado).
     if (Array.isArray(lista)) lista = lista.filter((v) => !v?.localizacao_oculta);
@@ -260,6 +299,7 @@
     if (!Array.isArray(lista) || !lista.length) {
       frotaMapa.setView(FROTA_MAPA_CENTRO, 11);
       atualizarResumoMapa([]);
+      renderTabelaVeiculosMapa([]);
       setTimeout(() => {
         frotaMapa.invalidateSize();
       }, 40);
@@ -267,6 +307,7 @@
     }
 
     frotaMapaFoco = [];
+    const marcadoresTabela = [];
     lista.forEach((veiculo, indice) => {
       const coords = obterCoordenadasVeiculo(veiculo, indice);
       const status = situacaoOperacional(veiculo);
@@ -283,10 +324,12 @@
         ${escapeHtml([veiculo.marca, veiculo.modelo].filter(Boolean).join(' ') || 'Veículo')}<br>
         Status: ${escapeHtml(status)}${window.MapaIcones.textoPosicao(veiculo)}
       `);
+      marcadoresTabela.push({ veiculo, marker, status, posicaoReal });
     });
 
     focarFrota();
     atualizarResumoMapa(lista);
+    renderTabelaVeiculosMapa(marcadoresTabela);
     setTimeout(focarFrota, 40);
   }
 

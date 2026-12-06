@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="../CSS/geral.css?v=106" />
   <link rel="stylesheet" href="../CSS/relatorios.css?v=17" />
   <link rel="stylesheet" href="../CSS/explorador.css?v=2" />
-  <link rel="stylesheet" href="../CSS/frota.css?v=15" />
+  <link rel="stylesheet" href="../CSS/frota.css?v=16" />
   <link rel="stylesheet" href="../CSS/ajuda.css?v=7" />
   <link
     rel="stylesheet"
@@ -122,6 +122,24 @@
         </div>
 
       </section>
+
+      <div class="frota-tabela-wrap frota-veiculos-mapa" data-permissao="frota_localizacao:ver">
+        <table class="estilo-tabela" id="frota-tabela-veiculos-mapa">
+          <thead>
+            <tr>
+              <th>Placa</th>
+              <th>Veículo</th>
+              <th>Tipo</th>
+              <th>Status</th>
+              <th>Situação</th>
+              <th>Última posição</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td colspan="6">Carregando veículos...</td></tr>
+          </tbody>
+        </table>
+      </div>
 
       <div class="frota-tabela-wrap">
         <table class="estilo-tabela" id="frota-tabela-checklist">
@@ -907,7 +925,7 @@
   <script src="../SCRIPT/mapa-extras.js?v=9"></script>
     <script src="../SCRIPT/config.js?v=3"></script>
     <script src="../SCRIPT/operacional/explorador.js?v=9"></script>
-  <script src="../SCRIPT/frota.js?v=28"></script>
+  <script src="../SCRIPT/frota.js?v=29"></script>
     <script src="../SCRIPT/relatorios/api.js?v=2"></script>
     <script src="../SCRIPT/relatorios/graficos.js?v=5"></script>
     <script src="../SCRIPT/exportar-tabela.js?v=4"></script>
