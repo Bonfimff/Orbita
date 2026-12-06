@@ -175,7 +175,15 @@
         if (ativo && ativo.mapa === mapa) voltar(); else expandir(mapa, a);
       });
       marcarBotaoExpandir(botaoExpandir, false);
-      criar('Minha localização', ICONE_LOCALIZAR, (a) => irParaMinhaLocalizacao(mapa, a));
+      // Mapa travado na área de atendimento: o botão centraliza nela. Mapa sem
+      // área (sem bases com posição) continua indo para a posição do usuário.
+      const botaoCentro = criar('Centralizar', ICONE_LOCALIZAR, (a) => {
+        if (window.MapaIcones && window.MapaIcones.centralizarArea && window.MapaIcones.centralizarArea(mapa)) return;
+        irParaMinhaLocalizacao(mapa, a);
+      });
+      mapa.whenReady(() => setTimeout(() => {
+        if (!mapa._miArea) { botaoCentro.title = 'Minha localização'; botaoCentro.setAttribute('aria-label', botaoCentro.title); }
+      }, 3000));
       L.DomEvent.disableClickPropagation(barra);
       return barra;
     },

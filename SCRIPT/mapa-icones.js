@@ -113,14 +113,16 @@
     _promessaArea = fetch(window.apiUrl('bases'), { headers: { Authorization: 'Bearer ' + localStorage.getItem('token') } })
       .then((r) => r.json())
       .then((d) => {
-        const pts = (Array.isArray(d.bases) ? d.bases : [])
-          .map((b) => [Number(b.latitude), Number(b.longitude)])
-          .filter(([la, ln]) => b_ok(la, ln));
-        if (!pts.length) return null;
-        const lim = L.latLngBounds(pts);
-        return L.latLngBounds(
+        const bases = (Array.isArray(d.bases) ? d.bases : [])
+          .map((b) => ({ p: [Number(b.latitude), Number(b.longitude)], contratos: (b.contratos || []).map(String) }))
+          .filter((b) => b_ok(b.p[0], b.p[1]));
+        if (!bases.length) return null;
+        const lim = L.latLngBounds(bases.map((b) => b.p));
+        const area = L.latLngBounds(
           [lim.getSouth() - MARGEM_GRAUS, lim.getWest() - MARGEM_GRAUS],
           [lim.getNorth() + MARGEM_GRAUS, lim.getEast() + MARGEM_GRAUS]);
+        area._miBases = bases;
+        return area;
       })
       .catch(() => null);
     return _promessaArea;
@@ -128,6 +130,20 @@
   function b_ok(la, ln) {
     return Number.isFinite(la) && Number.isFinite(ln) && !(la === 0 && ln === 0)
       && L.latLngBounds(BRASIL).contains([la, ln]);
+  }
+
+  // Botão de centralizar: volta ao centro da área de atuação (bases do
+  // contrato escolhido no filtro, ou de todos) com o zoom que mostra todas.
+  function centralizarArea(mapa) {
+    const area = mapa && mapa._miArea;
+    if (!area) return false;
+    const c = mapa._miContrato;
+    let bases = area._miBases || [];
+    if (c && bases.some((b) => b.contratos.includes(c))) bases = bases.filter((b) => b.contratos.includes(c));
+    const lim = L.latLngBounds(bases.map((b) => b.p));
+    if (lim.getNorthEast().equals(lim.getSouthWest())) mapa.setView(lim.getCenter(), 15);
+    else mapa.fitBounds(lim, { padding: [40, 40], maxZoom: 15 });
+    return true;
   }
 
   function limitarAoBrasil(mapa) {
@@ -454,5 +470,5 @@
     });
   }
 
-  window.MapaIcones = { preparar, base, veiculo, registrar, ajustar, escala, contratos, enquadrar, visivel, textoSituacao, textoPosicao };
+  window.MapaIcones = { preparar, centralizarArea, base, veiculo, registrar, ajustar, escala, contratos, enquadrar, visivel, textoSituacao, textoPosicao };
 })();
