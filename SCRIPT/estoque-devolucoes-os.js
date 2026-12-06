@@ -64,8 +64,9 @@
           + '<td><button type="button" class="btn-primario btn-sm devolucoes-os-receber" data-id="' + p.id + '">Receber</button></td></tr>').join('')
         + '</tbody></table></div>'
       : '<p class="devolucoes-os-vazio">Nenhuma devolução de O.S. aguardando.</p>';
-    s.innerHTML = '<h3>Devoluções pendentes de O.S.</h3>'
-      + '<p class="devolucoes-os-ajuda">Material que saiu no despacho e não foi usado. Ao receber, a quantidade inteira volta ao estoque; peça perdida ou com defeito deve ser baixada depois pela aba Baixa.</p>'
+    // Explicação fica no manual: só o (i) ao lado do título.
+    s.innerHTML = '<h3>Devoluções pendentes de O.S. <button type="button" class="ajuda-contextual" data-ajuda="estoque-movimentacoes"'
+      + ' aria-label="Ajuda sobre devoluções" title="Ajuda">i</button></h3>'
       + corpo;
     s.querySelectorAll('.devolucoes-os-receber').forEach((b) => b.addEventListener('click', () => receber(b)));
   }
