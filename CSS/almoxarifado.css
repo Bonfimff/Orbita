@@ -1264,10 +1264,18 @@
   .colunas-selector-container > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* Ficha do item: quadro com a imagem no topo (padrão quando não houver). */
+/* Ficha do item: imagem ao lado dos campos (padrão quando não houver). */
+.fr-conteudo:has(> .fr-imagem:not([hidden])) {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  gap: 0 18px;
+  align-items: start;
+}
+.fr-conteudo:has(> .fr-imagem:not([hidden])) > .fr-corpo { grid-column: 1 / -1; }
 .fr-imagem {
-  margin: 0 0 14px;
-  height: 180px;
+  margin: 0;
+  width: 170px;
+  height: 170px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1278,3 +1286,7 @@
 }
 .fr-imagem[hidden] { display: none; }
 .fr-imagem img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+@media (max-width: 600px) {
+  .fr-conteudo:has(> .fr-imagem:not([hidden])) { grid-template-columns: 1fr; gap: 14px; }
+  .fr-imagem { width: 100%; height: 160px; }
+}
