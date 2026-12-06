@@ -127,25 +127,36 @@
     const graus = Number.isFinite(d) && direcao !== null && direcao !== '' ? d : DIRECAO_PADRAO;
     return Math.round((((graus % 360) + 360) % 360) / (360 / VISTAS)) % VISTAS;
   }
-  function iconeVeiculo(s, m) {
+  function tamanhoVeiculo(s, m) {
     const f = FIGURAS[m._miFigura];
     const k = Math.max(0.55, s) / 2;
-    const w = Math.round(f.w * k);
-    const h = Math.round(f.h * k);
+    return { f, k, w: Math.round(f.w * k), h: Math.round(f.h * k) };
+  }
+  function iconeVeiculo(s, m) {
+    const { f, k, w, h } = tamanhoVeiculo(s, m);
     const vista = vistaDaDirecao(m._miDirecao);
+    // Em cima de uma base: círculo em volta do veículo para destacá-lo.
+    let halo = '';
+    if (m._miDestaque) {
+      const d = Math.round(Math.max(w, h) * 0.9);
+      halo = '<i class="mi-veiculo-halo" style="width:' + d + 'px;height:' + d + 'px;left:' + Math.round(f.ax * k - d / 2)
+        + 'px;top:' + Math.round(f.ay * k - d / 2) + 'px;border-color:' + (m._miCor || '#64748b') + '"></i>';
+    }
     return L.divIcon({
       className: 'mi-veiculo',
       iconSize: [w, h],
       iconAnchor: [Math.round(f.ax * k), Math.round(f.ay * k)],
       popupAnchor: [0, -Math.round(f.ay * k * 0.8)],
-      html: '<span style="background-image:url(' + PASTA_VEICULOS + m._miFigura + '_16.png);background-size:'
+      html: halo + '<span style="background-image:url(' + PASTA_VEICULOS + m._miFigura + '_16.png);background-size:'
         + (w * VISTAS) + 'px ' + h + 'px;background-position:-' + (w * vista) + 'px 0"></span>',
     });
   }
   const estiloVeiculo = document.createElement('style');
   estiloVeiculo.textContent = `
     .mi-veiculo { background: none; border: 0; }
-    .mi-veiculo span { display: block; width: 100%; height: 100%; background-repeat: no-repeat;
+    .mi-veiculo-halo { position: absolute; border: 2px solid; border-radius: 50%; box-sizing: border-box;
+      background: rgba(255,255,255,.85); box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+    .mi-veiculo span { position: relative; display: block; width: 100%; height: 100%; background-repeat: no-repeat;
       filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
   `;
   document.head.appendChild(estiloVeiculo);
@@ -158,8 +169,10 @@
     delete o.direcao;
     let m;
     if (figura) {
-      m = L.marker(latlng, Object.assign({ riseOnHover: true }, o));
+      // Veículo sempre por cima dos alfinetes das bases.
+      m = L.marker(latlng, Object.assign({ riseOnHover: true, zIndexOffset: 1000 }, o));
       m._miFigura = figura;
+      m._miCor = cor || '#64748b';
       m._miDirecao = direcao;
       m.setIcon(iconeVeiculo(1, m));
     } else {
@@ -379,6 +392,15 @@
     const s = escala(zoom);
     mapa._mi.forEach((m) => { if (filtrado(mapa, m) && mapa.hasLayer(m)) { mostrar(m, false); m.closePopup && m.closePopup(); } });
     const ativos = mapa._mi.filter((m) => mapa.hasLayer(m) && !filtrado(mapa, m));
+    // Veículo encostado num alfinete de base ganha o círculo de destaque.
+    const pinos = ativos.filter((m) => m._miTipo === 'base').map((m) => mapa.latLngToLayerPoint(m.getLatLng()).subtract([0, PIN[1] * s / 2]));
+    ativos.forEach((m) => {
+      if (!m._miFigura) return;
+      const { w, h } = tamanhoVeiculo(s, m);
+      const c = mapa.latLngToLayerPoint(m.getLatLng());
+      const raio = Math.max(w, h) / 2 + PIN[0] * s / 2;
+      m._miDestaque = pinos.some((p) => Math.abs(p.x - c.x) < raio && Math.abs(p.y - c.y) < raio + PIN[1] * s / 4);
+    });
     ativos.forEach((m) => {
       if (m._miTipo === 'base') m.setIcon(iconeBase(s, m._miSituacao));
       else if (m._miFigura) { m._miEscala = s; m.setIcon(iconeVeiculo(s, m)); }
