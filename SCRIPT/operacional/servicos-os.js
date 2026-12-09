@@ -81,13 +81,27 @@
             <td>${editavel && r.origem !== 'automatico' ? `<button type="button" class="btn-secundario" data-serv-remover="${r.id}" title="Tirar serviço">×</button>` : ''}</td>
           </tr>`).join('')}</tbody>
       </table>` : '<p class="os-serv-vazio">Nenhum serviço realizado lançado. Os serviços com associação obrigatória entram sozinhos quando o material é usado.</p>';
-    const sugestoes = dados.sugestoes || [];
-    sug.innerHTML = sugestoes.length ? `<h5 class="mat-subtitulo">Sugestões pelos materiais usados</h5>` + sugestoes.map((s) => `
+    // Associação "Perguntar no fechamento": quem fecha responde se o serviço foi executado.
+    const negados = respostasNao();
+    const sugestoes = (dados.sugestoes || []).filter((s) => !negados.includes(String(s.servico_id)));
+    sug.innerHTML = sugestoes.length ? `<h5 class="mat-subtitulo">Confirme os serviços pelos materiais usados</h5>` + sugestoes.map((s) => `
       <div class="os-serv-sugestao">
-        <span><strong>${s.codigo ? esc(s.codigo) + ' - ' : ''}${esc(s.nome)}</strong> · ${fmt(s.quantidade)} ${esc(s.unidade || '')}<br><small>Usou: ${esc(s.materiais.join(', '))}</small></span>
-        ${editavel ? `<button type="button" class="btn-secundario" data-serv-confirmar="${s.servico_id}" data-qtd="${s.quantidade}" data-produto="${s.produto_id || ''}">Foi realizado</button>` : ''}
+        <span>O serviço <strong>${s.codigo ? esc(s.codigo) + ' - ' : ''}${esc(s.nome)}</strong> foi executado? · ${fmt(s.quantidade)} ${esc(s.unidade || '')}<br><small>Usou: ${esc(s.materiais.join(', '))}</small></span>
+        ${editavel ? `<span class="os-serv-resposta">
+          <button type="button" class="btn-primario" data-serv-confirmar="${s.servico_id}" data-qtd="${s.quantidade}" data-produto="${s.produto_id || ''}">Sim</button>
+          <button type="button" class="btn-secundario" data-serv-negar="${s.servico_id}">Não</button></span>` : ''}
       </div>`).join('') : '';
     ['os-servicos-nome', 'os-servicos-qtd', 'os-servicos-add'].forEach((id) => { const el = $(id); if (el) el.disabled = !editavel; });
+  }
+
+  // "Não" fica guardado neste aparelho para a O.S. (a pergunta não volta).
+  function respostasNao() {
+    try { return JSON.parse(localStorage.getItem('kernel_serv_nao_' + ordemAtual) || '[]'); } catch (e) { return []; }
+  }
+  function guardarNao(servicoId) {
+    const lista = respostasNao();
+    if (!lista.includes(String(servicoId))) lista.push(String(servicoId));
+    try { localStorage.setItem('kernel_serv_nao_' + ordemAtual, JSON.stringify(lista)); } catch (e) { /* segue */ }
   }
 
   async function carregar(ordemId) {
@@ -128,6 +142,7 @@
       .os-serv-origem { font-size:12px; padding:2px 8px; border-radius:10px; border:1px solid #ccc; white-space:nowrap; }
       .os-serv-automatico { border-color:#16a34a; color:#166534; background:#f0fdf4; }
       .os-serv-sugerido { border-color:#d97706; color:#92400e; background:#fffbeb; }
+      .os-serv-resposta { display:inline-flex; gap:6px; flex:0 0 auto; }
       .os-serv-sugestao { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 10px;
         border:1px dashed #d97706; border-radius:8px; margin-bottom:6px; background:#fffbeb; }
       .os-serv-vazio { font-size:13px; color:#666; }
@@ -147,6 +162,8 @@
       $('os-servicos-qtd').value = '1';
     });
     secao.addEventListener('click', async (e) => {
+      const neg = e.target.closest('[data-serv-negar]');
+      if (neg) { guardarNao(neg.dataset.servNegar); carregar(); return; }
       const conf = e.target.closest('[data-serv-confirmar]');
       if (conf) { adicionar(Number(conf.dataset.servConfirmar), Number(conf.dataset.qtd) || 1, 'sugerido', Number(conf.dataset.produto) || null); return; }
       const rem = e.target.closest('[data-serv-remover]');

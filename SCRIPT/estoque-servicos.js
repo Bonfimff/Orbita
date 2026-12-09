@@ -16,7 +16,7 @@
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pode = (c, a) => typeof window.temPermissao !== 'function' || window.temPermissao(c, a);
   const fmt = (n) => String(Math.round(Number(n || 0) * 1000) / 1000).replace('.', ',');
-  const TIPOS = { obrigatoria: 'Obrigatória', consulta: 'Consulta' };
+  const TIPOS = { obrigatoria: 'Automático', consulta: 'Perguntar no fechamento' };
 
   let servicos = [];
   let produtos = [];
@@ -74,7 +74,7 @@
       carregarPonteiros();
     } catch (e) {
       const tb = document.querySelector('#serv-tabela tbody');
-      if (tb) tb.innerHTML = `<tr><td colspan="7">${esc(e.message)}</td></tr>`;
+      if (tb) tb.innerHTML = `<tr><td colspan="6">${esc(e.message)}</td></tr>`;
     }
   }
 
@@ -131,24 +131,129 @@
     const lista = servicos.filter((s) => (!contrato || !s.contrato_id || String(s.contrato_id) === contrato) && (!filtro
       || [s.nome, s.codigo, ...(s.materiais || []).map((m) => m.produto)].join(' ').toLowerCase().includes(filtro)));
     if (!lista.length) {
-      tb.innerHTML = `<tr><td colspan="7">${servicos.length ? 'Nenhum serviço encontrado.' : 'Nenhum serviço cadastrado.'}</td></tr>`;
+      tb.innerHTML = `<tr><td colspan="6">${servicos.length ? 'Nenhum serviço encontrado.' : 'Nenhum serviço cadastrado.'}</td></tr>`;
       return;
     }
-    const editar = pode('estoque_servicos', 'editar');
-    const excluir = pode('estoque_servicos', 'excluir');
     tb.innerHTML = lista.map((s) => `
-      <tr class="${s.ativo ? '' : 'serv-inativo'}">
+      <tr class="serv-linha ${s.ativo ? '' : 'serv-inativo'}" data-serv-id="${s.id}" tabindex="0" title="Ver o serviço">
         <td><strong>${esc(s.codigo || '-')}</strong></td>
         <td>${esc(s.nome)}${s.ativo ? '' : ' <small>(inativo)</small>'}${s.descricao ? `<br><small>${esc(s.descricao)}</small>` : ''}</td>
         <td>${esc(s.unidade || 'un')}</td>
         <td>${s.quantidade_contratada != null ? fmt(s.quantidade_contratada) : '-'}</td>
         <td>${esc(s.contrato || 'Geral')}</td>
         <td>${(s.materiais || []).length ? s.materiais.map((m) => `<span class="serv-chip serv-chip-${m.tipo}" title="${TIPOS[m.tipo]}${m.fator !== 1 ? ' · fator ' + fmt(m.fator) : ''}">${esc(m.produto)} · ${TIPOS[m.tipo]}${m.fator !== 1 ? ' ×' + fmt(m.fator) : ''}</span>`).join(' ') : '<small>Sem material associado</small>'}</td>
-        <td class="serv-acoes">
-          ${editar ? `<button type="button" class="btn-secundario" data-serv-editar="${s.id}">Editar</button>` : ''}
-          ${excluir ? `<button type="button" class="btn-secundario" data-serv-excluir="${s.id}">Excluir</button>` : ''}
-        </td>
       </tr>`).join('');
+  }
+
+  // ------------------------------------------------------------------ ficha do serviço
+  // Clique na linha: mesma janela dos itens do estoque. Dentro dela dá para mudar
+  // os materiais associados: Automático (usou o material, o serviço entra sozinho
+  // na O.S.) ou Perguntar no fechamento (quem fecha a O.S. responde se foi feito).
+  function abrirFicha(id) {
+    const s = servicos.find((x) => x.id === id);
+    const F = window.FichaRegistro;
+    if (!s || !F) return;
+    const podeEditar = pode('estoque_servicos', 'editar');
+    const caixa = document.createElement('div');
+    caixa.className = 'serv-ficha';
+    let materiais = (s.materiais || []).map((m) => ({ ...m }));
+
+    const lista = (tipo) => {
+      const itens = materiais.filter((m) => m.tipo === tipo);
+      if (!itens.length) return '<p class="serv-ficha-vazio">Nenhum material.</p>';
+      return '<ul class="serv-ficha-lista">' + itens.map((m) => `<li>
+          <span>${esc(m.produto)}${Number(m.fator) !== 1 ? ` <small>· ${fmt(m.fator)} ${esc(s.unidade || 'un')} por unidade</small>` : ''}</span>
+          ${podeEditar ? `<span class="serv-ficha-acoes">
+            <button type="button" class="btn-secundario" data-mover="${m.produto_id}" title="${tipo === 'obrigatoria' ? 'Passar a perguntar no fechamento' : 'Passar a incluir sozinho'}">${tipo === 'obrigatoria' ? 'Perguntar' : 'Automático'}</button>
+            <button type="button" class="btn-secundario" data-tirar="${m.produto_id}" title="Tirar material">×</button></span>` : ''}
+        </li>`).join('') + '</ul>';
+    };
+
+    const desenhar = () => {
+      caixa.innerHTML = `
+        <div class="serv-ficha-grupo">
+          <h4>Incluído automaticamente</h4>
+          <small>Usou um destes materiais na O.S.: o serviço entra sozinho nos serviços realizados.</small>
+          ${lista('obrigatoria')}
+        </div>
+        <div class="serv-ficha-grupo">
+          <h4>Perguntado no fechamento da O.S.</h4>
+          <small>Usou um destes materiais: quem fecha a O.S. responde se o serviço foi executado (sim ou não).</small>
+          ${lista('consulta')}
+        </div>
+        ${podeEditar ? `<div class="serv-ficha-novo">
+          <input type="text" list="serv-produtos-lista" class="serv-ficha-produto" placeholder="Associar material do estoque...">
+          <select class="serv-ficha-tipo"><option value="obrigatoria">Automático</option><option value="consulta">Perguntar no fechamento</option></select>
+          <button type="button" class="btn-secundario" data-associar>Associar</button>
+        </div>
+        <div class="serv-ficha-rodape"><small class="serv-ficha-msg"></small><button type="button" class="btn-primario" data-salvar-assoc disabled>Salvar associações</button></div>` : ''}`;
+    };
+    const mudou = () => {
+      desenhar();
+      const b = caixa.querySelector('[data-salvar-assoc]');
+      if (b) b.disabled = false;
+    };
+    caixa.addEventListener('click', async (e) => {
+      const mover = e.target.closest('[data-mover]');
+      if (mover) {
+        const m = materiais.find((x) => String(x.produto_id) === mover.dataset.mover);
+        if (m) m.tipo = m.tipo === 'obrigatoria' ? 'consulta' : 'obrigatoria';
+        mudou(); return;
+      }
+      const tirar = e.target.closest('[data-tirar]');
+      if (tirar) { materiais = materiais.filter((x) => String(x.produto_id) !== tirar.dataset.tirar); mudou(); return; }
+      if (e.target.closest('[data-associar]')) {
+        await carregarProdutos();
+        const campo = caixa.querySelector('.serv-ficha-produto');
+        const p = produtoPorNome(campo.value);
+        const msg = caixa.querySelector('.serv-ficha-msg');
+        if (!p) { msg.textContent = 'Material não encontrado no estoque.'; return; }
+        const tipo = caixa.querySelector('.serv-ficha-tipo').value;
+        const ja = materiais.find((x) => x.produto_id === p.id);
+        if (ja) ja.tipo = tipo; else materiais.push({ produto_id: p.id, produto: p.nome, tipo, fator: 1 });
+        mudou(); return;
+      }
+      if (e.target.closest('[data-salvar-assoc]')) {
+        const corpo = {
+          contrato_id: s.contrato_id || null, quantidade_contratada: s.quantidade_contratada ?? null,
+          codigo: s.codigo || '', nome: s.nome, unidade: s.unidade || 'un', descricao: s.descricao || '',
+          ativo: !!s.ativo, materiais: materiais.map((m) => ({ produto_id: m.produto_id, tipo: m.tipo, fator: Number(m.fator) || 1 })),
+        };
+        try {
+          await api('PUT', '/servicos/' + s.id, corpo);
+          s.materiais = materiais.map((m) => ({ ...m }));
+          render();
+          const msg = caixa.querySelector('.serv-ficha-msg');
+          if (msg) msg.textContent = 'Associações salvas.';
+          caixa.querySelector('[data-salvar-assoc]').disabled = true;
+        } catch (err) {
+          const msg = caixa.querySelector('.serv-ficha-msg');
+          if (msg) msg.textContent = err.message;
+        }
+      }
+    });
+    if (podeEditar) carregarProdutos();
+    desenhar();
+    F.abrir({
+      titulo: (s.codigo ? s.codigo + ' · ' : '') + 'Serviço',
+      subtitulo: s.contrato || 'Geral (qualquer contrato)',
+      campos: [
+        ['Ponteiro', s.codigo || '-'],
+        ['Serviço', s.nome],
+        ['Unidade', s.unidade || 'un'],
+        ['Qtd. contratada', s.quantidade_contratada != null ? fmt(s.quantidade_contratada) : ''],
+        ['Contrato', s.contrato || 'Geral'],
+        ['Observação', s.descricao || ''],
+        ['Situação', s.ativo ? 'Ativo' : 'Inativo'],
+      ],
+      corpo: caixa,
+      editar: () => { F.fechar(); abrirForm(s); },
+      podeEditar,
+      rotuloEditar: 'Editar serviço',
+      excluir: async () => { F.fechar(); await excluir(s.id); },
+      podeExcluir: pode('estoque_servicos', 'excluir'),
+      confirmar: false,
+    });
   }
 
   // ------------------------------------------------------------------ formulário
@@ -169,9 +274,9 @@
     div.className = 'serv-assoc-linha';
     div.innerHTML = `
       <input type="text" class="serv-assoc-produto" list="serv-produtos-lista" placeholder="Material do estoque..." value="${esc(m ? m.produto : '')}" data-id="${m ? m.produto_id : ''}">
-      <select class="serv-assoc-tipo" title="Obrigatória: usou o material, o serviço entra sozinho. Consulta: vira sugestão no fechamento.">
-        <option value="obrigatoria"${m && m.tipo === 'consulta' ? '' : ' selected'}>Obrigatória</option>
-        <option value="consulta"${m && m.tipo === 'consulta' ? ' selected' : ''}>Consulta</option>
+      <select class="serv-assoc-tipo" title="Automático: usou o material, o serviço entra sozinho. Perguntar: quem fecha a O.S. responde se foi executado.">
+        <option value="obrigatoria"${m && m.tipo === 'consulta' ? '' : ' selected'}>Automático</option>
+        <option value="consulta"${m && m.tipo === 'consulta' ? ' selected' : ''}>Perguntar no fechamento</option>
       </select>
       <input type="number" class="serv-assoc-fator" min="0.001" step="0.001" value="${m ? m.fator : 1}" placeholder="Fator" title="Fator: quantidade do serviço para cada unidade do material">
       <button type="button" class="btn-secundario serv-assoc-remover" title="Tirar material">×</button>`;
@@ -274,6 +379,22 @@
       #busca #form-busca .busca-controle-item { flex:0 1 220px; }
       #busca #form-busca .busca-controle-item select { min-width:160px; }
       #busca #form-busca .busca-texto-item { flex:1 1 280px; }
+      #serv-tabela tr.serv-linha { cursor:pointer; }
+      #serv-tabela tr.serv-linha:hover td { background:#faf7f0; }
+      .serv-ficha { display:flex; flex-direction:column; gap:12px; margin-top:6px; text-align:left; }
+      .serv-ficha-grupo { border:1px solid #e5e7eb; border-radius:10px; padding:10px 12px; }
+      .serv-ficha-grupo h4 { margin:0 0 2px; font-size:13px; color:#6b5523; text-transform:uppercase; letter-spacing:.03em; }
+      .serv-ficha-grupo > small { color:#64748b; font-size:11.5px; }
+      .serv-ficha-lista { list-style:none; margin:8px 0 0; padding:0; display:flex; flex-direction:column; gap:6px; }
+      .serv-ficha-lista li { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:13px; padding:6px 8px; background:#f8f9fb; border-radius:8px; }
+      .serv-ficha-acoes { display:inline-flex; gap:6px; flex:0 0 auto; }
+      .serv-ficha-acoes .btn-secundario { padding:4px 10px; font-size:12px; }
+      .serv-ficha-vazio { margin:8px 0 0; font-size:12.5px; color:#8a8f98; }
+      .serv-ficha-novo { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:8px; }
+      .serv-ficha-novo input, .serv-ficha-novo select { padding:7px 9px; border:1px solid #d9dde1; border-radius:8px; font-size:13px; min-width:0; }
+      .serv-ficha-rodape { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+      .serv-ficha-msg { color:#5b6470; }
+      @media (max-width:600px){ .serv-ficha-novo { grid-template-columns:1fr; } }
       #busca #form-busca .busca-texto-item input { width:100%; box-sizing:border-box; padding:9px 11px; border:1px solid #d9dde1; border-radius:8px; font-size:14px; }
       #busca #form-busca .btn-primario { flex:0 0 auto; }
       .serv-subtitulo { margin:22px 0 4px; font-size:16px; }
@@ -336,11 +457,14 @@
       if (sel) ligarPonteiro(sel);
     });
     document.querySelectorAll('.top-tab2[data-tab="cadastro-servico"], .top-tab2[data-tab="cadastro-produto"], .tab-btn[data-tab="cadastro-produto"]').forEach((b) => b.addEventListener('click', () => carregar()));
-    document.querySelector('#serv-tabela tbody')?.addEventListener('click', (e) => {
-      const ed = e.target.closest('[data-serv-editar]');
-      if (ed) { abrirForm(servicos.find((s) => s.id === Number(ed.dataset.servEditar))); return; }
-      const ex = e.target.closest('[data-serv-excluir]');
-      if (ex) excluir(Number(ex.dataset.servExcluir));
+    const tbServ = document.querySelector('#serv-tabela tbody');
+    tbServ?.addEventListener('click', (e) => {
+      const tr = e.target.closest('tr[data-serv-id]');
+      if (tr) abrirFicha(Number(tr.dataset.servId));
+    });
+    tbServ?.addEventListener('keydown', (e) => {
+      const tr = e.target.closest('tr[data-serv-id]');
+      if (tr && e.key === 'Enter') abrirFicha(Number(tr.dataset.servId));
     });
     montarSubabas(aba);
   }
