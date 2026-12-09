@@ -272,6 +272,8 @@
       #busca #form-busca .busca-controles { padding:0 !important; gap:12px; align-items:flex-end; }
       #busca #form-busca .busca-controle-item { flex:0 1 220px; }
       #busca #form-busca .busca-controle-item select { min-width:160px; }
+      #busca #form-busca .busca-texto-item { flex:1 1 280px; }
+      #busca #form-busca .busca-texto-item input { width:100%; box-sizing:border-box; padding:9px 11px; border:1px solid #d9dde1; border-radius:8px; font-size:14px; }
       #busca #form-busca .btn-primario { flex:0 0 auto; }
       .serv-subtitulo { margin:22px 0 4px; font-size:16px; }
       .serv-toolbar select { flex:0 1 200px; padding:9px 11px; border:1px solid #d9dde1; border-radius:8px; font-size:14px; background:#fff; }

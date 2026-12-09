@@ -209,6 +209,8 @@ document.addEventListener('DOMContentLoaded', function() {
     // Contrato: produtos, kits e movimentações (fornecedores e requisitantes não têm contrato).
     const contrato = document.getElementById('busca-contrato');
     if (contrato) contrato.style.display = ['fornecedores', 'requisitantes'].includes(tipo) ? 'none' : '';
+    const texto = document.getElementById('busca-texto');
+    if (texto) texto.style.display = ['produtos', 'kits'].includes(tipo) ? '' : 'none';
   }
 
   function carregarDadosTipo(tipo) {
@@ -608,6 +610,33 @@ document.addEventListener('DOMContentLoaded', function () {
       console.warn('Falha ao carregar contratos:', e);
     }
   }
+  // Caixa "Buscar" da Consulta: nome do produto, apelido ou ponteiro, sem
+  // abrir o filtro da tabela. Vale também para a tabela de kits.
+  function filtrarPorTexto() {
+    const termo = (document.getElementById('busca-texto-produto')?.value || '').trim().toLowerCase();
+    const filtrar = (idTabela, colunas) => {
+      document.querySelectorAll('#' + idTabela + ' tbody tr').forEach((tr) => {
+        const texto = colunas.map((c) => tr.querySelector('[data-coluna="' + c + '"]')?.textContent || '').join(' ').toLowerCase();
+        tr.classList.toggle('oculto-busca-texto', Boolean(termo) && !texto.includes(termo));
+      });
+    };
+    filtrar('Lista-dos-produtos', ['ponteiro', 'nome-produto', 'codigo']);
+    filtrar('tabela-kits-lista', ['nome-do-kit', 'produto']);
+  }
+  (function ligarBuscaTexto() {
+    const campo = document.getElementById('busca-texto-produto');
+    if (!campo) return;
+    const estilo = document.createElement('style');
+    estilo.textContent = 'tr.oculto-busca-texto { display: none !important; }';
+    document.head.appendChild(estilo);
+    campo.addEventListener('input', filtrarPorTexto);
+    campo.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+    ['Lista-dos-produtos', 'tabela-kits-lista'].forEach((id) => {
+      const tb = document.querySelector('#' + id + ' tbody');
+      if (tb) new MutationObserver(() => { if (campo.value) filtrarPorTexto(); }).observe(tb, { childList: true });
+    });
+  })();
+
   window.EstoqueContrato = {
     valor: () => document.querySelector('.estoque-contrato-seletor')?.value || '',
     nome: () => {
@@ -677,6 +706,7 @@ document.addEventListener('DOMContentLoaded', function () {
           // (desenhar só algumas desalinhava as colunas com o cabeçalho).
           const colunaVisivel = () => true;
           if (colunaVisivel('id')) row.innerHTML += `<td data-coluna="id">${produto.id}</td>`;
+          if (colunaVisivel('ponteiro')) row.innerHTML += `<td data-coluna="ponteiro"><strong>${produto.ponteiro || ''}</strong></td>`;
           if (colunaVisivel('nome-produto')) row.innerHTML += `<td data-coluna="nome-produto">${produto.nome_produto}</td>`;
           if (colunaVisivel('codigo')) row.innerHTML += `<td data-coluna="codigo">${produto.codigo || ''}</td>`;
           if (colunaVisivel('marca')) row.innerHTML += `<td data-coluna="marca">${produto.marca || ''}</td>`;
@@ -841,6 +871,7 @@ document.addEventListener('DOMContentLoaded', function () {
               // (desenhar só algumas desalinhava as colunas com o cabeçalho).
               const colunaVisivel = () => true;
               if (colunaVisivel('id')) row.innerHTML += `<td data-coluna="id">${produto.id}</td>`;
+              if (colunaVisivel('ponteiro')) row.innerHTML += `<td data-coluna="ponteiro"><strong>${produto.ponteiro || ''}</strong></td>`;
               if (colunaVisivel('nome-produto')) row.innerHTML += `<td data-coluna="nome-produto">${produto.nome_produto}</td>`;
               if (colunaVisivel('codigo')) row.innerHTML += `<td data-coluna="codigo">${produto.codigo || ''}</td>`;
               if (colunaVisivel('marca')) row.innerHTML += `<td data-coluna="marca">${produto.marca || ''}</td>`;
@@ -2158,6 +2189,7 @@ if (previewImgEntrada && inputImagemEntrada) {
   // ===== GERADOR DE CHECKBOXES PARA COLUNAS DE PRODUTOS =====
   const colunasProdutos = [
     { id: 'id', label: 'ID' },
+    { id: 'ponteiro', label: 'Ponteiro' },
     { id: 'nome-produto', label: 'Nome do Produto' },
     { id: 'codigo', label: 'Código' },
     { id: 'marca', label: 'Marca' },
