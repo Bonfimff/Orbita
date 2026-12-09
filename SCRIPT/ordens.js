@@ -4641,3 +4641,19 @@ window.definirResponsavelEquipeOS = function (nomes) {
 
   window.ajustarAlturaTextosOS = ajustarTodos;
 })();
+
+
+// Contrato da nova O.S.: só os contratos liberados para a pessoa. Com um só,
+// ele já vem escolhido; em branco, o servidor usa o contrato da base.
+document.addEventListener('DOMContentLoaded', async () => {
+  const sel = document.getElementById('os-contrato');
+  if (!sel || sel.tagName !== 'SELECT' || typeof window.apiUrl !== 'function') return;
+  try {
+    const r = await fetch(window.apiUrl('/contratos'), { headers: { Authorization: 'Bearer ' + (localStorage.getItem('token') || '') } });
+    const d = await r.json();
+    const nomes = (Array.isArray(d.contratos) ? d.contratos.map((c) => c.nome) : []).filter(Boolean);
+    const esc = (t) => String(t).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    if (nomes.length === 1) sel.innerHTML = `<option value="${esc(nomes[0])}" selected>${esc(nomes[0])}</option>`;
+    else sel.insertAdjacentHTML('beforeend', nomes.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join(''));
+  } catch (e) { /* sem lista: fica "Pelo contrato da base" */ }
+});
