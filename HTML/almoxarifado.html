@@ -1164,14 +1164,13 @@
     <h3 id="serv-form-titulo" style="margin-top:0;">Novo serviço</h3>
     <div class="serv-form-grade">
       <div><label for="serv-codigo">Código</label><input type="text" id="serv-codigo" maxlength="30"></div>
-      <div><label for="serv-nome">Serviço <span class="obrigatorio">*</span></label><input type="text" id="serv-nome" maxlength="160" required placeholder="Ex.: Instalação de controlador"></div>
+      <div class="serv-campo-nome"><label for="serv-nome">Serviço <span class="obrigatorio">*</span></label><input type="text" id="serv-nome" maxlength="160" required placeholder="Ex.: Instalação de controlador"></div>
       <div><label for="serv-unidade">Unidade</label><input type="text" id="serv-unidade" maxlength="20" value="un"></div>
     </div>
     <div style="margin-top:10px;"><label for="serv-descricao" style="font-size:12px;">Descrição</label><textarea id="serv-descricao" rows="2" style="width:100%; box-sizing:border-box;"></textarea></div>
-    <label style="display:inline-flex; gap:6px; align-items:center; margin-top:8px; font-size:13px;"><input type="checkbox" id="serv-ativo" checked> Ativo</label>
+    <label class="serv-ativo-linha"><input type="checkbox" id="serv-ativo" checked> Ativo</label>
     <p class="serv-ajuda"><strong>Materiais associados.</strong> Obrigatória: usou o material na O.S., o serviço entra sozinho nos serviços realizados. Consulta: usou o material, o serviço aparece como sugestão no fechamento. Fator: quantidade do serviço para cada unidade do material.</p>
-    <div class="serv-assoc-linha" style="font-size:12px; color:#666;"><span>Material</span><span>Associação</span><span>Fator</span><span></span></div>
-    <div id="serv-assoc-lista"></div>
+        <div id="serv-assoc-lista"></div>
     <datalist id="serv-produtos-lista"></datalist>
     <button type="button" id="serv-assoc-add" class="btn-secundario">+ Material</button>
     <div style="display:flex; gap:10px; margin-top:14px;">
@@ -1635,7 +1634,7 @@ document.addEventListener('DOMContentLoaded', function() {
   <script src="../SCRIPT/estoque-transferencia.js?v=2"></script>
   <script src="../SCRIPT/parametros-estoque.js?v=4"></script>
   <script src="../SCRIPT/estoque-devolucoes-os.js?v=2"></script>
-  <script src="../SCRIPT/estoque-servicos.js?v=2"></script>
+  <script src="../SCRIPT/estoque-servicos.js?v=3"></script>
   <script src="../SCRIPT/pre-tranferencia.js"></script>
 
 

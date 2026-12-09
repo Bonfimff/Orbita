@@ -101,7 +101,7 @@
         <option value="obrigatoria"${m && m.tipo === 'consulta' ? '' : ' selected'}>Obrigatória</option>
         <option value="consulta"${m && m.tipo === 'consulta' ? ' selected' : ''}>Consulta</option>
       </select>
-      <input type="number" class="serv-assoc-fator" min="0.001" step="0.001" value="${m ? m.fator : 1}" title="Quantidade do serviço para cada unidade do material">
+      <input type="number" class="serv-assoc-fator" min="0.001" step="0.001" value="${m ? m.fator : 1}" placeholder="Fator" title="Fator: quantidade do serviço para cada unidade do material">
       <button type="button" class="btn-secundario serv-assoc-remover" title="Tirar material">×</button>`;
     return div;
   }
@@ -193,14 +193,22 @@
       .serv-acoes { white-space:nowrap; }
       .serv-acoes button { padding:4px 10px; }
       #serv-form { border:1px solid #e5e7eb; border-radius:10px; padding:14px; margin-bottom:14px; background:#fafafa; }
-      .serv-form-grade { display:grid; grid-template-columns: 140px 1fr 110px; gap:10px; }
+      .serv-form-grade { display:flex; flex-wrap:wrap; gap:10px; }
+      .serv-form-grade > div { flex:1 1 120px; min-width:0; }
+      .serv-form-grade > div.serv-campo-nome { flex:3 1 220px; }
       .serv-form-grade label { display:block; font-size:12px; margin-bottom:3px; }
       .serv-form-grade input, .serv-form-grade textarea { width:100%; box-sizing:border-box; }
-      .serv-assoc-linha { display:grid; grid-template-columns: 1fr 140px 90px 40px; gap:8px; margin-bottom:6px; }
+      .serv-assoc-linha { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px; align-items:center; }
+      .serv-assoc-linha > :first-child { flex:3 1 200px; min-width:0; }
+      .serv-assoc-linha > :nth-child(2) { flex:1 1 120px; }
+      .serv-assoc-linha > :nth-child(3) { flex:0 1 80px; width:80px; }
+      .serv-assoc-linha > :nth-child(4) { flex:0 0 40px; }
+      .serv-assoc-cabecalho { display:none; }
+      #serv-form .serv-ativo-linha { display:inline-flex; gap:6px; align-items:center; margin-top:8px; font-size:13px; width:auto; }
+      #serv-form .serv-ativo-linha input { width:auto; margin:0; }
       .serv-ajuda { font-size:12px; color:#666; margin:10px 0 6px; }
       .serv-feedback { margin:8px 0; padding:8px 10px; border-radius:6px; font-size:13px; }
       .serv-feedback.ok { background:#f0fdf4; color:#166534; } .serv-feedback.erro { background:#fef2f2; color:#991b1b; }
-      @media (max-width: 700px) { .serv-form-grade, .serv-assoc-linha { grid-template-columns: 1fr; } }
     `;
     document.head.appendChild(estilo);
 
