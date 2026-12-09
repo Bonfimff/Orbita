@@ -236,6 +236,9 @@
       const r = await pedir('GET', '/bases/' + encodeURIComponent(base.codigo) + '/arquivos');
       const caminho = '/explorador/bases/' + r.id;
       const lista = await pedir('GET', caminho + '/arquivos');
+      // Pastas automáticas: Ordens de serviço (PDF) e Imagens das O.S. por mês.
+      let sistema = null;
+      try { sistema = (await pedir('GET', '/bases/' + encodeURIComponent(base.codigo) + '/sistema')).dados; } catch (e) { sistema = null; }
       if (minha !== sequencia) return;
       const alvo = q('.bf-arquivos');
       alvo.innerHTML = '';
@@ -247,6 +250,7 @@
         base: caminho,
         podeAlterar: pode('os_bases', 'editar'),
         dados: lista.dados || { pastas: [], arquivos: [] },
+        sistema,
         raizNome: base.codigo,
         aoMudar: contar,
       });
@@ -309,6 +313,7 @@
         base: '/equipamentos/' + id,
         podeAlterar: !!eq.pode_alterar,
         dados: eq.explorador || { pastas: [], arquivos: [] },
+        sistema: eq.sistema,
         raizNome: eq.nome || eq.codigo || (resumo && resumo.codigo),
         acima: { rotulo: base.codigo, aoSubir: mostrarRaiz },
       });
