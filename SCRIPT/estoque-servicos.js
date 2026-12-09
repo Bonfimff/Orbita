@@ -1,0 +1,232 @@
+//======================================================================================================
+// ESTOQUE › SERVIÇOS
+// Tabela de serviços (ex.: Instalação de controlador) e a associação de cada
+// serviço com materiais do estoque:
+//   - Obrigatória: usou o material na O.S. → o serviço entra sozinho nos
+//     serviços realizados (quantidade do material × fator).
+//   - Consulta: usou o material → o serviço aparece como sugestão no
+//     fechamento da O.S. (ex.: usou controlador novo → remoção do antigo).
+// API: GET/POST /servicos, PUT/DELETE /servicos/<id>.
+//======================================================================================================
+(function () {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const url = (c) => (typeof window.apiUrl === 'function' ? window.apiUrl(c) : c);
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const pode = (c, a) => typeof window.temPermissao !== 'function' || window.temPermissao(c, a);
+  const fmt = (n) => String(Math.round(Number(n || 0) * 1000) / 1000).replace('.', ',');
+  const TIPOS = { obrigatoria: 'Obrigatória', consulta: 'Consulta' };
+
+  let servicos = [];
+  let produtos = [];
+  let editando = null;
+
+  async function api(metodo, caminho, corpo) {
+    const r = await fetch(url(caminho), {
+      method: metodo,
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (localStorage.getItem('token') || '') },
+      body: corpo ? JSON.stringify(corpo) : undefined,
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || d.status !== 'ok') throw new Error(d.mensagem || 'Falha na comunicação com o servidor.');
+    return d.dados !== undefined ? d.dados : d;
+  }
+
+  function aviso(msg, tipo) {
+    const el = $('serv-feedback');
+    if (!el) return;
+    el.textContent = msg;
+    el.className = 'serv-feedback ' + (tipo === 'erro' ? 'erro' : 'ok');
+    el.hidden = false;
+    clearTimeout(aviso._t);
+    aviso._t = setTimeout(() => { el.hidden = true; }, 4000);
+  }
+
+  // ------------------------------------------------------------------ lista
+  async function carregar() {
+    try {
+      servicos = await api('GET', '/servicos?todos=1');
+      render();
+    } catch (e) {
+      const tb = document.querySelector('#serv-tabela tbody');
+      if (tb) tb.innerHTML = `<tr><td colspan="5">${esc(e.message)}</td></tr>`;
+    }
+  }
+
+  function render() {
+    const tb = document.querySelector('#serv-tabela tbody');
+    if (!tb) return;
+    const filtro = ($('serv-busca')?.value || '').trim().toLowerCase();
+    const lista = servicos.filter((s) => !filtro
+      || [s.nome, s.codigo, ...(s.materiais || []).map((m) => m.produto)].join(' ').toLowerCase().includes(filtro));
+    if (!lista.length) {
+      tb.innerHTML = `<tr><td colspan="5">${servicos.length ? 'Nenhum serviço encontrado.' : 'Nenhum serviço cadastrado.'}</td></tr>`;
+      return;
+    }
+    const editar = pode('estoque_servicos', 'editar');
+    const excluir = pode('estoque_servicos', 'excluir');
+    tb.innerHTML = lista.map((s) => `
+      <tr class="${s.ativo ? '' : 'serv-inativo'}">
+        <td>${esc(s.codigo || '-')}</td>
+        <td><strong>${esc(s.nome)}</strong>${s.ativo ? '' : ' <small>(inativo)</small>'}${s.descricao ? `<br><small>${esc(s.descricao)}</small>` : ''}</td>
+        <td>${esc(s.unidade || 'un')}</td>
+        <td>${(s.materiais || []).length ? s.materiais.map((m) => `<span class="serv-chip serv-chip-${m.tipo}" title="${TIPOS[m.tipo]}${m.fator !== 1 ? ' · fator ' + fmt(m.fator) : ''}">${esc(m.produto)} · ${TIPOS[m.tipo]}${m.fator !== 1 ? ' ×' + fmt(m.fator) : ''}</span>`).join(' ') : '<small>Sem material associado</small>'}</td>
+        <td class="serv-acoes">
+          ${editar ? `<button type="button" class="btn-secundario" data-serv-editar="${s.id}">Editar</button>` : ''}
+          ${excluir ? `<button type="button" class="btn-secundario" data-serv-excluir="${s.id}">Excluir</button>` : ''}
+        </td>
+      </tr>`).join('');
+  }
+
+  // ------------------------------------------------------------------ formulário
+  async function carregarProdutos() {
+    if (produtos.length) return;
+    try {
+      const r = await fetch(url('/produtos/sugestoes-nomes'), { headers: { Authorization: 'Bearer ' + (localStorage.getItem('token') || '') } });
+      const d = await r.json();
+      const vistos = new Set();
+      produtos = (Array.isArray(d.nomes) ? d.nomes : []).filter((p) => p && p.id && !vistos.has(p.id) && vistos.add(p.id));
+      const dl = $('serv-produtos-lista');
+      if (dl) dl.innerHTML = produtos.map((p) => `<option value="${esc(p.nome)}"></option>`).join('');
+    } catch (e) { /* lista vazia: digita e não acha */ }
+  }
+
+  function linhaMaterial(m) {
+    const div = document.createElement('div');
+    div.className = 'serv-assoc-linha';
+    div.innerHTML = `
+      <input type="text" class="serv-assoc-produto" list="serv-produtos-lista" placeholder="Material do estoque..." value="${esc(m ? m.produto : '')}" data-id="${m ? m.produto_id : ''}">
+      <select class="serv-assoc-tipo" title="Obrigatória: usou o material, o serviço entra sozinho. Consulta: vira sugestão no fechamento.">
+        <option value="obrigatoria"${m && m.tipo === 'consulta' ? '' : ' selected'}>Obrigatória</option>
+        <option value="consulta"${m && m.tipo === 'consulta' ? ' selected' : ''}>Consulta</option>
+      </select>
+      <input type="number" class="serv-assoc-fator" min="0.001" step="0.001" value="${m ? m.fator : 1}" title="Quantidade do serviço para cada unidade do material">
+      <button type="button" class="btn-secundario serv-assoc-remover" title="Tirar material">×</button>`;
+    return div;
+  }
+
+  function abrirForm(servico) {
+    editando = servico || null;
+    carregarProdutos();
+    $('serv-form-titulo').textContent = servico ? 'Editar serviço' : 'Novo serviço';
+    $('serv-codigo').value = servico?.codigo || '';
+    $('serv-nome').value = servico?.nome || '';
+    $('serv-unidade').value = servico?.unidade || 'un';
+    $('serv-descricao').value = servico?.descricao || '';
+    $('serv-ativo').checked = servico ? !!servico.ativo : true;
+    const box = $('serv-assoc-lista');
+    box.innerHTML = '';
+    (servico?.materiais || []).forEach((m) => box.appendChild(linhaMaterial(m)));
+    if (!box.children.length) box.appendChild(linhaMaterial(null));
+    $('serv-form').hidden = false;
+    $('serv-nome').focus();
+  }
+
+  function fecharForm() {
+    editando = null;
+    $('serv-form').hidden = true;
+  }
+
+  function produtoPorNome(nome) {
+    const n = String(nome || '').trim().toLowerCase();
+    return produtos.find((p) => String(p.nome).trim().toLowerCase() === n) || null;
+  }
+
+  async function salvar(e) {
+    e.preventDefault();
+    const materiais = [];
+    for (const linha of $('serv-assoc-lista').querySelectorAll('.serv-assoc-linha')) {
+      const nome = linha.querySelector('.serv-assoc-produto').value.trim();
+      if (!nome) continue;
+      const p = produtoPorNome(nome);
+      const id = p ? p.id : Number(linha.querySelector('.serv-assoc-produto').dataset.id || 0);
+      if (!id) { aviso('Material não encontrado no estoque: ' + nome, 'erro'); return; }
+      materiais.push({
+        produto_id: id,
+        tipo: linha.querySelector('.serv-assoc-tipo').value,
+        fator: Number(linha.querySelector('.serv-assoc-fator').value) || 1,
+      });
+    }
+    const corpo = {
+      codigo: $('serv-codigo').value.trim(),
+      nome: $('serv-nome').value.trim(),
+      unidade: $('serv-unidade').value.trim() || 'un',
+      descricao: $('serv-descricao').value.trim(),
+      ativo: $('serv-ativo').checked,
+      materiais,
+    };
+    try {
+      if (editando) await api('PUT', '/servicos/' + editando.id, corpo);
+      else await api('POST', '/servicos', corpo);
+      aviso('Serviço salvo.', 'ok');
+      fecharForm();
+      carregar();
+    } catch (err) {
+      aviso(err.message, 'erro');
+    }
+  }
+
+  async function excluir(id) {
+    const s = servicos.find((x) => x.id === id);
+    if (!s || !confirm('Excluir o serviço "' + s.nome + '"? Se ele já foi usado em alguma O.S., fica só desativado.')) return;
+    try {
+      const r = await api('DELETE', '/servicos/' + id);
+      aviso(r.resultado === 'desativado' ? 'Serviço já usado em O.S.: foi desativado.' : 'Serviço excluído.', 'ok');
+      carregar();
+    } catch (err) {
+      aviso(err.message, 'erro');
+    }
+  }
+
+  function iniciar() {
+    const aba = $('servicos');
+    if (!aba) return;
+    const estilo = document.createElement('style');
+    estilo.textContent = `
+      .serv-toolbar { display:flex; gap:10px; align-items:center; margin-bottom:12px; flex-wrap:wrap; }
+      .serv-toolbar input { flex:1; min-width:200px; }
+      .serv-chip { display:inline-block; padding:2px 8px; margin:2px 0; border-radius:10px; font-size:12px; border:1px solid; white-space:nowrap; }
+      .serv-chip-obrigatoria { border-color:#16a34a; color:#166534; background:#f0fdf4; }
+      .serv-chip-consulta { border-color:#d97706; color:#92400e; background:#fffbeb; }
+      .serv-inativo td { opacity:.55; }
+      .serv-acoes { white-space:nowrap; }
+      .serv-acoes button { padding:4px 10px; }
+      #serv-form { border:1px solid #e5e7eb; border-radius:10px; padding:14px; margin-bottom:14px; background:#fafafa; }
+      .serv-form-grade { display:grid; grid-template-columns: 140px 1fr 110px; gap:10px; }
+      .serv-form-grade label { display:block; font-size:12px; margin-bottom:3px; }
+      .serv-form-grade input, .serv-form-grade textarea { width:100%; box-sizing:border-box; }
+      .serv-assoc-linha { display:grid; grid-template-columns: 1fr 140px 90px 40px; gap:8px; margin-bottom:6px; }
+      .serv-ajuda { font-size:12px; color:#666; margin:10px 0 6px; }
+      .serv-feedback { margin:8px 0; padding:8px 10px; border-radius:6px; font-size:13px; }
+      .serv-feedback.ok { background:#f0fdf4; color:#166534; } .serv-feedback.erro { background:#fef2f2; color:#991b1b; }
+      @media (max-width: 700px) { .serv-form-grade, .serv-assoc-linha { grid-template-columns: 1fr; } }
+    `;
+    document.head.appendChild(estilo);
+
+    $('serv-novo')?.addEventListener('click', () => abrirForm(null));
+    $('serv-cancelar')?.addEventListener('click', fecharForm);
+    $('serv-form')?.addEventListener('submit', salvar);
+    $('serv-assoc-add')?.addEventListener('click', () => $('serv-assoc-lista').appendChild(linhaMaterial(null)));
+    $('serv-assoc-lista')?.addEventListener('click', (e) => {
+      const b = e.target.closest('.serv-assoc-remover');
+      if (b) b.closest('.serv-assoc-linha').remove();
+    });
+    $('serv-assoc-lista')?.addEventListener('input', (e) => {
+      if (e.target.classList.contains('serv-assoc-produto')) e.target.dataset.id = '';
+    });
+    $('serv-busca')?.addEventListener('input', render);
+    document.querySelector('#serv-tabela tbody')?.addEventListener('click', (e) => {
+      const ed = e.target.closest('[data-serv-editar]');
+      if (ed) { abrirForm(servicos.find((s) => s.id === Number(ed.dataset.servEditar))); return; }
+      const ex = e.target.closest('[data-serv-excluir]');
+      if (ex) excluir(Number(ex.dataset.servExcluir));
+    });
+    // Carrega quando a aba é aberta.
+    document.querySelectorAll('.tab-btn[data-tab="servicos"]').forEach((b) => b.addEventListener('click', carregar));
+    if (aba.classList.contains('active')) carregar();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
+  else iniciar();
+})();

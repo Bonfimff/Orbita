@@ -3043,6 +3043,7 @@ async function abrirModalEdicaoInterno(id) {
     }
     if (window.OSMateriais && typeof window.OSMateriais.carregar === 'function') {
       window.OSMateriais.carregar(os.id, os.numero_os);
+      if (window.OSServicos) window.OSServicos.carregar(os.id);
     }
     return true;
   } catch (e) {
@@ -3087,6 +3088,7 @@ async function processarDespachoOS(acao = 'salvar') {
     alert((data.mensagem || 'Despacho atualizado com sucesso.') + avisoSemSaldo(semSaldo));
     await recarregarDadosOrdemModal(id);
     if (window.OSMateriais && window.OSMateriais.recarregar) window.OSMateriais.recarregar();
+    if (window.OSServicos) window.OSServicos.carregar();
     carregarDashboard();
     buscarOrdens();
   } catch (e) {
