@@ -263,6 +263,12 @@
               <option value="INFORMÁTICA">INFORMÁTICA</option>
             </select>
           </div>
+          <div class="busca-filtro-item">
+            <label for="contrato-produto-consulta">Contrato</label>
+            <select id="contrato-produto-consulta" name="contrato-produto-consulta" title="Itens sem contrato específico aparecem em qualquer contrato">
+              <option value="">Carregando...</option>
+            </select>
+          </div>
           <div class="busca-filtro-item" style="display:none">
             <label for="estoque-produto-consulta">Estoque</label>
             <select id="estoque-produto-consulta" name="estoque-produto-consulta">
@@ -1615,7 +1621,7 @@
  <script src="../SCRIPT/config.js?v=3"></script>
  <script src="../SCRIPT/xlsx.full.min.js"></script>
  <script src="../SCRIPT/exportar-tabela.js?v=4"></script>
- <script src="../SCRIPT/almoxarifado.js?v=22"></script>
+ <script src="../SCRIPT/almoxarifado.js?v=23"></script>
 <script>
 // Exibe campos extras de produtos apenas quando "produtos" está selecionado
 document.addEventListener('DOMContentLoaded', function() {

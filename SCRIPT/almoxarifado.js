@@ -575,6 +575,28 @@ document.addEventListener('DOMContentLoaded', function () {
     return lista.map((e) => `${esc(e.estoque)}: ${Number(e.quantidade).toLocaleString('pt-BR')}`).join('<br>');
   }
 
+  // Seletor de contrato da tabela de produtos. Item sem contrato específico
+  // (sem reserva, ou com saldo livre) aparece em qualquer contrato; "Todos os
+  // contratos" só existe para quem tem mais de um.
+  async function carregarOpcoesContratos() {
+    const select = document.getElementById('contrato-produto-consulta');
+    if (!select) return;
+    try {
+      const resp = await fetch(apiUrl('estoque/contratos'), { headers: { Authorization: 'Bearer ' + localStorage.getItem('token') } });
+      const data = await resp.json();
+      const lista = resp.ok && data.status === 'ok' ? (data.contratos || []) : [];
+      const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      const atual = select.value;
+      select.innerHTML = (lista.length === 1 ? '' : '<option value="">Todos os contratos</option>')
+        + lista.map((c) => `<option value="${c.id}">${esc(c.nome)}</option>`).join('');
+      if ([...select.options].some((o) => o.value === atual)) select.value = atual;
+      select.disabled = lista.length <= 1;
+      if (lista.length === 1 && atual !== select.value) carregarTodosProdutos();
+    } catch (e) {
+      console.warn('Falha ao carregar contratos:', e);
+    }
+  }
+
   // Opções do filtro "Estoque" (só os estoques dos contratos do usuário).
   async function carregarOpcoesEstoques() {
     const select = document.getElementById('estoque-produto-consulta');
@@ -609,6 +631,7 @@ document.addEventListener('DOMContentLoaded', function () {
           codigo_produto_consulta: '',
           categoria_produto_consulta: '',
           estoque_id: document.getElementById('estoque-produto-consulta')?.value || '',
+          contrato_id: document.getElementById('contrato-produto-consulta')?.value || '',
         }),
       });
       const data = await response.json();
@@ -741,6 +764,8 @@ document.addEventListener('DOMContentLoaded', function () {
   // Filtro de estoque: refaz a busca (o saldo mostrado passa a ser o daquele estoque).
   document.getElementById('estoque-produto-consulta')?.addEventListener('change', carregarTodosProdutos);
   carregarOpcoesEstoques();
+  carregarOpcoesContratos();
+  document.getElementById('contrato-produto-consulta')?.addEventListener('change', carregarTodosProdutos);
 
   // Adiciona listeners aos campos de filtro para filtrar em tempo real
   document.getElementById('nome-produto-consulta')?.addEventListener('input', filtrarTabelaProdutos);
@@ -771,6 +796,7 @@ document.addEventListener('DOMContentLoaded', function () {
               codigo_produto_consulta: codigoProduto,
               categoria_produto_consulta: categoriaProduto,
               estoque_id: document.getElementById('estoque-produto-consulta')?.value || '',
+              contrato_id: document.getElementById('contrato-produto-consulta')?.value || '',
             }),
           });
           const data = await response.json();
