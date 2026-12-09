@@ -80,10 +80,12 @@
     window.popularChecklistContratos(el('usuario-contratos-lista'), u ? (u.contratos_autorizados || []) : []);
 
     el('campo-senha-criacao').style.display = u ? 'none' : '';
+    el('form-usuario').classList.toggle('usuario-editando', !!u);
     el('usuario-senha').required = !u;
     el('usuario-senha').value = '';
     el('campo-redefinir-senha').style.display = u ? '' : 'none';
     el('usuario-redefinir-senha-toggle').checked = false;
+    if (el('usuario-redefinir-senha-btn')) el('usuario-redefinir-senha-btn').textContent = 'Redefinir senha';
     el('usuario-nova-senha').style.display = 'none';
     el('usuario-nova-senha').value = '';
 
@@ -226,6 +228,14 @@
   el('cancelar-cadastro-usuario').addEventListener('click', voltar);
   el('usuario-usa-customizadas').addEventListener('change', (e) => { el('bloco-permissoes-usuario').style.display = e.target.checked ? '' : 'none'; });
   el('usuario-redefinir-senha-toggle').addEventListener('change', (e) => { el('usuario-nova-senha').style.display = e.target.checked ? '' : 'none'; });
+  // Botão "Redefinir senha" (ao lado de Abrir crachá) liga/desliga o campo da nova senha.
+  el('usuario-redefinir-senha-btn')?.addEventListener('click', () => {
+    const t = el('usuario-redefinir-senha-toggle');
+    t.checked = !t.checked;
+    t.dispatchEvent(new Event('change'));
+    el('usuario-redefinir-senha-btn').textContent = t.checked ? 'Cancelar nova senha' : 'Redefinir senha';
+    if (t.checked) el('usuario-nova-senha').focus();
+  });
   // Abrir a aba pelo menu (sem #usuario-id) = novo usuário.
   document.querySelector('.tab-btn[data-tab="usuario"]')?.addEventListener('click', () => {
     if (!(location.hash || '').startsWith('#usuario-') && editandoId === null) { carregarPerfis(); preencher(null); }

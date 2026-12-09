@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="../CSS/relatorios.css?v=17" />
   <link rel="stylesheet" href="../CSS/ficha.css?v=2" />
   <link rel="stylesheet" href="../CSS/explorador.css?v=2" />
-  <link rel="stylesheet" href="../CSS/cadastros.css?v=10" />
+  <link rel="stylesheet" href="../CSS/cadastros.css?v=11" />
   <link rel="stylesheet" href="../CSS/gestao-nav.css?v=4" />
   <link rel="stylesheet" href="../CSS/ajuda.css?v=7" />
   <link rel="icon" href="../IMG/Icone.png" type="image/png">
@@ -144,12 +144,11 @@
                 <label for="usuario-senha">Senha provisória *</label>
                 <input type="text" id="usuario-senha" autocomplete="new-password">
               </div>
-              <div class="gestao-form-item" id="campo-redefinir-senha" style="display:none;">
-                <label class="usuario-check">
-                  <input type="checkbox" id="usuario-redefinir-senha-toggle">
-                  Redefinir senha (provisória)
-                </label>
-                <input type="text" id="usuario-nova-senha" placeholder="Nova senha provisória" style="display:none; margin-top:6px;" autocomplete="new-password">
+              <div class="gestao-form-item" id="campo-perfil-usuario">
+                <label for="usuario-perfil">Perfil de acesso vinculado</label>
+                <select id="usuario-perfil">
+                  <option value="">Nenhum (sem acesso extra)</option>
+                </select>
               </div>
               <div class="gestao-form-item">
                 <label for="usuario-nome">Nome</label>
@@ -174,31 +173,19 @@
                   <option value="gestao">Gestão</option>
                 </select>
               </div>
-              <div class="gestao-form-item gestao-form-full usuario-check-linha">
+              <div class="gestao-form-item usuario-check-linha">
                 <label class="usuario-check">
                   <input type="checkbox" id="usuario-funcionario-empresa">
                   Funcionário da empresa
                 </label>
                 <button type="button" class="ajuda-contextual" data-ajuda="usuario-funcionario-empresa" aria-label="Ver no manual" title="Ver no manual">i</button>
               </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="gestao-secao">
-          <h4>Vínculo de perfil de acesso</h4>
-          <div class="gestao-form-grid">
-            <div class="gestao-form-item gestao-form-full">
-              <label for="usuario-perfil">Perfil de acesso vinculado</label>
-              <select id="usuario-perfil">
-                <option value="">Nenhum (sem acesso extra)</option>
-              </select>
-            </div>
-            <div class="gestao-form-item gestao-form-full usuario-check-linha">
-              <label class="usuario-check">
-                <input type="checkbox" id="usuario-usa-customizadas">
-                Usar ajustes sob medida (sobrescrever perfil)
-              </label>
+              <div class="gestao-form-item usuario-check-linha">
+                <label class="usuario-check">
+                  <input type="checkbox" id="usuario-usa-customizadas">
+                  Usar ajustes sob medida (sobrescrever perfil)
+                </label>
+              </div>
             </div>
           </div>
         </div>
@@ -217,14 +204,19 @@
           </div>
         </div>
 
-        <div class="gestao-secao" id="bloco-pessoa-usuario" hidden>
-          <h4>Crachá, emergência e certificados <button type="button" class="ajuda-contextual" data-ajuda="cracha" aria-label="Ver no manual" title="Ver no manual">i</button></h4>
-          <a class="btn-secundario" id="usuario-abrir-funcionario" href="#">Abrir cadastro de funcionário</a>
-        </div>
-
         <div id="usuario-form-feedback" class="gestao-feedback" style="display:none;"></div>
 
-        <div class="gestao-modal-acoes">
+        <div class="gestao-modal-acoes usuario-acoes">
+          <div class="usuario-acoes-esq">
+            <span id="bloco-pessoa-usuario" hidden>
+              <a class="usuario-acao-discreta" id="usuario-abrir-funcionario" href="#" title="Crachá, contato de emergência e certificados">Abrir crachá</a>
+            </span>
+            <span id="campo-redefinir-senha" style="display:none;">
+              <input type="checkbox" id="usuario-redefinir-senha-toggle" hidden>
+              <button type="button" class="usuario-acao-discreta" id="usuario-redefinir-senha-btn">Redefinir senha</button>
+              <input type="text" id="usuario-nova-senha" placeholder="Nova senha provisória" style="display:none;" autocomplete="new-password">
+            </span>
+          </div>
           <button type="button" class="btn-secundario" id="cancelar-cadastro-usuario">Voltar para a lista</button>
           <button type="submit" class="btn-primario">Salvar</button>
         </div>
@@ -500,7 +492,7 @@
   <script src="../SCRIPT/cadastros/estoques.js?v=2"></script>
   <script src="../SCRIPT/permissoes-matriz.js?v=3"></script>
   <script src="../SCRIPT/cadastros/capacitacoes-ui.js?v=3"></script>
-  <script src="../SCRIPT/cadastros/usuario.js?v=10"></script>
+  <script src="../SCRIPT/cadastros/usuario.js?v=11"></script>
   <script src="../SCRIPT/gestao-funcionarios.js?v=11"></script>
   <script src="../SCRIPT/operacional/explorador.js?v=9"></script>
   <script src="../SCRIPT/cadastros/ferias-ui.js?v=2"></script>

@@ -330,6 +330,19 @@
   gap: 8px; width: auto; cursor: pointer; font-weight: 600;
 }
 .gestao-form-item label.usuario-check > input[type="checkbox"] { width: 16px; height: 16px; margin: 0; flex: 0 0 auto; order: -1; }
+/* Criação: senha provisória ao lado do login e o perfil na linha inteira, no fim.
+   Edição: o perfil ocupa o lugar da senha. */
+#form-usuario:not(.usuario-editando) #campo-perfil-usuario { order: 1; grid-column: 1 / -1; }
+#form-usuario:not(.usuario-editando) .usuario-check-linha { order: 2; }
+.usuario-acoes { align-items: center; }
+.usuario-acoes-esq { margin-right: auto; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.usuario-acoes-esq > span { display: inline-flex; align-items: center; gap: 6px; }
+.usuario-acao-discreta {
+  display: inline-flex; align-items: center; padding: 7px 12px; border: 1px solid #e2e5ea; border-radius: 8px;
+  background: #fff; color: #4b5563; font: inherit; font-size: 13px; font-weight: 500; text-decoration: none; cursor: pointer;
+}
+.usuario-acao-discreta:hover { background: #f8f9fb; color: #262626; text-decoration: none; }
+#usuario-nova-senha { padding: 7px 10px; border: 1px solid #d5dbe3; border-radius: 8px; font-size: 13px; width: 190px; }
 @media (max-width: 760px) {
   .usuario-identidade { flex-direction: column; align-items: stretch; }
   .usuario-foto-coluna { flex-basis: auto; }
