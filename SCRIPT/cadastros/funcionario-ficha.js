@@ -39,6 +39,8 @@
 
   // ---------------------------------------------------------- subabas
   function mostrar(secao) {
+    // Admissão agora fica dentro de Dados.
+    if (secao === 'admissao') { secao = 'dados'; setTimeout(() => el('func-admissao')?.focus(), 0); }
     document.querySelectorAll('#func-abas [data-fsec]').forEach((b) => b.classList.toggle('ativo', b.dataset.fsec === secao));
     document.querySelectorAll('[data-fsec-painel]').forEach((p) => { p.hidden = p.dataset.fsecPainel !== secao; });
     // Salvar vale para Dados e Admissão (os dois vão no mesmo cadastro).

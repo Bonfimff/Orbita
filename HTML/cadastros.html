@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="../CSS/relatorios.css?v=17" />
   <link rel="stylesheet" href="../CSS/ficha.css?v=2" />
   <link rel="stylesheet" href="../CSS/explorador.css?v=2" />
-  <link rel="stylesheet" href="../CSS/cadastros.css?v=11" />
+  <link rel="stylesheet" href="../CSS/cadastros.css?v=12" />
   <link rel="stylesheet" href="../CSS/gestao-nav.css?v=4" />
   <link rel="stylesheet" href="../CSS/ajuda.css?v=7" />
   <link rel="icon" href="../IMG/Icone.png" type="image/png">
@@ -230,7 +230,6 @@
       <hr class="aba-linha">
       <div class="opcoes-abas cad-subabas" id="func-abas">
         <button type="button" class="top-tab2 ativo" data-fsec="dados">Dados</button>
-        <button type="button" class="top-tab2" data-fsec="admissao">Admissão</button>
         <button type="button" class="top-tab2" data-fsec="documentos" data-so-salvo>Documentos</button>
         <button type="button" class="top-tab2" data-fsec="ferias" data-so-salvo>Férias</button>
       </div>
@@ -268,12 +267,6 @@
             <select id="func-usuario"><option value="">Sem login</option></select>
           </div>
           <div class="gestao-form-item">
-            <label><input type="checkbox" id="func-ativo" checked> Ativo</label>
-          </div>
-          <div class="gestao-form-item">
-            <label title="Vai a campo: aparece na equipe e como motorista das O.S."><input type="checkbox" id="func-operacional" checked> Operacional (vai a campo)</label>
-          </div>
-          <div class="gestao-form-item">
             <label for="func-sangue">Tipo sanguíneo</label>
             <select id="func-sangue">
               <option value="">Não informado</option>
@@ -281,9 +274,35 @@
               <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
             </select>
           </div>
+          <!-- Admissão faz parte dos dados do funcionário -->
+          <div class="gestao-form-item">
+            <label for="func-admissao">Data de admissão</label>
+            <input type="date" id="func-admissao">
+          </div>
+          <div class="gestao-form-item">
+            <label for="func-contrato">Tipo de contrato</label>
+            <select id="func-contrato">
+              <option value="">Não informado</option>
+              <option>CLT</option><option>Experiência</option><option>Temporário</option>
+              <option>Estágio</option><option>Aprendiz</option><option>PJ</option><option>Autônomo</option>
+            </select>
+          </div>
+          <div class="gestao-form-item">
+            <label for="func-desligamento">Data de desligamento</label>
+            <input type="date" id="func-desligamento">
+          </div>
+          <div class="gestao-form-item">
+            <label>Tempo de casa <button type="button" class="ajuda-contextual" data-ajuda="funcionario-ficha" aria-label="Ver no manual" title="Ver no manual">i</button></label>
+            <div class="ficha-tempo" id="func-tempo-casa">-</div>
+          </div>
           <div class="gestao-form-item gestao-form-full">
             <label for="func-observacao">Observação</label>
             <input type="text" id="func-observacao" maxlength="255">
+          </div>
+          <!-- Caixas de seleção juntas, numa linha só -->
+          <div class="gestao-form-item gestao-form-full func-checks">
+            <label><input type="checkbox" id="func-ativo" checked> Ativo</label>
+            <label title="Vai a campo: aparece na equipe e como motorista das O.S."><input type="checkbox" id="func-operacional" checked> Operacional (vai a campo)</label>
           </div>
         </div>
 
@@ -293,10 +312,10 @@
             <div class="gestao-form-grid">
               <div class="gestao-form-item"><label for="func-med-alergias">Alergias</label><input type="text" id="func-med-alergias" maxlength="255"></div>
               <div class="gestao-form-item"><label for="func-med-condicoes">Contraindicações e condições de saúde</label><input type="text" id="func-med-condicoes" maxlength="255"></div>
-              <div class="gestao-form-item"><label for="func-med-medicamentos">Medicamentos de uso contínuo</label><input type="text" id="func-med-medicamentos" maxlength="255"></div>
+              <div class="gestao-form-item gestao-form-full"><label for="func-med-medicamentos">Medicamentos de uso contínuo</label><input type="text" id="func-med-medicamentos" maxlength="255"></div>
               <div class="gestao-form-item"><label for="func-med-contato">Contato de emergência (nome)</label><input type="text" id="func-med-contato" maxlength="120"></div>
               <div class="gestao-form-item"><label for="func-med-telefone">Telefone do contato</label><input type="tel" id="func-med-telefone" maxlength="40"></div>
-              <div class="gestao-form-item gestao-checkbox-item"><label><input type="checkbox" id="func-med-publico" checked> Mostrar na leitura do QR do crachá</label></div>
+              <div class="gestao-form-item gestao-form-full func-checks"><label><input type="checkbox" id="func-med-publico" checked> Mostrar na leitura do QR do crachá</label></div>
             </div>
           </details>
         </div>
@@ -305,32 +324,6 @@
           <h4>Capacitações</h4>
           <div id="func-caps"></div>
         </div>
-        </div>
-
-        <!-- Admissão -->
-        <div data-fsec-painel="admissao" hidden>
-          <div class="gestao-form-grid">
-            <div class="gestao-form-item">
-              <label for="func-admissao">Data de admissão</label>
-              <input type="date" id="func-admissao">
-            </div>
-            <div class="gestao-form-item">
-              <label for="func-contrato">Tipo de contrato</label>
-              <select id="func-contrato">
-                <option value="">Não informado</option>
-                <option>CLT</option><option>Experiência</option><option>Temporário</option>
-                <option>Estágio</option><option>Aprendiz</option><option>PJ</option><option>Autônomo</option>
-              </select>
-            </div>
-            <div class="gestao-form-item">
-              <label for="func-desligamento">Data de desligamento</label>
-              <input type="date" id="func-desligamento">
-            </div>
-            <div class="gestao-form-item">
-              <label>Tempo de casa <button type="button" class="ajuda-contextual" data-ajuda="funcionario-ficha" aria-label="Ver no manual" title="Ver no manual">i</button></label>
-              <div class="ficha-tempo" id="func-tempo-casa">-</div>
-            </div>
-          </div>
         </div>
 
         <!-- Documentos: explorador de arquivos (pastas livres) -->
@@ -496,7 +489,7 @@
   <script src="../SCRIPT/gestao-funcionarios.js?v=11"></script>
   <script src="../SCRIPT/operacional/explorador.js?v=9"></script>
   <script src="../SCRIPT/cadastros/ferias-ui.js?v=2"></script>
-  <script src="../SCRIPT/cadastros/funcionario-ficha.js?v=3"></script>
+  <script src="../SCRIPT/cadastros/funcionario-ficha.js?v=4"></script>
   <script src="../SCRIPT/cadastros/contrato.js?v=3"></script>
   <script src="../SCRIPT/contexto/painel.js?v=2"></script>
   <script src="../SCRIPT/contexto/cadastros.js?v=5"></script>

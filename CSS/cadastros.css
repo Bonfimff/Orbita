@@ -376,3 +376,8 @@
 .entrada-feedback { margin: 0 0 12px; padding: 10px 12px; border-radius: 8px; font-size: 14px; }
 .entrada-feedback-ok { background: #eef7ef; color: #1f6b33; }
 .entrada-feedback-erro { background: #fbf0ee; color: #9B3B32; }
+
+/* Funcionário: caixas de seleção juntas numa linha, texto à direita da caixa. */
+#form-funcionario .func-checks { flex-direction: row !important; flex-wrap: wrap; align-items: center; gap: 24px !important; padding-top: 4px; }
+#form-funcionario .func-checks label { display: inline-flex !important; align-items: center; gap: 8px; width: auto; cursor: pointer; }
+#form-funcionario .func-checks input[type="checkbox"] { width: 16px; height: 16px; margin: 0; flex: 0 0 auto; }
