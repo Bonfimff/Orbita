@@ -1208,10 +1208,10 @@
       <div><label for="serv-unidade">Unidade</label><input type="text" id="serv-unidade" maxlength="20" value="un"></div>
       <div><label for="serv-qtd-contratada">Qtd. contratada</label><input type="number" id="serv-qtd-contratada" min="0" step="0.01"></div>
     </div>
-    <div style="margin-top:10px;"><label for="serv-nome" style="font-size:12px;">Descrição padrão do serviço <span class="obrigatorio">*</span> <small>(é o texto usado nos relatórios)</small></label><textarea id="serv-nome" rows="3" maxlength="1000" required placeholder="Ex.: INSTALAÇÃO, PROGRAMAÇÃO E TESTE DE FUNCIONAMENTO DE CONTROLADOR DE TRÁFEGO." style="width:100%; box-sizing:border-box;"></textarea></div>
+    <div style="margin-top:10px;"><label for="serv-nome" style="font-size:12px;">Descrição padrão do serviço <span class="obrigatorio">*</span> <button type="button" class="ajuda-contextual" data-ajuda="estoque-servicos" aria-label="Ver no manual" title="Ver no manual">i</button></label><textarea id="serv-nome" rows="3" maxlength="1000" required placeholder="Ex.: INSTALAÇÃO, PROGRAMAÇÃO E TESTE DE FUNCIONAMENTO DE CONTROLADOR DE TRÁFEGO." style="width:100%; box-sizing:border-box;"></textarea></div>
     <div style="margin-top:10px;"><label for="serv-descricao" style="font-size:12px;">Observação</label><textarea id="serv-descricao" rows="2" style="width:100%; box-sizing:border-box;"></textarea></div>
     <label class="serv-ativo-linha"><input type="checkbox" id="serv-ativo" checked> Ativo</label>
-    <p class="serv-ajuda"><strong>Materiais associados.</strong> Obrigatória: usou o material na O.S., o serviço entra sozinho nos serviços realizados. Consulta: usou o material, o serviço aparece como sugestão no fechamento. Fator: quantidade do serviço para cada unidade do material.</p>
+    <p class="serv-ajuda"><strong>Materiais associados</strong> <button type="button" class="ajuda-contextual" data-ajuda="estoque-servicos-materiais" aria-label="Ver no manual" title="Ver no manual">i</button></p>
         <div id="serv-assoc-lista"></div>
     <datalist id="serv-produtos-lista"></datalist>
     <button type="button" id="serv-assoc-add" class="btn-secundario">+ Material</button>
@@ -1557,7 +1557,7 @@
       <div data-permissao="estoque_servicos:editar">
   <h3 class="serv-subtitulo">Ponteiros dos materiais do contrato</h3>
   <div id="serv-ponteiros-feedback" class="serv-feedback" hidden></div>
-  <p class="serv-ajuda">Ligue cada ponteiro da lista do contrato ao produto. A descrição do contrato é o nome que sai no relatório e no fechamento da O.S.; as etiquetas só ajudam na busca. Contrato: <select id="serv-ponteiros-contrato" aria-label="Contrato dos ponteiros"></select></p>
+  <p class="serv-ajuda"><button type="button" class="ajuda-contextual" data-ajuda="estoque-ponteiros" aria-label="Ver no manual" title="Ver no manual">i</button> Contrato: <select id="serv-ponteiros-contrato" aria-label="Contrato dos ponteiros"></select></p>
   <table id="serv-ponteiros-cadastro" class="estilo-tabela">
     <thead><tr><th>Ponteiro</th><th>Material (descrição do contrato)</th><th>Un.</th><th>Contratado</th><th>Produto do estoque</th></tr></thead>
     <tbody><tr><td colspan="5">Carregando...</td></tr></tbody>
@@ -1684,7 +1684,7 @@ document.addEventListener('DOMContentLoaded', function() {
   <script src="../SCRIPT/estoque-transferencia.js?v=2"></script>
   <script src="../SCRIPT/parametros-estoque.js?v=4"></script>
   <script src="../SCRIPT/estoque-devolucoes-os.js?v=3"></script>
-  <script src="../SCRIPT/estoque-servicos.js?v=11"></script>
+  <script src="../SCRIPT/estoque-servicos.js?v=12"></script>
   <script src="../SCRIPT/estoque-identificacao.js?v=1"></script>
   <script src="../SCRIPT/pre-tranferencia.js"></script>
 

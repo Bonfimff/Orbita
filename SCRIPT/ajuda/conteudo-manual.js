@@ -155,6 +155,49 @@ window.OrbitaAjuda.registrarSecao({
       ],
     },
     {
+      id: 'estoque-servicos',
+      grupo: 'Estoque',
+      pagina: 'almoxarifado',
+      titulo: 'Serviços do contrato e ponteiros',
+      corpo: [
+        { tipo: 'paragrafo', texto: 'Em **Consulta › Serviços** ficam os serviços de cada contrato. O **ponteiro** (ex.: 1.6) é o código do item na planilha do contrato, e a **descrição padrão** é o texto que sai no relatório da O.S. e no relatório fotográfico.' },
+        { tipo: 'paragrafo', texto: 'Clique na linha do serviço para ver os dados e os materiais associados. Na própria janela dá para mudar as associações e clicar em **Salvar**; **Editar serviço** abre o formulário completo em Cadastros › Serviços.' },
+        { tipo: 'paragrafo', texto: 'Serviço sem contrato é **geral**: aparece em qualquer contrato.' },
+      ],
+      relacionados: ['estoque-servicos-materiais', 'estoque-ponteiros'],
+    },
+    {
+      id: 'estoque-servicos-materiais',
+      grupo: 'Estoque',
+      pagina: 'almoxarifado',
+      titulo: 'Materiais associados a um serviço',
+      corpo: [
+        { tipo: 'lista', itens: [
+          '**Incluído automaticamente:** usou um destes materiais na O.S., o serviço entra sozinho nos serviços realizados.',
+          '**Perguntado no fechamento da O.S.:** usou um destes materiais, quem fecha a O.S. responde se o serviço foi executado. **Sim** lança o serviço; **Não** tira a pergunta daquela O.S. (a resposta fica gravada).',
+          '**Fator:** quantidade do serviço para cada unidade do material usado (padrão 1).',
+        ] },
+        { tipo: 'paragrafo', texto: 'Na janela do serviço, o botão **Perguntar** / **Automático** passa o material de uma lista para a outra, o **×** tira o material e o campo de baixo associa um material novo.' },
+      ],
+      relacionados: ['estoque-servicos'],
+    },
+    {
+      id: 'estoque-ponteiros',
+      grupo: 'Estoque',
+      pagina: 'almoxarifado',
+      titulo: 'Ponteiros, descrição do contrato e etiquetas',
+      corpo: [
+        { tipo: 'paragrafo', texto: 'Cada material da lista do contrato tem um **ponteiro** e uma **descrição**. Em **Cadastros › Produtos › Ponteiros dos materiais do contrato** você liga cada ponteiro ao produto do estoque.' },
+        { tipo: 'lista', itens: [
+          '**Descrição do contrato:** é o nome oficial do material. Sai no relatório e no fechamento da O.S.',
+          '**Etiquetas (apelidos):** outros nomes do produto, só para facilitar a busca. Não saem em relatório.',
+          '**Contrato com lista de materiais:** na Consulta, mostra só os itens reconhecidos na lista.',
+          '**Movimentações:** escolha o contrato e digite o ponteiro para preencher o produto. Sem contrato é uso geral, e o ponteiro fica com um tracinho.',
+        ] },
+      ],
+      relacionados: ['estoque-servicos', 'estoque-movimentacoes'],
+    },
+    {
       id: 'estoque-estoques',
       grupo: 'Estoque',
       pagina: 'cadastros',

@@ -172,13 +172,11 @@
     const desenhar = () => {
       caixa.innerHTML = `
         <div class="serv-ficha-grupo">
-          <h4>Incluído automaticamente</h4>
-          <small>Usou um destes materiais na O.S.: o serviço entra sozinho nos serviços realizados.</small>
+          <h4>Incluído automaticamente <button type="button" class="ajuda-contextual" data-ajuda="estoque-servicos-materiais" aria-label="Ver no manual" title="Ver no manual">i</button></h4>
           ${lista('obrigatoria')}
         </div>
         <div class="serv-ficha-grupo">
-          <h4>Perguntado no fechamento da O.S.</h4>
-          <small>Usou um destes materiais: quem fecha a O.S. responde se o serviço foi executado (sim ou não).</small>
+          <h4>Perguntado no fechamento da O.S. <button type="button" class="ajuda-contextual" data-ajuda="estoque-servicos-materiais" aria-label="Ver no manual" title="Ver no manual">i</button></h4>
           ${lista('consulta')}
         </div>
         ${podeEditar ? `<div class="serv-ficha-novo">
