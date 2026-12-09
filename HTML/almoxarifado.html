@@ -227,6 +227,12 @@
               <option value="requisitantes">Requisitantes</option>
             </select>
           </div>
+          <div class="busca-controle-item" id="busca-contrato">
+            <label for="contrato-produto-consulta">Contrato:</label>
+            <select id="contrato-produto-consulta" name="contrato-produto-consulta" title="Itens sem contrato específico aparecem em qualquer contrato">
+              <option value="">Carregando...</option>
+            </select>
+          </div>
           <div class="busca-controle-item" id="busca-periodo">
             <label>Período:</label>
             <div style="display: flex; gap: 6px; align-items: center;">
@@ -261,12 +267,6 @@
               <option value="MATERIAL ELÉTRICO">MATERIAL ELÉTRICO</option>
               <option value="MATERIAL PARA IMPLANTAÇÃO">MATERIAL PARA IMPLANTAÇÃO</option>
               <option value="INFORMÁTICA">INFORMÁTICA</option>
-            </select>
-          </div>
-          <div class="busca-filtro-item">
-            <label for="contrato-produto-consulta">Contrato</label>
-            <select id="contrato-produto-consulta" name="contrato-produto-consulta" title="Itens sem contrato específico aparecem em qualquer contrato">
-              <option value="">Carregando...</option>
             </select>
           </div>
           <div class="busca-filtro-item" style="display:none">
@@ -1164,12 +1164,19 @@
 <!-- Serviços: tabela de serviços e a associação com materiais (SCRIPT/estoque-servicos.js) -->
 <div id="servicos" class="tab-content" hidden>
   <div class="serv-toolbar">
-    <input type="search" id="serv-busca" placeholder="Buscar serviço ou material..." aria-label="Buscar serviço">
+    <select id="serv-contrato-filtro" aria-label="Contrato" title="Serviços sem contrato aparecem em qualquer contrato"><option value="">Todos os contratos</option></select>
+    <input type="search" id="serv-busca" placeholder="Buscar por ponteiro, serviço ou material..." aria-label="Buscar serviço">
     <button type="button" id="serv-novo" class="btn-primario" data-permissao="estoque_servicos:excluir">+ Novo serviço</button>
   </div>
   <div id="serv-feedback" class="serv-feedback" hidden></div>
     <table id="serv-tabela" class="estilo-tabela">
-    <thead><tr><th>Código</th><th>Serviço</th><th>Unidade</th><th>Materiais associados</th><th></th></tr></thead>
+    <thead><tr><th>Ponteiro</th><th>Serviço</th><th>Un.</th><th>Contratado</th><th>Contrato</th><th>Materiais associados</th><th></th></tr></thead>
+    <tbody><tr><td colspan="7">Carregando...</td></tr></tbody>
+  </table>
+  <h3 class="serv-subtitulo">Materiais do contrato</h3>
+  <p class="serv-ajuda">Ponteiro de cada material de fornecimento do contrato e o produto do estoque ligado a ele. É o que aparece na coluna Item dos materiais no relatório.</p>
+  <table id="serv-ponteiros-consulta" class="estilo-tabela">
+    <thead><tr><th>Ponteiro</th><th>Material (descrição do contrato)</th><th>Un.</th><th>Contratado</th><th>Produto do estoque</th></tr></thead>
     <tbody><tr><td colspan="5">Carregando...</td></tr></tbody>
   </table>
 </div>
@@ -1192,11 +1199,13 @@
     <h3 id="serv-form-titulo" style="margin-top:0;">Novo serviço</h3>
     <div id="serv-form-feedback" class="serv-feedback" hidden></div>
     <div class="serv-form-grade">
-      <div><label for="serv-codigo">Código</label><input type="text" id="serv-codigo" maxlength="30"></div>
-      <div class="serv-campo-nome"><label for="serv-nome">Serviço <span class="obrigatorio">*</span></label><input type="text" id="serv-nome" maxlength="160" required placeholder="Ex.: Instalação de controlador"></div>
+      <div class="serv-campo-nome"><label for="serv-contrato">Contrato</label><select id="serv-contrato"><option value="">Geral (qualquer contrato)</option></select></div>
+      <div><label for="serv-codigo">Ponteiro</label><input type="text" id="serv-codigo" maxlength="30" placeholder="Ex.: 1.6"></div>
       <div><label for="serv-unidade">Unidade</label><input type="text" id="serv-unidade" maxlength="20" value="un"></div>
+      <div><label for="serv-qtd-contratada">Qtd. contratada</label><input type="number" id="serv-qtd-contratada" min="0" step="0.01"></div>
     </div>
-    <div style="margin-top:10px;"><label for="serv-descricao" style="font-size:12px;">Descrição</label><textarea id="serv-descricao" rows="2" style="width:100%; box-sizing:border-box;"></textarea></div>
+    <div style="margin-top:10px;"><label for="serv-nome" style="font-size:12px;">Descrição padrão do serviço <span class="obrigatorio">*</span> <small>(é o texto usado nos relatórios)</small></label><textarea id="serv-nome" rows="3" maxlength="1000" required placeholder="Ex.: INSTALAÇÃO, PROGRAMAÇÃO E TESTE DE FUNCIONAMENTO DE CONTROLADOR DE TRÁFEGO." style="width:100%; box-sizing:border-box;"></textarea></div>
+    <div style="margin-top:10px;"><label for="serv-descricao" style="font-size:12px;">Observação</label><textarea id="serv-descricao" rows="2" style="width:100%; box-sizing:border-box;"></textarea></div>
     <label class="serv-ativo-linha"><input type="checkbox" id="serv-ativo" checked> Ativo</label>
     <p class="serv-ajuda"><strong>Materiais associados.</strong> Obrigatória: usou o material na O.S., o serviço entra sozinho nos serviços realizados. Consulta: usou o material, o serviço aparece como sugestão no fechamento. Fator: quantidade do serviço para cada unidade do material.</p>
         <div id="serv-assoc-lista"></div>
@@ -1207,6 +1216,12 @@
       <button type="button" id="serv-cancelar" class="btn-secundario">Limpar</button>
     </div>
   </form>
+  <h3 class="serv-subtitulo">Materiais do contrato</h3>
+  <p class="serv-ajuda">Ligue cada ponteiro de material do contrato ao produto do estoque. Contrato: <select id="serv-ponteiros-contrato" aria-label="Contrato dos ponteiros"></select></p>
+  <table id="serv-ponteiros-cadastro" class="estilo-tabela">
+    <thead><tr><th>Ponteiro</th><th>Material (descrição do contrato)</th><th>Un.</th><th>Contratado</th><th>Produto do estoque</th></tr></thead>
+    <tbody><tr><td colspan="5">Carregando...</td></tr></tbody>
+  </table>
 </div>
 
 <div id="consultas-produtos" data-secao="Cadastros" class="tab-content">
@@ -1621,7 +1636,7 @@
  <script src="../SCRIPT/config.js?v=3"></script>
  <script src="../SCRIPT/xlsx.full.min.js"></script>
  <script src="../SCRIPT/exportar-tabela.js?v=4"></script>
- <script src="../SCRIPT/almoxarifado.js?v=23"></script>
+ <script src="../SCRIPT/almoxarifado.js?v=24"></script>
 <script>
 // Exibe campos extras de produtos apenas quando "produtos" está selecionado
 document.addEventListener('DOMContentLoaded', function() {
@@ -1662,7 +1677,7 @@ document.addEventListener('DOMContentLoaded', function() {
   <script src="../SCRIPT/estoque-transferencia.js?v=2"></script>
   <script src="../SCRIPT/parametros-estoque.js?v=4"></script>
   <script src="../SCRIPT/estoque-devolucoes-os.js?v=2"></script>
-  <script src="../SCRIPT/estoque-servicos.js?v=4"></script>
+  <script src="../SCRIPT/estoque-servicos.js?v=6"></script>
   <script src="../SCRIPT/pre-tranferencia.js"></script>
 
 

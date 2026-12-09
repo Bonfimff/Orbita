@@ -20,6 +20,8 @@
 
   let servicos = [];
   let produtos = [];
+  let contratos = [];
+  let ponteiros = [];
   let editando = null;
 
   async function api(metodo, caminho, corpo) {
@@ -45,33 +47,101 @@
   }
 
   // ------------------------------------------------------------------ lista
+  async function carregarContratos() {
+    if (contratos.length) return;
+    try {
+      const d = await api('GET', '/estoque/contratos');
+      contratos = d.contratos || [];
+    } catch (e) { contratos = []; }
+    const opcoes = contratos.map((c) => `<option value="${c.id}">${esc(c.nome)}</option>`).join('');
+    const filtro = $('serv-contrato-filtro');
+    if (filtro) {
+      filtro.innerHTML = (contratos.length > 1 ? '<option value="">Todos os contratos</option>' : '') + opcoes;
+      filtro.disabled = contratos.length <= 1;
+    }
+    const form = $('serv-contrato');
+    if (form) form.innerHTML = '<option value="">Geral (qualquer contrato)</option>' + opcoes;
+    const pc = $('serv-ponteiros-contrato');
+    if (pc) pc.innerHTML = opcoes;
+  }
+
   async function carregar() {
     try {
+      await carregarContratos();
       servicos = await api('GET', '/servicos?todos=1');
       render();
+      carregarPonteiros();
     } catch (e) {
       const tb = document.querySelector('#serv-tabela tbody');
-      if (tb) tb.innerHTML = `<tr><td colspan="5">${esc(e.message)}</td></tr>`;
+      if (tb) tb.innerHTML = `<tr><td colspan="7">${esc(e.message)}</td></tr>`;
     }
+  }
+
+  // ------------------------------------------------------------------ ponteiros de material
+  async function carregarPonteiros() {
+    try {
+      ponteiros = await api('GET', '/servicos/ponteiros');
+    } catch (e) { ponteiros = []; }
+    renderPonteiros();
+  }
+
+  function renderPonteiros() {
+    const filtroConsulta = $('serv-contrato-filtro')?.value || '';
+    const contratoCadastro = $('serv-ponteiros-contrato')?.value || '';
+    const linhas = (lista, editavel) => {
+      if (!lista.length) return `<tr><td colspan="5">Nenhum material com ponteiro neste contrato.</td></tr>`;
+      return lista.map((p) => `<tr>
+        <td><strong>${esc(p.codigo)}</strong></td>
+        <td>${esc(p.descricao)}</td>
+        <td>${esc(p.unidade || '')}</td>
+        <td>${p.quantidade_contratada != null ? fmt(p.quantidade_contratada) : '-'}</td>
+        <td>${editavel
+          ? `<select data-ponteiro="${p.id}" class="serv-ponteiro-produto"><option value="">— sem produto —</option>${produtos.map((x) => `<option value="${x.id}"${x.id === p.produto_id ? ' selected' : ''}>${esc(x.nome)}</option>`).join('')}</select>`
+          : (p.nome_produto ? esc(p.nome_produto) : '<small>Sem produto ligado</small>')}</td>
+      </tr>`).join('');
+    };
+    const tc = document.querySelector('#serv-ponteiros-consulta tbody');
+    if (tc) tc.innerHTML = linhas(ponteiros.filter((p) => !filtroConsulta || String(p.contrato_id) === filtroConsulta), false);
+    const tcad = document.querySelector('#serv-ponteiros-cadastro tbody');
+    if (tcad) {
+      const editavel = pode('estoque_servicos', 'editar');
+      if (editavel) carregarProdutos().then(() => {
+        tcad.innerHTML = linhas(ponteiros.filter((p) => !contratoCadastro || String(p.contrato_id) === contratoCadastro), true);
+      });
+      else tcad.innerHTML = linhas(ponteiros.filter((p) => !contratoCadastro || String(p.contrato_id) === contratoCadastro), false);
+    }
+  }
+
+  async function ligarPonteiro(sel) {
+    try {
+      await api('PUT', '/servicos/ponteiros/' + sel.dataset.ponteiro, { produto_id: sel.value || null });
+      const p = ponteiros.find((x) => String(x.id) === sel.dataset.ponteiro);
+      if (p) { p.produto_id = sel.value ? Number(sel.value) : null; p.nome_produto = sel.value ? sel.selectedOptions[0].textContent : null; }
+      aviso('Material ligado ao ponteiro.', 'ok');
+      renderPonteiros();
+    } catch (e) { aviso(e.message, 'erro'); carregarPonteiros(); }
   }
 
   function render() {
     const tb = document.querySelector('#serv-tabela tbody');
     if (!tb) return;
     const filtro = ($('serv-busca')?.value || '').trim().toLowerCase();
-    const lista = servicos.filter((s) => !filtro
-      || [s.nome, s.codigo, ...(s.materiais || []).map((m) => m.produto)].join(' ').toLowerCase().includes(filtro));
+    const contrato = $('serv-contrato-filtro')?.value || '';
+    const lista = servicos.filter((s) => (!contrato || !s.contrato_id || String(s.contrato_id) === contrato) && (!filtro
+      || [s.nome, s.codigo, ...(s.materiais || []).map((m) => m.produto)].join(' ').toLowerCase().includes(filtro)));
     if (!lista.length) {
-      tb.innerHTML = `<tr><td colspan="5">${servicos.length ? 'Nenhum serviço encontrado.' : 'Nenhum serviço cadastrado.'}</td></tr>`;
+      tb.innerHTML = `<tr><td colspan="7">${servicos.length ? 'Nenhum serviço encontrado.' : 'Nenhum serviço cadastrado.'}</td></tr>`;
       return;
     }
     const editar = pode('estoque_servicos', 'editar');
     const excluir = pode('estoque_servicos', 'excluir');
     tb.innerHTML = lista.map((s) => `
       <tr class="${s.ativo ? '' : 'serv-inativo'}">
-        <td>${esc(s.codigo || '-')}</td>
-        <td><strong>${esc(s.nome)}</strong>${s.ativo ? '' : ' <small>(inativo)</small>'}${s.descricao ? `<br><small>${esc(s.descricao)}</small>` : ''}</td>
+        <td><strong>${esc(s.codigo || '-')}</strong></td>
+        <td>${esc(s.nome)}${s.ativo ? '' : ' <small>(inativo)</small>'}${s.descricao ? `<br><small>${esc(s.descricao)}</small>` : ''}</td>
         <td>${esc(s.unidade || 'un')}</td>
+        <td>${s.quantidade_contratada != null ? fmt(s.quantidade_contratada) : '-'}</td>
+        <td>${esc(s.contrato || 'Geral')}</td>
         <td>${(s.materiais || []).length ? s.materiais.map((m) => `<span class="serv-chip serv-chip-${m.tipo}" title="${TIPOS[m.tipo]}${m.fator !== 1 ? ' · fator ' + fmt(m.fator) : ''}">${esc(m.produto)} · ${TIPOS[m.tipo]}${m.fator !== 1 ? ' ×' + fmt(m.fator) : ''}</span>`).join(' ') : '<small>Sem material associado</small>'}</td>
         <td class="serv-acoes">
           ${editar ? `<button type="button" class="btn-secundario" data-serv-editar="${s.id}">Editar</button>` : ''}
@@ -121,7 +191,9 @@
     editando = servico || null;
     carregarProdutos();
     $('serv-form-titulo').textContent = servico ? 'Editar serviço' : 'Novo serviço';
+    carregarContratos().then(() => { $('serv-contrato').value = servico?.contrato_id ? String(servico.contrato_id) : ''; });
     $('serv-codigo').value = servico?.codigo || '';
+    $('serv-qtd-contratada').value = servico?.quantidade_contratada ?? '';
     $('serv-nome').value = servico?.nome || '';
     $('serv-unidade').value = servico?.unidade || 'un';
     $('serv-descricao').value = servico?.descricao || '';
@@ -158,6 +230,8 @@
       });
     }
     const corpo = {
+      contrato_id: $('serv-contrato').value || null,
+      quantidade_contratada: $('serv-qtd-contratada').value === '' ? null : Number($('serv-qtd-contratada').value),
       codigo: $('serv-codigo').value.trim(),
       nome: $('serv-nome').value.trim(),
       unidade: $('serv-unidade').value.trim() || 'un',
@@ -193,6 +267,16 @@
     if (!aba) return;
     const estilo = document.createElement('style');
     estilo.textContent = `
+      /* Caixa da busca da Consulta: uma linha só, sem espaço vazio. */
+      #busca #form-busca { padding:10px 14px !important; }
+      #busca #form-busca .busca-controles { padding:0 !important; gap:12px; align-items:flex-end; }
+      #busca #form-busca .busca-controle-item { flex:0 1 220px; }
+      #busca #form-busca .busca-controle-item select { min-width:160px; }
+      #busca #form-busca .btn-primario { flex:0 0 auto; }
+      .serv-subtitulo { margin:22px 0 4px; font-size:16px; }
+      .serv-toolbar select { flex:0 1 200px; padding:9px 11px; border:1px solid #d9dde1; border-radius:8px; font-size:14px; background:#fff; }
+      .serv-ponteiro-produto { width:100%; min-width:180px; }
+      #serv-tabela td:nth-child(2), #serv-ponteiros-consulta td:nth-child(2), #serv-ponteiros-cadastro td:nth-child(2) { font-size:12px; }
       .serv-toolbar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:18px 0 12px; }
       .serv-toolbar input { flex:1 1 200px; min-width:0; padding:9px 11px; border:1px solid #d9dde1; border-radius:8px; font-size:14px; background:#fff; }
       .serv-toolbar button { flex:0 0 auto; }
@@ -239,6 +323,13 @@
       if (e.target.classList.contains('serv-assoc-produto')) e.target.dataset.id = '';
     });
     $('serv-busca')?.addEventListener('input', render);
+    $('serv-contrato-filtro')?.addEventListener('change', () => { render(); renderPonteiros(); });
+    $('serv-ponteiros-contrato')?.addEventListener('change', renderPonteiros);
+    $('serv-ponteiros-cadastro')?.addEventListener('change', (e) => {
+      const sel = e.target.closest('.serv-ponteiro-produto');
+      if (sel) ligarPonteiro(sel);
+    });
+    document.querySelectorAll('.top-tab2[data-tab="cadastro-servico"]').forEach((b) => b.addEventListener('click', () => carregar()));
     document.querySelector('#serv-tabela tbody')?.addEventListener('click', (e) => {
       const ed = e.target.closest('[data-serv-editar]');
       if (ed) { abrirForm(servicos.find((s) => s.id === Number(ed.dataset.servEditar))); return; }

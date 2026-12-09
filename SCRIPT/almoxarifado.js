@@ -206,6 +206,9 @@ document.addEventListener('DOMContentLoaded', function() {
     // Período só vale para movimentações; o resto carrega tudo.
     const periodo = document.getElementById('busca-periodo');
     if (periodo) periodo.style.display = COM_PERIODO.includes(tipo) ? '' : 'none';
+    // Contrato: por enquanto só filtra a tabela de produtos.
+    const contrato = document.getElementById('busca-contrato');
+    if (contrato) contrato.style.display = tipo === 'produtos' ? '' : 'none';
   }
 
   function carregarDadosTipo(tipo) {

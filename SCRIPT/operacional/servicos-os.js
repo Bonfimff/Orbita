@@ -19,6 +19,8 @@
 
   let ordemAtual = null;
   let catalogo = null;
+  let contratoCatalogo;
+  const rotulo = (s) => (s.codigo ? s.codigo + ' - ' : '') + s.nome;
   let pedido = 0;
 
   async function api(metodo, caminho, corpo) {
@@ -49,12 +51,14 @@
     aviso._t = setTimeout(() => { el.hidden = true; }, 4000);
   }
 
-  async function carregarCatalogo() {
+  // Catálogo: serviços do contrato da O.S. + os gerais.
+  async function carregarCatalogo(contratoId) {
+    if (contratoId !== undefined && contratoId !== contratoCatalogo) { catalogo = null; contratoCatalogo = contratoId; }
     if (catalogo) return;
     try {
-      catalogo = await api('GET', '/servicos');
+      catalogo = await api('GET', '/servicos' + (contratoCatalogo ? '?contrato_id=' + contratoCatalogo : ''));
       const dl = $('os-servicos-catalogo');
-      if (dl) dl.innerHTML = catalogo.map((s) => `<option value="${esc(s.nome)}">${esc(s.unidade || 'un')}</option>`).join('');
+      if (dl) dl.innerHTML = catalogo.map((s) => `<option value="${esc(rotulo(s))}">${esc(s.unidade || 'un')}</option>`).join('');
     } catch (e) { catalogo = []; }
   }
 
@@ -69,7 +73,7 @@
         <thead><tr><th>Serviço</th><th>Qtd.</th><th>Origem</th><th></th></tr></thead>
         <tbody>${realizados.map((r) => `
           <tr>
-            <td>${esc(r.nome)}${r.nome_produto ? `<br><small>Material: ${esc(r.nome_produto)}</small>` : ''}</td>
+            <td>${r.codigo ? `<strong>${esc(r.codigo)}</strong> - ` : ''}${esc(r.nome)}${r.nome_produto ? `<br><small>Material: ${esc(r.nome_produto)}</small>` : ''}</td>
             <td>${editavel && r.origem !== 'automatico'
               ? `<input type="number" min="0.01" step="0.01" value="${r.quantidade}" data-serv-qtd="${r.id}" style="width:80px"> ${esc(r.unidade || '')}`
               : `${fmt(r.quantidade)} ${esc(r.unidade || '')}`}</td>
@@ -80,7 +84,7 @@
     const sugestoes = dados.sugestoes || [];
     sug.innerHTML = sugestoes.length ? `<h5 class="mat-subtitulo">Sugestões pelos materiais usados</h5>` + sugestoes.map((s) => `
       <div class="os-serv-sugestao">
-        <span><strong>${esc(s.nome)}</strong> · ${fmt(s.quantidade)} ${esc(s.unidade || '')}<br><small>Usou: ${esc(s.materiais.join(', '))}</small></span>
+        <span><strong>${s.codigo ? esc(s.codigo) + ' - ' : ''}${esc(s.nome)}</strong> · ${fmt(s.quantidade)} ${esc(s.unidade || '')}<br><small>Usou: ${esc(s.materiais.join(', '))}</small></span>
         ${editavel ? `<button type="button" class="btn-secundario" data-serv-confirmar="${s.servico_id}" data-qtd="${s.quantidade}" data-produto="${s.produto_id || ''}">Foi realizado</button>` : ''}
       </div>`).join('') : '';
     ['os-servicos-nome', 'os-servicos-qtd', 'os-servicos-add'].forEach((id) => { const el = $(id); if (el) el.disabled = !editavel; });
@@ -91,8 +95,8 @@
     if (!ordemAtual || !$('os-servicos-secao')) return;
     const meu = ++pedido;
     try {
-      carregarCatalogo();
       const dados = await api('GET', '/ordens/' + ordemAtual + '/servicos');
+      carregarCatalogo(dados.contrato_id || null);
       if (meu === pedido) render(dados);
     } catch (e) {
       const lista = $('os-servicos-lista');
@@ -133,7 +137,8 @@
     $('os-servicos-add')?.addEventListener('click', async () => {
       await carregarCatalogo();
       const nome = ($('os-servicos-nome')?.value || '').trim().toLowerCase();
-      const s = (catalogo || []).find((x) => String(x.nome).trim().toLowerCase() === nome);
+      const s = (catalogo || []).find((x) => rotulo(x).trim().toLowerCase() === nome || String(x.nome).trim().toLowerCase() === nome
+        || (x.codigo && String(x.codigo).toLowerCase() === nome));
       if (!s) { aviso('Escolha um serviço da tabela de serviços.', 'erro'); return; }
       const qtd = Number($('os-servicos-qtd')?.value) || 0;
       if (qtd <= 0) { aviso('Informe uma quantidade válida.', 'erro'); return; }
