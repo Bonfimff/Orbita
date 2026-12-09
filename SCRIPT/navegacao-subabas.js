@@ -19,7 +19,7 @@
     almoxarifado: { pagina: 'almoxarifado.html', abas: [
       ['gerenciamento', 'Painel Geral', 'estoque_produtos:ver'], ['movimentacoes', 'Movimentações', 'estoque_entradas:excluir estoque_retiradas:excluir estoque_devolucoes:excluir estoque_baixas:excluir estoque_transferencias:excluir'],
       ['busca', 'Consulta', 'estoque_produtos:ver estoque_movimentacoes:ver estoque_servicos:ver'],
-      ['requisitantes', 'Cadastros', 'estoque_cadastros:excluir estoque_produtos:excluir']] },
+      ['requisitantes', 'Cadastros', 'estoque_cadastros:excluir estoque_produtos:excluir estoque_servicos:editar estoque_servicos:excluir']] },
     frota: { pagina: 'frota.html', abas: [
       ['gerenciamento', 'Painel Geral', 'frota_veiculos:ver'], ['veiculos', 'Veículos', 'frota_veiculos:ver'],
       ['checklist', 'Checklists', 'frota_checklists:ver'], ['abastecimento', 'Abastecimentos', 'frota_abastecimentos:ver'],

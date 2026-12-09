@@ -39,7 +39,7 @@
 
     <!-- <button class="tab-btn" data-tab="consultas-produtos" data-permissao="estoque_produtos:ver">Produtos</button> -->
     <button class="tab-btn" data-tab="busca" data-permissao="estoque_produtos:ver estoque_movimentacoes:ver estoque_servicos:ver" data-nav-label="Consulta" data-nav-icone="busca">Consulta</button>
-    <button class="tab-btn" data-tab="requisitantes" data-permissao="estoque_cadastros:excluir estoque_produtos:excluir" data-nav-label="Cadastros" data-nav-icone="cadastros">Cadastros</button>
+    <button class="tab-btn" data-tab="requisitantes" data-permissao="estoque_cadastros:excluir estoque_produtos:excluir estoque_servicos:editar estoque_servicos:excluir" data-nav-label="Cadastros" data-nav-icone="cadastros">Cadastros</button>
     <!-- <button class="tab-btn" data-tab="consultas-relatorio" data-permissao="estoque_movimentacoes:ver">Relatório</button> -->
     <div class="menu-bottom">
       <button class="menu-icon-btn" id="btn-config">
@@ -1012,6 +1012,7 @@
       <button class="top-tab2" style=" color: #A8864F; border: 2px solid #A8864F;" data-tab="requisitantes" data-permissao="estoque_cadastros:excluir">Requisitantes</button>
       <button class="top-tab2" data-tab="fornecedores" data-permissao="estoque_cadastros:excluir">Fornecedores</button>
       <button class="top-tab2" data-tab="cadastro-produto" data-permissao="estoque_produtos:excluir">Produtos</button>
+      <button class="top-tab2" data-tab="cadastro-servico" data-permissao="estoque_servicos:editar estoque_servicos:excluir">Serviços</button>
       <button class="top-tab2" data-tab="outros" data-permissao="estoque_cadastros:excluir">Parâmetros</button>
       <button id="btn-kits-cadastros" class="top-tab2" data-tab="consultas-kits">Kits</button>
     </div>
@@ -1065,6 +1066,7 @@
     <button class="top-tab2" data-tab="requisitantes" data-permissao="estoque_cadastros:excluir">Requisitantes</button>
     <button class="top-tab2 " style=" color: #A8864F; border: 2px solid #A8864F;" data-tab="fornecedores" data-permissao="estoque_cadastros:excluir">Fornecedores</button>
     <button class="top-tab2" data-tab="cadastro-produto" data-permissao="estoque_produtos:excluir">Produtos</button>
+    <button class="top-tab2" data-tab="cadastro-servico" data-permissao="estoque_servicos:editar estoque_servicos:excluir">Serviços</button>
     <button class="top-tab2" data-tab="outros" data-permissao="estoque_cadastros:excluir">Parâmetros</button>
     <button id="btn-kits-fornecedores" class="top-tab2" data-tab="consultas-kits" style="margin-left: 12px;">Kits</button>
   </div>
@@ -1160,8 +1162,29 @@
     <button type="button" id="serv-novo" class="btn-primario" data-permissao="estoque_servicos:excluir">+ Novo serviço</button>
   </div>
   <div id="serv-feedback" class="serv-feedback" hidden></div>
-  <form id="serv-form" hidden autocomplete="off">
+    <table id="serv-tabela" class="estilo-tabela">
+    <thead><tr><th>Código</th><th>Serviço</th><th>Unidade</th><th>Materiais associados</th><th></th></tr></thead>
+    <tbody><tr><td colspan="5">Carregando...</td></tr></tbody>
+  </table>
+</div>
+
+<!-- Cadastros › Serviços: formulário do serviço e associação com materiais (SCRIPT/estoque-servicos.js) -->
+<div id="cadastro-servico" data-secao="Cadastros" class="tab-content">
+  <div class="entrada-header">
+    <h2 class="aba-legenda">Serviços</h2>
+    <div class="opcoes-abas">
+      <button class="top-tab2" data-tab="requisitantes" data-permissao="estoque_cadastros:excluir">Requisitantes</button>
+      <button class="top-tab2" data-tab="fornecedores" data-permissao="estoque_cadastros:excluir">Fornecedores</button>
+      <button class="top-tab2" data-tab="cadastro-produto" data-permissao="estoque_produtos:excluir">Produtos</button>
+      <button class="top-tab2" style=" color: #A8864F; border: 2px solid #A8864F;" data-tab="cadastro-servico" data-permissao="estoque_servicos:editar estoque_servicos:excluir">Serviços</button>
+      <button class="top-tab2" data-tab="outros" data-permissao="estoque_cadastros:excluir">Parâmetros</button>
+      <button class="top-tab2" data-tab="consultas-kits">Kits</button>
+    </div>
+  </div>
+  <hr class="aba-linha">
+  <form id="serv-form" autocomplete="off">
     <h3 id="serv-form-titulo" style="margin-top:0;">Novo serviço</h3>
+    <div id="serv-form-feedback" class="serv-feedback" hidden></div>
     <div class="serv-form-grade">
       <div><label for="serv-codigo">Código</label><input type="text" id="serv-codigo" maxlength="30"></div>
       <div class="serv-campo-nome"><label for="serv-nome">Serviço <span class="obrigatorio">*</span></label><input type="text" id="serv-nome" maxlength="160" required placeholder="Ex.: Instalação de controlador"></div>
@@ -1175,13 +1198,9 @@
     <button type="button" id="serv-assoc-add" class="btn-secundario">+ Material</button>
     <div style="display:flex; gap:10px; margin-top:14px;">
       <button type="submit" class="btn-primario">Salvar serviço</button>
-      <button type="button" id="serv-cancelar" class="btn-secundario">Cancelar</button>
+      <button type="button" id="serv-cancelar" class="btn-secundario">Limpar</button>
     </div>
   </form>
-  <table id="serv-tabela" class="estilo-tabela">
-    <thead><tr><th>Código</th><th>Serviço</th><th>Unidade</th><th>Materiais associados</th><th></th></tr></thead>
-    <tbody><tr><td colspan="5">Carregando...</td></tr></tbody>
-  </table>
 </div>
 
 <div id="consultas-produtos" data-secao="Cadastros" class="tab-content">
@@ -1297,6 +1316,7 @@
           <button class="top-tab2" data-tab="requisitantes" data-permissao="estoque_cadastros:excluir">Requisitantes</button>
           <button class="top-tab2" data-tab="fornecedores" data-permissao="estoque_cadastros:excluir">Fornecedores</button>
           <button class="top-tab2" data-tab="cadastro-produto" data-permissao="estoque_produtos:excluir">Produtos</button>
+          <button class="top-tab2" data-tab="cadastro-servico" data-permissao="estoque_servicos:editar estoque_servicos:excluir">Serviços</button>
           <button class="top-tab2" data-tab="outros" data-permissao="estoque_cadastros:excluir">Parâmetros</button>
           <button class="top-tab2" style=" color: #A8864F; border: 2px solid #A8864F;" data-tab="consultas-kits">Kits</button>
         </div>
@@ -1377,6 +1397,7 @@
           <button class="top-tab2" data-tab="requisitantes" data-permissao="estoque_cadastros:excluir">Requisitantes</button>
           <button class="top-tab2"  data-tab="fornecedores" data-permissao="estoque_cadastros:excluir">Fornecedores</button>
           <button class="top-tab2" style=" color: #A8864F; border: 2px solid #A8864F;" data-tab="cadastro-produto" data-permissao="estoque_produtos:excluir">Produtos</button>
+          <button class="top-tab2" data-tab="cadastro-servico" data-permissao="estoque_servicos:editar estoque_servicos:excluir">Serviços</button>
           <button class="top-tab2" data-tab="outros" data-permissao="estoque_cadastros:excluir">Parâmetros</button>
           <button id="btn-kits-produtos" class="top-tab2" data-tab="consultas-kits" style="margin-left: 12px;">Kits</button>
         </div>
@@ -1524,6 +1545,7 @@
         <button class="top-tab2" data-tab="requisitantes" data-permissao="estoque_cadastros:excluir">Requisitantes</button>
         <button class="top-tab2" data-tab="fornecedores" data-permissao="estoque_cadastros:excluir">Fornecedores</button>
         <button class="top-tab2" data-tab="cadastro-produto" data-permissao="estoque_produtos:excluir">Produtos</button>
+        <button class="top-tab2" data-tab="cadastro-servico" data-permissao="estoque_servicos:editar estoque_servicos:excluir">Serviços</button>
         <button class="top-tab2" style="color: #A8864F; border: 2px solid #A8864F;" data-tab="outros" data-permissao="estoque_cadastros:excluir">Parâmetros</button>
         <button id="btn-kits-parametros" class="top-tab2" data-tab="consultas-kits" style="margin-left: 12px;">Kits</button>
       </div>
@@ -1616,7 +1638,7 @@ document.addEventListener('DOMContentLoaded', function() {
   <script src="../SCRIPT/ficha-registro.js?v=6"></script>
   <script src="../SCRIPT/filtros-tabela.js?v=11"></script>
   <script src="../SCRIPT/paginacao-tabelas.js?v=2"></script>
-  <script src="../SCRIPT/navegacao-subabas.js?v=7"></script>
+  <script src="../SCRIPT/navegacao-subabas.js?v=8"></script>
   <script src="../SCRIPT/configuracoes.js?v=9"></script>
   <script src="../SCRIPT/protecao-print.js?v=3"></script>
   <script src="../SCRIPT/clima-ferro.js?v=14"></script>
@@ -1634,7 +1656,7 @@ document.addEventListener('DOMContentLoaded', function() {
   <script src="../SCRIPT/estoque-transferencia.js?v=2"></script>
   <script src="../SCRIPT/parametros-estoque.js?v=4"></script>
   <script src="../SCRIPT/estoque-devolucoes-os.js?v=2"></script>
-  <script src="../SCRIPT/estoque-servicos.js?v=3"></script>
+  <script src="../SCRIPT/estoque-servicos.js?v=4"></script>
   <script src="../SCRIPT/pre-tranferencia.js"></script>
 
 

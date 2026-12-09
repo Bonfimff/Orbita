@@ -34,7 +34,8 @@
   }
 
   function aviso(msg, tipo) {
-    const el = $('serv-feedback');
+    const noCadastro = $('cadastro-servico')?.classList.contains('active');
+    const el = $(noCadastro ? 'serv-form-feedback' : 'serv-feedback');
     if (!el) return;
     el.textContent = msg;
     el.className = 'serv-feedback ' + (tipo === 'erro' ? 'erro' : 'ok');
@@ -106,7 +107,17 @@
     return div;
   }
 
-  function abrirForm(servico) {
+  // Cadastro e edição ficam em Cadastros › Serviços.
+  function irParaCadastro() {
+    const menu = document.querySelector('.tab-btn[data-tab="requisitantes"]');
+    if (menu && !menu.classList.contains('active')) menu.click();
+    const sub = document.querySelector('#cadastro-servico .top-tab2[data-tab="cadastro-servico"]');
+    if (sub) sub.click();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function abrirForm(servico, navegar) {
+    if (navegar !== false) irParaCadastro();
     editando = servico || null;
     carregarProdutos();
     $('serv-form-titulo').textContent = servico ? 'Editar serviço' : 'Novo serviço';
@@ -119,13 +130,11 @@
     box.innerHTML = '';
     (servico?.materiais || []).forEach((m) => box.appendChild(linhaMaterial(m)));
     if (!box.children.length) box.appendChild(linhaMaterial(null));
-    $('serv-form').hidden = false;
-    $('serv-nome').focus();
+    setTimeout(() => $('serv-nome')?.focus(), 50);
   }
 
   function fecharForm() {
-    editando = null;
-    $('serv-form').hidden = true;
+    abrirForm(null, false);
   }
 
   function produtoPorNome(nome) {
@@ -159,8 +168,8 @@
     try {
       if (editando) await api('PUT', '/servicos/' + editando.id, corpo);
       else await api('POST', '/servicos', corpo);
-      aviso('Serviço salvo.', 'ok');
       fecharForm();
+      aviso('Serviço salvo. Ele aparece em Consulta › Serviços.', 'ok');
       carregar();
     } catch (err) {
       aviso(err.message, 'erro');
@@ -184,15 +193,16 @@
     if (!aba) return;
     const estilo = document.createElement('style');
     estilo.textContent = `
-      .serv-toolbar { display:flex; gap:10px; align-items:center; margin-bottom:12px; flex-wrap:wrap; }
-      .serv-toolbar input { flex:1; min-width:200px; }
+      .serv-toolbar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:18px 0 12px; }
+      .serv-toolbar input { flex:1 1 200px; min-width:0; padding:9px 11px; border:1px solid #d9dde1; border-radius:8px; font-size:14px; background:#fff; }
+      .serv-toolbar button { flex:0 0 auto; }
       .serv-chip { display:inline-block; padding:2px 8px; margin:2px 0; border-radius:10px; font-size:12px; border:1px solid; white-space:nowrap; }
       .serv-chip-obrigatoria { border-color:#16a34a; color:#166534; background:#f0fdf4; }
       .serv-chip-consulta { border-color:#d97706; color:#92400e; background:#fffbeb; }
       .serv-inativo td { opacity:.55; }
       .serv-acoes { white-space:nowrap; }
       .serv-acoes button { padding:4px 10px; }
-      #serv-form { border:1px solid #e5e7eb; border-radius:10px; padding:14px; margin-bottom:14px; background:#fafafa; }
+      #serv-form { max-width:900px; }
       .serv-form-grade { display:flex; flex-wrap:wrap; gap:10px; }
       .serv-form-grade > div { flex:1 1 120px; min-width:0; }
       .serv-form-grade > div.serv-campo-nome { flex:3 1 220px; }
@@ -214,6 +224,11 @@
 
     $('serv-novo')?.addEventListener('click', () => abrirForm(null));
     $('serv-cancelar')?.addEventListener('click', fecharForm);
+    // Entrou em Cadastros › Serviços pelo menu: formulário limpo de novo serviço.
+    document.querySelectorAll('.top-tab2[data-tab="cadastro-servico"]').forEach((b) => b.addEventListener('click', (e) => {
+      if (e.isTrusted) abrirForm(null, false);
+    }));
+    abrirForm(null, false);
     $('serv-form')?.addEventListener('submit', salvar);
     $('serv-assoc-add')?.addEventListener('click', () => $('serv-assoc-lista').appendChild(linhaMaterial(null)));
     $('serv-assoc-lista')?.addEventListener('click', (e) => {
@@ -246,26 +261,50 @@
     aba.hidden = true;
     const nav = document.createElement('div');
     nav.className = 'opcoes-abas cad-subabas consulta-subabas';
-    nav.innerHTML = '<button type="button" class="top-tab2 ativo active" data-consulta="busca-geral" data-permissao="estoque_produtos:ver estoque_movimentacoes:ver">Produtos e movimentações</button>'
-      + '<button type="button" class="top-tab2" data-consulta="servicos" data-permissao="estoque_servicos:ver">Serviços</button>';
+    nav.innerHTML = '<button type="button" class="top-tab2 ativo active" data-consulta="produtos" data-permissao="estoque_produtos:ver">Produtos</button>'
+      + '<button type="button" class="top-tab2" data-consulta="servicos" data-permissao="estoque_servicos:ver">Serviços</button>'
+      + '<button type="button" class="top-tab2" data-consulta="movimentacoes" data-permissao="estoque_movimentacoes:ver estoque_produtos:ver">Movimentações</button>';
     busca.append(nav, painelBusca, aba);
+    // "Buscar em" mostra só as opções da pílula escolhida.
+    const GRUPOS = {
+      produtos: ['produtos', 'kits', 'fornecedores', 'requisitantes'],
+      movimentacoes: ['entradas', 'retiradas', 'devolucoes'],
+    };
+    const tipo = $('tipo-busca');
+    const filtrarTipos = (grupo) => {
+      if (!tipo || !GRUPOS[grupo]) return;
+      [...tipo.options].forEach((o) => {
+        const fora = !GRUPOS[grupo].includes(o.value);
+        o.hidden = fora;
+        o.disabled = fora;
+      });
+      if (!GRUPOS[grupo].includes(tipo.value)) {
+        tipo.value = GRUPOS[grupo][0];
+        tipo.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    };
     const mostrar = (qual) => {
       nav.querySelectorAll('[data-consulta]').forEach((b) => {
         b.classList.toggle('ativo', b.dataset.consulta === qual);
         b.classList.toggle('active', b.dataset.consulta === qual);
       });
-      painelBusca.hidden = qual !== 'busca-geral';
+      painelBusca.hidden = qual === 'servicos';
       aba.hidden = qual !== 'servicos';
       if (qual === 'servicos') carregar();
+      else filtrarTipos(qual);
     };
+    filtrarTipos('produtos');
     nav.addEventListener('click', (e) => {
       const b = e.target.closest('[data-consulta]');
       if (b) mostrar(b.dataset.consulta);
     });
     // Sem acesso à busca geral: abre direto em Serviços.
     setTimeout(() => {
-      const geral = nav.querySelector('[data-consulta="busca-geral"]');
-      if (geral && geral.classList.contains('sem-permissao')) mostrar('servicos');
+      const geral = nav.querySelector('[data-consulta="produtos"]');
+      if (geral && geral.classList.contains('sem-permissao')) {
+        const livre = [...nav.querySelectorAll('[data-consulta]')].find((x) => !x.classList.contains('sem-permissao'));
+        if (livre) mostrar(livre.dataset.consulta);
+      }
     }, 500);
     if (location.hash === '#servicos') {
       document.querySelector('.tab-btn[data-tab="busca"]')?.click();
