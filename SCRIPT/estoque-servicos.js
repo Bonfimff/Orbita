@@ -222,9 +222,47 @@
       const ex = e.target.closest('[data-serv-excluir]');
       if (ex) excluir(Number(ex.dataset.servExcluir));
     });
-    // Carrega quando a aba é aberta.
-    document.querySelectorAll('.tab-btn[data-tab="servicos"]').forEach((b) => b.addEventListener('click', carregar));
-    if (aba.classList.contains('active')) carregar();
+    montarSubabas(aba);
+  }
+
+  // Serviços fica dentro de Estoque › Consulta, numa pílula ao lado da busca.
+  function montarSubabas(aba) {
+    const busca = $('busca');
+    if (!busca) return;
+    const legenda = busca.querySelector(':scope > .aba-legenda');
+    const linha = busca.querySelector(':scope > .aba-linha');
+    const painelBusca = document.createElement('div');
+    painelBusca.id = 'busca-painel-geral';
+    [...busca.children].forEach((filho) => { if (filho !== legenda && filho !== linha) painelBusca.appendChild(filho); });
+    aba.classList.remove('tab-content');
+    aba.hidden = true;
+    const nav = document.createElement('div');
+    nav.className = 'opcoes-abas cad-subabas consulta-subabas';
+    nav.innerHTML = '<button type="button" class="top-tab2 ativo active" data-consulta="busca-geral" data-permissao="estoque_produtos:ver estoque_movimentacoes:ver">Produtos e movimentações</button>'
+      + '<button type="button" class="top-tab2" data-consulta="servicos" data-permissao="estoque_servicos:ver">Serviços</button>';
+    busca.append(nav, painelBusca, aba);
+    const mostrar = (qual) => {
+      nav.querySelectorAll('[data-consulta]').forEach((b) => {
+        b.classList.toggle('ativo', b.dataset.consulta === qual);
+        b.classList.toggle('active', b.dataset.consulta === qual);
+      });
+      painelBusca.hidden = qual !== 'busca-geral';
+      aba.hidden = qual !== 'servicos';
+      if (qual === 'servicos') carregar();
+    };
+    nav.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-consulta]');
+      if (b) mostrar(b.dataset.consulta);
+    });
+    // Sem acesso à busca geral: abre direto em Serviços.
+    setTimeout(() => {
+      const geral = nav.querySelector('[data-consulta="busca-geral"]');
+      if (geral && geral.classList.contains('sem-permissao')) mostrar('servicos');
+    }, 500);
+    if (location.hash === '#servicos') {
+      document.querySelector('.tab-btn[data-tab="busca"]')?.click();
+      mostrar('servicos');
+    }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
