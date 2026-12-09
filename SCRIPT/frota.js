@@ -259,9 +259,11 @@
     const tbody = document.querySelector('#frota-tabela-veiculos-mapa tbody');
     if (!tbody) return;
     if (!itens.length) {
-      tbody.innerHTML = '<tr><td colspan="6">Nenhum veículo no mapa.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7">Nenhum veículo no mapa.</td></tr>';
       return;
     }
+    const podeOcultar = typeof window.temPermissao !== 'function'
+      || window.temPermissao('frota_veiculos', 'editar') || window.temPermissao('frota_status', 'editar');
     const ordenados = itens.slice().sort((a, b) => String(a.veiculo.placa || '').localeCompare(String(b.veiculo.placa || '')));
     tbody.innerHTML = ordenados.map((item, i) => {
       const v = item.veiculo;
@@ -270,7 +272,9 @@
       let quando = item.posicaoReal ? 'Cadastro' : 'Sem posição';
       const d = v.posicao_em ? new Date(v.posicao_em) : null;
       if (d && !isNaN(d)) quando = d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-      return `<tr class="frota-veiculo-linha" data-i="${i}" tabindex="0" title="Mostrar no mapa">
+      const oculto = !item.marker;
+      return `<tr class="frota-veiculo-linha${oculto ? ' frota-veiculo-oculto' : ''}" data-i="${i}" tabindex="0" title="${oculto ? 'Fora do mapa' : 'Mostrar no mapa'}">
+        <td class="frota-col-mapa"><input type="checkbox" class="frota-exibir-mapa" data-i="${i}" ${oculto ? '' : 'checked'} ${podeOcultar ? '' : 'disabled'} title="Exibir no mapa" aria-label="Exibir ${escapeHtml(v.placa || 'veículo')} no mapa"></td>
         <td>${escapeHtml(v.placa || 'Sem placa')}</td>
         <td>${escapeHtml([v.marca, v.modelo].filter(Boolean).join(' ') || '-')}</td>
         <td>${escapeHtml(v.tipo_veiculo || '-')}</td>
@@ -281,20 +285,50 @@
     }).join('');
     const mostrar = (linha) => {
       const item = ordenados[Number(linha.dataset.i)];
-      if (!item || !frotaMapa) return;
+      if (!item || !item.marker || !frotaMapa) return;
       document.getElementById('frota-mapa-regiao').scrollIntoView({ behavior: 'smooth', block: 'center' });
       frotaMapa.setView(item.marker.getLatLng(), Math.max(frotaMapa.getZoom(), 16));
       item.marker.openPopup();
     };
+    tbody.querySelectorAll('.frota-exibir-mapa').forEach((caixa) => {
+      caixa.addEventListener('click', (e) => e.stopPropagation());
+      caixa.addEventListener('keydown', (e) => e.stopPropagation());
+      caixa.addEventListener('change', () => alterarExibicaoMapa(ordenados[Number(caixa.dataset.i)].veiculo, caixa));
+    });
     tbody.querySelectorAll('.frota-veiculo-linha').forEach((linha) => {
       linha.addEventListener('click', () => mostrar(linha));
       linha.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); mostrar(linha); } });
     });
   }
 
+  async function alterarExibicaoMapa(veiculo, caixa) {
+    const exibir = caixa.checked;
+    caixa.disabled = true;
+    try {
+      const r = await fetch(frotaApiUrl('frota/veiculos/' + veiculo.id + '/mapa'), {
+        method: 'PUT',
+        headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ exibir }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || d.status !== 'ok') throw new Error(d.mensagem || 'Não foi possível alterar a exibição no mapa.');
+      veiculo.exibir_mapa = exibir;
+      renderMapaFrota(ultimaListaMapa);
+    } catch (erro) {
+      caixa.checked = !exibir;
+      caixa.disabled = false;
+      alert(erro.message);
+    }
+  }
+
+  let ultimaListaMapa = [];
   function renderMapaFrota(lista) {
     // Veículo com posição oculta pelo perfil não entra no mapa (nem estimado).
     if (Array.isArray(lista)) lista = lista.filter((v) => !v?.localizacao_oculta);
+    ultimaListaMapa = lista;
+    // Desmarcado na tabela: continua na tabela, mas fora do mapa.
+    const foraDoMapa = Array.isArray(lista) ? lista.filter((v) => v.exibir_mapa === false) : [];
+    if (Array.isArray(lista)) lista = lista.filter((v) => v.exibir_mapa !== false);
     const mapaEl = document.getElementById('frota-mapa-regiao');
     const aviso = document.getElementById('frota-mapa-sem-biblioteca');
     if (!mapaEl) return;
@@ -324,10 +358,11 @@
       frotaMapaCamada.clearLayers();
     }
 
+    const linhasFora = foraDoMapa.map((veiculo) => ({ veiculo, marker: null, status: situacaoOperacional(veiculo), posicaoReal: false }));
     if (!Array.isArray(lista) || !lista.length) {
       frotaMapa.setView(FROTA_MAPA_CENTRO, 11);
       atualizarResumoMapa([]);
-      renderTabelaVeiculosMapa([]);
+      renderTabelaVeiculosMapa(linhasFora);
       setTimeout(() => {
         frotaMapa.invalidateSize();
       }, 40);
@@ -357,7 +392,7 @@
 
     focarFrota();
     atualizarResumoMapa(lista);
-    renderTabelaVeiculosMapa(marcadoresTabela);
+    renderTabelaVeiculosMapa(marcadoresTabela.concat(linhasFora));
     setTimeout(focarFrota, 40);
     setTimeout(abrirFichaPeloLink, 0);
   }

@@ -1063,3 +1063,9 @@ td .frota-status-badge + small { display: block; margin-top: 3px; }
 .frota-icone-mapa-linha { display: flex; align-items: center; gap: 10px; }
 .frota-icone-mapa-linha select { flex: 1; }
 .frota-icone-mapa-previa .mi-pop-foto { float: none; margin: 0; background-repeat: no-repeat; }
+
+/* Checkbox "exibir no mapa" da tabela de veículos */
+.frota-col-mapa { width: 52px; text-align: center; }
+.frota-col-mapa input { width: 18px; height: 18px; cursor: pointer; }
+.frota-veiculo-oculto td:not(.frota-col-mapa) { opacity: .5; }
+.frota-veiculo-oculto { cursor: default; }

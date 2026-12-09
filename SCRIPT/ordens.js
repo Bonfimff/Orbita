@@ -412,7 +412,7 @@ async function renderizarMapaBasesGerenciamento() {
   });
 
   // ---- Veículos: posição do rastreador (estimada quando o veículo não tem) ----
-  veiculos.filter((v) => !v.localizacao_oculta).forEach((veiculo, indice) => {
+  veiculos.filter((v) => !v.localizacao_oculta && v.exibir_mapa !== false).forEach((veiculo, indice) => {
     const temPosicao = veiculo.latitude != null && veiculo.longitude != null;
     const [lat, lng] = temPosicao ? [Number(veiculo.latitude), Number(veiculo.longitude)] : coordenadaEstimativaVeiculo(veiculo.placa, indice);
     const situacao = (veiculo.status === 'Ativo' && veiculo.operacao && !veiculo.operacao.reservado) ? 'Em operação' : (veiculo.status || '-');

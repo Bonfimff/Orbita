@@ -92,7 +92,7 @@
       else marcador.bindPopup(topo);
     });
 
-    veiculos.filter(temPosicao).forEach(v => {
+    veiculos.filter((v) => temPosicao(v) && v.exibir_mapa !== false).forEach(v => {
       const sit = situacao(v);
       const os = v.operacao && !v.operacao.reservado
         ? `<br>${escapar(v.operacao.numero_os || 'O.S. #' + v.operacao.ordem_id)}`
