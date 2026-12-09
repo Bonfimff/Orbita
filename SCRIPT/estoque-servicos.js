@@ -37,7 +37,8 @@
 
   function aviso(msg, tipo) {
     const noCadastro = $('cadastro-servico')?.classList.contains('active');
-    const el = $(noCadastro ? 'serv-form-feedback' : 'serv-feedback');
+    const noProduto = $('cadastro-produto')?.classList.contains('active');
+    const el = $(noProduto ? 'serv-ponteiros-feedback' : noCadastro ? 'serv-form-feedback' : 'serv-feedback');
     if (!el) return;
     el.textContent = msg;
     el.className = 'serv-feedback ' + (tipo === 'erro' ? 'erro' : 'ok');
@@ -334,7 +335,7 @@
       const sel = e.target.closest('.serv-ponteiro-produto');
       if (sel) ligarPonteiro(sel);
     });
-    document.querySelectorAll('.top-tab2[data-tab="cadastro-servico"]').forEach((b) => b.addEventListener('click', () => carregar()));
+    document.querySelectorAll('.top-tab2[data-tab="cadastro-servico"], .top-tab2[data-tab="cadastro-produto"], .tab-btn[data-tab="cadastro-produto"]').forEach((b) => b.addEventListener('click', () => carregar()));
     document.querySelector('#serv-tabela tbody')?.addEventListener('click', (e) => {
       const ed = e.target.closest('[data-serv-editar]');
       if (ed) { abrirForm(servicos.find((s) => s.id === Number(ed.dataset.servEditar))); return; }

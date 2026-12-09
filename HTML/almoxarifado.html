@@ -232,7 +232,7 @@
           </div>
           <div class="busca-controle-item busca-texto-item" id="busca-texto">
             <label for="busca-texto-produto">Buscar:</label>
-            <input type="search" id="busca-texto-produto" placeholder="Nome do produto ou ponteiro (ex.: 1.12)" autocomplete="off">
+            <input type="search" id="busca-texto-produto" placeholder="Nome, etiqueta ou ponteiro (ex.: 1.12)" autocomplete="off">
           </div>
           <div class="busca-controle-item" id="busca-contrato">
             <label for="contrato-produto-consulta">Contrato:</label>
@@ -297,7 +297,9 @@
               <tr>
                 <th data-coluna="id">ID</th>
                 <th data-coluna="ponteiro" title="Código do item no contrato">Ponteiro</th>
+                <th data-coluna="descricao-contrato" title="Nome oficial do material no contrato (sai no relatório e no fechamento da O.S.)">Descrição no contrato</th>
                 <th data-coluna="nome-produto">Nome do Produto</th>
+                <th data-coluna="etiquetas" title="Apelidos para facilitar a busca">Etiquetas</th>
                 <th data-coluna="codigo">Código</th>
                 <th data-coluna="marca">Marca</th>
                 <th data-coluna="categoria">Categoria</th>
@@ -1181,12 +1183,6 @@
     <thead><tr><th>Ponteiro</th><th>Serviço</th><th>Un.</th><th>Contratado</th><th>Contrato</th><th>Materiais associados</th><th></th></tr></thead>
     <tbody><tr><td colspan="7">Carregando...</td></tr></tbody>
   </table>
-  <h3 class="serv-subtitulo">Materiais do contrato</h3>
-  <p class="serv-ajuda">Ponteiro de cada material de fornecimento do contrato e o produto do estoque ligado a ele. É o que aparece na coluna Item dos materiais no relatório.</p>
-  <table id="serv-ponteiros-consulta" class="estilo-tabela">
-    <thead><tr><th>Ponteiro</th><th>Material (descrição do contrato)</th><th>Un.</th><th>Contratado</th><th>Produto do estoque</th></tr></thead>
-    <tbody><tr><td colspan="5">Carregando...</td></tr></tbody>
-  </table>
 </div>
 
 <!-- Cadastros › Serviços: formulário do serviço e associação com materiais (SCRIPT/estoque-servicos.js) -->
@@ -1224,12 +1220,6 @@
       <button type="button" id="serv-cancelar" class="btn-secundario">Limpar</button>
     </div>
   </form>
-  <h3 class="serv-subtitulo">Materiais do contrato</h3>
-  <p class="serv-ajuda">Ligue cada ponteiro de material do contrato ao produto do estoque. Contrato: <select id="serv-ponteiros-contrato" aria-label="Contrato dos ponteiros"></select></p>
-  <table id="serv-ponteiros-cadastro" class="estilo-tabela">
-    <thead><tr><th>Ponteiro</th><th>Material (descrição do contrato)</th><th>Un.</th><th>Contratado</th><th>Produto do estoque</th></tr></thead>
-    <tbody><tr><td colspan="5">Carregando...</td></tr></tbody>
-  </table>
 </div>
 
 <div id="consultas-produtos" data-secao="Cadastros" class="tab-content">
@@ -1441,7 +1431,7 @@
             <input type="text" id="nome-produto" name="nome-produto" required />
             </div>
             <div>
-            <label for="outros-nomes-produto">OUTROS NOMES</label>
+            <label for="outros-nomes-produto">ETIQUETAS (APELIDOS)</label>
             <input type="text" id="outros-nomes-produto" name="outros-nomes-produto" placeholder="Separe por vírgula. Ex.: enforca gato, abraçadeira pequena" />
             </div>
             <div>
@@ -1564,6 +1554,15 @@
         </div>
         <input type="file" id="input-carregar-nota-cadastro" accept=".xml" style="display: none;">
       </form>
+      <div data-permissao="estoque_servicos:editar">
+  <h3 class="serv-subtitulo">Ponteiros dos materiais do contrato</h3>
+  <div id="serv-ponteiros-feedback" class="serv-feedback" hidden></div>
+  <p class="serv-ajuda">Ligue cada ponteiro da lista do contrato ao produto. A descrição do contrato é o nome que sai no relatório e no fechamento da O.S.; as etiquetas só ajudam na busca. Contrato: <select id="serv-ponteiros-contrato" aria-label="Contrato dos ponteiros"></select></p>
+  <table id="serv-ponteiros-cadastro" class="estilo-tabela">
+    <thead><tr><th>Ponteiro</th><th>Material (descrição do contrato)</th><th>Un.</th><th>Contratado</th><th>Produto do estoque</th></tr></thead>
+    <tbody><tr><td colspan="5">Carregando...</td></tr></tbody>
+  </table>
+      </div>
     </div>
 
     <!-- Aba Outros -->
@@ -1644,7 +1643,7 @@
  <script src="../SCRIPT/config.js?v=3"></script>
  <script src="../SCRIPT/xlsx.full.min.js"></script>
  <script src="../SCRIPT/exportar-tabela.js?v=4"></script>
- <script src="../SCRIPT/almoxarifado.js?v=27"></script>
+ <script src="../SCRIPT/almoxarifado.js?v=28"></script>
 <script>
 // Exibe campos extras de produtos apenas quando "produtos" está selecionado
 document.addEventListener('DOMContentLoaded', function() {
@@ -1685,7 +1684,7 @@ document.addEventListener('DOMContentLoaded', function() {
   <script src="../SCRIPT/estoque-transferencia.js?v=2"></script>
   <script src="../SCRIPT/parametros-estoque.js?v=4"></script>
   <script src="../SCRIPT/estoque-devolucoes-os.js?v=3"></script>
-  <script src="../SCRIPT/estoque-servicos.js?v=8"></script>
+  <script src="../SCRIPT/estoque-servicos.js?v=9"></script>
   <script src="../SCRIPT/pre-tranferencia.js"></script>
 
 

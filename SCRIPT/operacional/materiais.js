@@ -59,6 +59,11 @@
     caixa._t = setTimeout(() => { caixa.hidden = true; }, 6000);
   }
 
+  // Nome oficial do material no contrato (descrição da lista), com o ponteiro.
+  function nomeMaterial(nome, ponteiro) {
+    return (ponteiro ? '<strong>' + escapar(ponteiro) + '</strong> - ' : '') + escapar(nome);
+  }
+
   function osFechada() {
     const st = (elemento('edit-os-status-atual') || {}).value || '';
     return st === 'Finalizada' || st === 'Cancelada';
@@ -79,7 +84,7 @@
     }
     const fechada = osFechada();
     const linhasFora = fora.map((m) => '<tr class="mat-fora">'
-      + '<td>' + escapar(m.nome_produto) + ' <small class="mat-origem">fora do despacho</small></td>'
+      + '<td>' + nomeMaterial(m.nome_contrato || m.nome_produto, m.ponteiro) + ' <small class="mat-origem">fora do despacho</small></td>'
       + '<td>' + escapar(m.unidade || '-') + '</td>'
       + '<td class="mat-num">—</td>'
       + '<td class="mat-num">' + fmt(m.quantidade) + '</td>'
@@ -101,7 +106,7 @@
       + itens.map((d, i) => {
         const semCadastro = !d.produto_id;
         return '<tr' + (semCadastro ? ' class="mat-sem-cadastro" title="Item fora do cadastro do estoque"' : '') + '>'
-          + '<td>' + escapar(d.nome) + '</td>'
+          + '<td>' + nomeMaterial(d.nome_contrato || d.nome, d.ponteiro) + '</td>'
           + '<td>' + escapar(d.unidade || '-') + '</td>'
           + '<td class="mat-num">' + fmt(d.despachado) + '</td>'
           + '<td class="mat-num"><input type="number" class="mat-usado" data-i="' + i + '" min="0" max="' + num(d.despachado)
@@ -169,7 +174,7 @@
       const acao = !fechada && m.status === 'utilizado'
         ? '<button type="button" class="btn-secundario btn-sm os-op-mat-estornar" data-id="' + m.id + '" title="Remove o lançamento; a quantidade fica pendente de devolução no Estoque">Remover</button>'
         : '';
-      return '<div class="os-op-card mat-card"><div><strong>' + escapar(m.nome_produto) + '</strong> · '
+      return '<div class="os-op-card mat-card"><div><strong>' + nomeMaterial(m.nome_contrato || m.nome_produto, m.ponteiro) + '</strong> · '
         + fmt(m.quantidade) + ' ' + escapar(m.unidade || '')
         + ' <span class="mat-origem">' + escapar(origem) + ' · ' + escapar(STATUS_ROTULO[m.status] || m.status) + '</span></div>'
         + acao + '</div>';

@@ -621,14 +621,16 @@ document.addEventListener('DOMContentLoaded', function () {
         tr.hidden = Boolean(termo) && !texto.includes(termo);
       });
     };
-    filtrar('Lista-dos-produtos', ['ponteiro', 'nome-produto', 'codigo']);
+    filtrar('Lista-dos-produtos', ['ponteiro', 'descricao-contrato', 'nome-produto', 'etiquetas', 'codigo']);
     filtrar('tabela-kits-lista', ['nome-do-kit', 'produto']);
   }
   (function ligarBuscaTexto() {
     const campo = document.getElementById('busca-texto-produto');
     if (!campo) return;
     const estilo = document.createElement('style');
-    estilo.textContent = '#Lista-dos-produtos tr[hidden], #tabela-kits-lista tr[hidden] { display: none !important; }';
+    estilo.textContent = '#Lista-dos-produtos tr[hidden], #tabela-kits-lista tr[hidden] { display: none !important; }'
+      + ' .etiqueta-produto { display:inline-block; margin:1px 2px; padding:1px 8px; border-radius:999px; background:#f3ede0; color:#6b5523; font-size:12px; white-space:nowrap; }'
+      + ' #Lista-dos-produtos td.col-desc-contrato { min-width:260px; font-size:13px; }';
     document.head.appendChild(estilo);
     campo.addEventListener('input', filtrarPorTexto);
     campo.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
@@ -708,7 +710,9 @@ document.addEventListener('DOMContentLoaded', function () {
           const colunaVisivel = () => true;
           if (colunaVisivel('id')) row.innerHTML += `<td data-coluna="id">${produto.id}</td>`;
           if (colunaVisivel('ponteiro')) row.innerHTML += `<td data-coluna="ponteiro"><strong>${produto.ponteiro || ''}</strong></td>`;
+          if (colunaVisivel('descricao-contrato')) row.innerHTML += `<td data-coluna="descricao-contrato" class="col-desc-contrato">${produto.descricao_contrato || ''}</td>`;
           if (colunaVisivel('nome-produto')) row.innerHTML += `<td data-coluna="nome-produto">${produto.nome_produto}</td>`;
+          if (colunaVisivel('etiquetas')) row.innerHTML += `<td data-coluna="etiquetas">${(produto.etiquetas || []).map((e) => `<span class="etiqueta-produto">${e}</span>`).join(' ')}</td>`;
           if (colunaVisivel('codigo')) row.innerHTML += `<td data-coluna="codigo">${produto.codigo || ''}</td>`;
           if (colunaVisivel('marca')) row.innerHTML += `<td data-coluna="marca">${produto.marca || ''}</td>`;
           if (colunaVisivel('categoria')) row.innerHTML += `<td data-coluna="categoria">${produto.categoria || ''}</td>`;
@@ -873,7 +877,9 @@ document.addEventListener('DOMContentLoaded', function () {
               const colunaVisivel = () => true;
               if (colunaVisivel('id')) row.innerHTML += `<td data-coluna="id">${produto.id}</td>`;
               if (colunaVisivel('ponteiro')) row.innerHTML += `<td data-coluna="ponteiro"><strong>${produto.ponteiro || ''}</strong></td>`;
+              if (colunaVisivel('descricao-contrato')) row.innerHTML += `<td data-coluna="descricao-contrato" class="col-desc-contrato">${produto.descricao_contrato || ''}</td>`;
               if (colunaVisivel('nome-produto')) row.innerHTML += `<td data-coluna="nome-produto">${produto.nome_produto}</td>`;
+              if (colunaVisivel('etiquetas')) row.innerHTML += `<td data-coluna="etiquetas">${(produto.etiquetas || []).map((e) => `<span class="etiqueta-produto">${e}</span>`).join(' ')}</td>`;
               if (colunaVisivel('codigo')) row.innerHTML += `<td data-coluna="codigo">${produto.codigo || ''}</td>`;
               if (colunaVisivel('marca')) row.innerHTML += `<td data-coluna="marca">${produto.marca || ''}</td>`;
               if (colunaVisivel('categoria')) row.innerHTML += `<td data-coluna="categoria">${produto.categoria || ''}</td>`;
@@ -2191,7 +2197,9 @@ if (previewImgEntrada && inputImagemEntrada) {
   const colunasProdutos = [
     { id: 'id', label: 'ID' },
     { id: 'ponteiro', label: 'Ponteiro' },
+    { id: 'descricao-contrato', label: 'Descrição no contrato' },
     { id: 'nome-produto', label: 'Nome do Produto' },
+    { id: 'etiquetas', label: 'Etiquetas' },
     { id: 'codigo', label: 'Código' },
     { id: 'marca', label: 'Marca' },
     { id: 'categoria', label: 'Categoria' },
