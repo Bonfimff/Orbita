@@ -6,7 +6,7 @@
 // computador para enviar e atalhos do teclado (F2, Delete, Ctrl+C/X/V/A,
 // Enter, Backspace, Alt+←/→). No celular, toque longo abre o menu.
 //
-// Uso: Explorador.montar(elemento, { base: '/equipamentos/1', podeAlterar, dados })
+// Uso: Explorador.montar(elemento, { base: '/equipamentos/1', podeAlterar, dados, sistema })
 //   base: rotas {base}/arquivos, {base}/arquivos/<id>[/copiar], {base}/pastas[/<id>[/copiar]]
 //   dados: { pastas: [...], arquivos: [...] } já carregados (opcional)
 //   acima: { rotulo, aoSubir } (opcional) - um nível acima da raiz, fora deste
@@ -73,7 +73,9 @@
 
   function montar(raiz, opcoes) {
     const base = opcoes.base;
-    const podeAlterar = !!opcoes.podeAlterar;
+    const podeBase = !!opcoes.podeAlterar;
+    // Pastas automáticas (só leitura), ex.: O.S. e fotos das O.S. do equipamento.
+    let sistema = opcoes.sistema || { pastas: [], arquivos: [] };
     let dados = opcoes.dados || { pastas: [], arquivos: [] };
     let atual = null;          // id da pasta aberta (null = raiz)
     let voltar = [];
@@ -93,7 +95,7 @@
         </div>
         <nav class="exp-caminho" aria-label="Local"></nav>
         <div class="exp-acoes">
-          ${podeAlterar ? `<button type="button" class="exp-btn exp-btn-texto" data-exp="nova-pasta" title="Nova pasta">${iconePasta(false, false)}<span>Nova pasta</span></button>
+          ${podeAlterar() ? `<button type="button" class="exp-btn exp-btn-texto" data-exp="nova-pasta" title="Nova pasta">${iconePasta(false, false)}<span>Nova pasta</span></button>
           <button type="button" class="exp-btn exp-btn-texto" data-exp="enviar" title="Enviar arquivos"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><span>Enviar</span></button>` : ''}
           <button type="button" class="exp-btn" data-exp="modo" title="Alternar Ícones / Detalhes" aria-label="Alternar exibição"></button>
           <button type="button" class="ajuda-contextual exp-ajuda" data-ajuda="explorador" aria-label="Ver no manual" title="Ver no manual">i</button>
@@ -110,10 +112,19 @@
     const entrada = raiz.querySelector('.exp-entrada');
 
     // ------------------------------------------------------------ dados
-    const pastaPor = (id) => dados.pastas.find((p) => p.id === id);
+    const todasPastas = () => dados.pastas.concat(sistema.pastas || []);
+    const todosArquivos = () => dados.arquivos.concat(sistema.arquivos || []);
+    const pastaPor = (id) => todasPastas().find((p) => p.id === id);
+    function emSistema(id) {
+      let p = id === null || id === undefined ? null : pastaPor(id);
+      while (p) { if (p.sistema) return true; p = pastaPor(p.pai_id); }
+      return false;
+    }
+    function podeAlterar() { return podeBase && !emSistema(atual); }
+    const doSistema = (itens) => itens.some((i) => i.obj && i.obj.sistema);
     const filhos = (pai) => ({
-      pastas: dados.pastas.filter((p) => (p.pai_id || null) === pai).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true })),
-      arquivos: dados.arquivos.filter((a) => (a.pasta_id || null) === pai).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true })),
+      pastas: todasPastas().filter((p) => (p.pai_id || null) === pai).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true })),
+      arquivos: todosArquivos().filter((a) => (a.pasta_id || null) === pai).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true })),
     });
     function caminhoDe(id) {
       const lista = [];
@@ -123,7 +134,7 @@
     }
     function itemDe(chave) {
       const [t, id] = chave.split(':');
-      return t === 'p' ? { tipo: 'pasta', id: Number(id), obj: pastaPor(Number(id)) } : { tipo: 'arquivo', id: Number(id), obj: dados.arquivos.find((a) => a.id === Number(id)) };
+      return t === 'p' ? { tipo: 'pasta', id: Number(id), obj: pastaPor(Number(id)) } : { tipo: 'arquivo', id: Number(id), obj: todosArquivos().find((a) => a.id === Number(id)) };
     }
 
     function mensagem(texto, erro) {
@@ -160,6 +171,7 @@
       raiz.querySelector('[data-exp="voltar"]').disabled = !voltar.length;
       raiz.querySelector('[data-exp="avancar"]').disabled = !avancar.length;
       raiz.querySelector('[data-exp="acima"]').disabled = atual === null && !opcoes.acima;
+      raiz.querySelectorAll('[data-exp="nova-pasta"], [data-exp="enviar"]').forEach((b) => { b.disabled = !podeAlterar(); });
       raiz.querySelector('[data-exp="modo"]').innerHTML = modo === 'icones'
         ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>'
         : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>';
@@ -167,7 +179,7 @@
       const recortados = transferencia && transferencia.modo === 'recortar' && transferencia.base === base
         ? new Set(transferencia.itens.map((i) => (i.tipo === 'pasta' ? 'p:' : 'a:') + i.id)) : new Set();
       const itemHtml = (chave, nome, icone, data, tipo, tam, extra) => `
-        <div class="exp-item${selecao.has(chave) ? ' sel' : ''}${recortados.has(chave) ? ' recortado' : ''}${extra || ''}" data-chave="${chave}" role="option" aria-selected="${selecao.has(chave)}" draggable="${podeAlterar}">
+        <div class="exp-item${selecao.has(chave) ? ' sel' : ''}${recortados.has(chave) ? ' recortado' : ''}${extra || ''}" data-chave="${chave}" role="option" aria-selected="${selecao.has(chave)}" draggable="${podeAlterar()}">
           <span class="exp-icone">${icone}</span>
           <span class="exp-nome" title="${esc(nome)}">${esc(nome)}</span>
           <span class="exp-col exp-data">${esc(data)}</span>
@@ -220,7 +232,7 @@
     }
 
     async function buscarArquivo(a, tipo) {
-      const resp = await fetch(url(`${base}/arquivos/${a.id}`), { headers: auth() });
+      const resp = await fetch(url(a.url || `${base}/arquivos/${a.id}`), { headers: auth() });
       if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(d.mensagem || 'Não foi possível abrir o arquivo.'); }
       const conteudo = await resp.blob();
       return tipo ? new Blob([conteudo], { type: tipo }) : conteudo;
@@ -320,7 +332,7 @@
     function renomear(chave) {
       const el = area.querySelector(`[data-chave="${chave}"] .exp-nome`);
       const item = itemDe(chave);
-      if (!el || !item.obj || !podeAlterar) return;
+      if (!el || !item.obj || item.obj.sistema || !podeAlterar()) return;
       const original = item.obj.nome;
       const campo = document.createElement('textarea');
       campo.className = 'exp-renomear';
@@ -354,6 +366,7 @@
     }
 
     async function excluir(itens) {
+      itens = itens.filter((i) => !(i.obj && i.obj.sistema));
       if (!itens.length) return;
       const pastas = itens.filter((i) => i.tipo === 'pasta').length;
       const texto = itens.length === 1
@@ -369,6 +382,7 @@
     }
 
     function guardar(modoTransferencia, itens) {
+      itens = itens.filter((i) => !(i.obj && i.obj.sistema));
       if (!itens.length) return;
       guardarTransferencia({
         modo: modoTransferencia, base, origem: opcoes.raizNome || '',
@@ -379,6 +393,9 @@
     }
 
     async function moverOuCopiar(itens, destino, copiar) {
+      itens = itens.filter((i) => !(i.obj && i.obj.sistema));
+      if (!itens.length) return;
+      if (emSistema(destino)) { mensagem('Esta pasta é automática: não recebe arquivos.', true); return; }
       try {
         for (const i of itens) {
           if (i.tipo === 'pasta') {
@@ -395,10 +412,10 @@
       desenhar();
     }
 
-    const podeColarAqui = () => !!(podeAlterar && transferencia && tipoBase(transferencia.base) === tipoBase(base));
+    const podeColarAqui = () => !!(podeAlterar() && transferencia && tipoBase(transferencia.base) === tipoBase(base));
 
     async function colar(destino) {
-      if (!podeColarAqui()) return;
+      if (!podeColarAqui() || emSistema(destino)) return;
       const t = transferencia;
       if (t.base !== base) {
         // Veio de outro equipamento: o servidor copia (ou move) de lá para cá.
@@ -410,7 +427,7 @@
         desenhar();
         return;
       }
-      const itens = t.itens.map((i) => ({ tipo: i.tipo, id: i.id, obj: i.tipo === 'pasta' ? pastaPor(i.id) : dados.arquivos.find((a) => a.id === i.id) })).filter((i) => i.obj);
+      const itens = t.itens.map((i) => ({ tipo: i.tipo, id: i.id, obj: i.tipo === 'pasta' ? pastaPor(i.id) : todosArquivos().find((a) => a.id === i.id) })).filter((i) => i.obj);
       if (t.modo === 'recortar') guardarTransferencia(null);
       await moverOuCopiar(itens, destino, t.modo === 'copiar');
     }
@@ -424,8 +441,9 @@
     }
 
     async function enviar(arquivos, destino) {
-      if (!podeAlterar || !arquivos.length) return;
+      if (!podeAlterar() || !arquivos.length) return;
       const pasta = destino === undefined ? atual : destino;
+      if (emSistema(pasta)) { mensagem('Esta pasta é automática: não recebe arquivos.', true); return; }
       const erros = [];
       let ok = 0;
       for (let i = 0; i < arquivos.length; i++) {
@@ -457,7 +475,7 @@
       if (alvo) {
         if (um) op.push(['abrir', um.tipo === 'pasta' ? 'Abrir' : 'Abrir', true]);
         if (itens.every((i) => i.tipo === 'arquivo')) op.push(['baixar', itens.length > 1 ? 'Baixar ' + itens.length + ' arquivos' : 'Baixar']);
-        if (podeAlterar) {
+        if (podeAlterar() && !doSistema(itens)) {
           op.push('-', ['recortar', 'Recortar', false, 'Ctrl+X'], ['copiar', 'Copiar', false, 'Ctrl+C']);
           if (podeColar && um && um.tipo === 'pasta') op.push(['colar', rotuloColar + ' (dentro)', false, 'Ctrl+V']);
           op.push('-');
@@ -468,7 +486,7 @@
         if (um) op.push('-', ['propriedades', 'Propriedades']);
       } else {
         op.push(['exibir-icones', (modo === 'icones' ? '● ' : '') + 'Exibir como ícones'], ['exibir-detalhes', (modo === 'detalhes' ? '● ' : '') + 'Exibir como detalhes'], ['atualizar', 'Atualizar']);
-        if (podeAlterar) {
+        if (podeAlterar()) {
           op.push('-');
           if (podeColar) op.push(['colar', rotuloColar, false, 'Ctrl+V']);
           op.push(['nova-pasta', 'Nova pasta'], ['enviar', 'Enviar arquivos...'], ['selecionar-tudo', 'Selecionar tudo', false, 'Ctrl+A']);
@@ -508,11 +526,12 @@
           const pilha = [o.id];
           while (pilha.length) {
             const id = pilha.pop();
-            dados.pastas.filter((p) => p.pai_id === id).forEach((p) => { pastas += 1; pilha.push(p.id); });
-            dados.arquivos.filter((a) => a.pasta_id === id).forEach((a) => { arquivos += 1; bytes += a.tamanho || 0; });
+            todasPastas().filter((p) => p.pai_id === id).forEach((p) => { pastas += 1; pilha.push(p.id); });
+            todosArquivos().filter((a) => a.pasta_id === id).forEach((a) => { arquivos += 1; bytes += a.tamanho || 0; });
           }
           return [['Tipo', o.protegida ? 'Pasta protegida' : 'Pasta de arquivos'], ['Contém', `${arquivos} arquivo(s), ${pastas} pasta(s)`], ['Tamanho', tamanho(bytes)], ['Criada em', dataHora(o.criado_em)], ['Criada por', o.criado_por || '-']];
         })()
+        : o.sistema ? [['Tipo', tipoDe(o.nome)[2]], ['Tamanho', tamanho(o.tamanho) || '-'], ['Data', dataHora(o.enviado_em)], ['Legenda', o.legenda || '-'], ['Origem', 'Pasta automática (só leitura)']]
         : [['Tipo', tipoDe(o.nome)[2]], ['Tamanho', tamanho(o.tamanho)], ['Arquivo original', o.arquivo_nome], ['Enviado em', dataHora(o.enviado_em)], ['Enviado por', o.enviado_por || '-'], ['Modificado em', dataHora(o.alterado_em) || '-']];
       alert(o.nome + '\n\n' + linhas.map(([r, v]) => r + ': ' + v).join('\n'));
     }
@@ -613,12 +632,12 @@
       const ctrl = e.ctrlKey || e.metaKey;
       const itens = selecionados();
       if (e.key === 'Enter' && itens.length === 1) { e.preventDefault(); abrir(itens[0]); }
-      else if (e.key === 'Delete' && podeAlterar) { e.preventDefault(); excluir(itens); }
-      else if (e.key === 'F2' && podeAlterar && itens.length === 1) { e.preventDefault(); renomear((itens[0].tipo === 'pasta' ? 'p:' : 'a:') + itens[0].id); }
+      else if (e.key === 'Delete' && podeAlterar() && !doSistema(itens)) { e.preventDefault(); excluir(itens); }
+      else if (e.key === 'F2' && podeAlterar() && itens.length === 1 && !doSistema(itens)) { e.preventDefault(); renomear((itens[0].tipo === 'pasta' ? 'p:' : 'a:') + itens[0].id); }
       else if (ctrl && e.key.toLowerCase() === 'a') { e.preventDefault(); selecao = new Set(chavesVisiveis()); desenhar(); }
-      else if (ctrl && e.key.toLowerCase() === 'c' && podeAlterar) { e.preventDefault(); guardar('copiar', itens); }
-      else if (ctrl && e.key.toLowerCase() === 'x' && podeAlterar) { e.preventDefault(); guardar('recortar', itens); }
-      else if (ctrl && e.key.toLowerCase() === 'v' && podeAlterar) { e.preventDefault(); colar(atual); }
+      else if (ctrl && e.key.toLowerCase() === 'c' && podeAlterar()) { e.preventDefault(); guardar('copiar', itens); }
+      else if (ctrl && e.key.toLowerCase() === 'x' && podeAlterar()) { e.preventDefault(); guardar('recortar', itens); }
+      else if (ctrl && e.key.toLowerCase() === 'v' && podeAlterar()) { e.preventDefault(); colar(atual); }
       else if ((e.key === 'Backspace' || (e.altKey && e.key === 'ArrowUp')) && atual !== null) { e.preventDefault(); ir((pastaPor(atual) || {}).pai_id || 'raiz'); }
       else if ((e.key === 'Backspace' || (e.altKey && e.key === 'ArrowUp')) && atual === null && opcoes.acima) { e.preventDefault(); opcoes.acima.aoSubir(); }
       else if (e.altKey && e.key === 'ArrowLeft' && voltar.length) { e.preventDefault(); avancar.push(atual); ir(voltar.pop(), false); }
@@ -640,9 +659,10 @@
     let arrastados = null;
     area.addEventListener('dragstart', (e) => {
       const el = e.target.closest('[data-chave]');
-      if (!el || !podeAlterar) return;
+      if (!el || !podeAlterar()) return;
       if (!selecao.has(el.dataset.chave)) { selecao = new Set([el.dataset.chave]); }
       arrastados = selecionados();
+      if (doSistema(arrastados)) { arrastados = null; e.preventDefault(); return; }
       e.dataTransfer.effectAllowed = 'copyMove';
       e.dataTransfer.setData('text/plain', 'explorador');
     });
@@ -656,7 +676,7 @@
     };
     [area, caminhoEl].forEach((zona) => {
       zona.addEventListener('dragover', (e) => {
-        if (!podeAlterar) return;
+        if (!podeAlterar()) return;
         const externo = !arrastados && Array.from(e.dataTransfer.types || []).includes('Files');
         const destino = alvoDe(e);
         if (!externo && destino === undefined) return;
@@ -667,7 +687,7 @@
       });
       zona.addEventListener('dragleave', (e) => { if (!zona.contains(e.relatedTarget)) raiz.querySelectorAll('.alvo').forEach((x) => x.classList.remove('alvo')); });
       zona.addEventListener('drop', (e) => {
-        if (!podeAlterar) return;
+        if (!podeAlterar()) return;
         e.preventDefault();
         raiz.querySelectorAll('.alvo').forEach((x) => x.classList.remove('alvo'));
         const destino = alvoDe(e);
@@ -689,6 +709,7 @@
 
     desenhar();
     return {
+      definirSistema(novo) { sistema = novo || { pastas: [], arquivos: [] }; desenhar(); },
       atualizar(novos) { if (novos) dados = novos; if (atual !== null && !pastaPor(atual)) atual = null; desenhar(); },
       recarregar,
       dados: () => dados,

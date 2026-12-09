@@ -186,13 +186,9 @@
           <select class="serv-ficha-tipo"><option value="obrigatoria">Automático</option><option value="consulta">Perguntar no fechamento</option></select>
           <button type="button" class="btn-secundario" data-associar>Associar</button>
         </div>
-        <div class="serv-ficha-rodape"><small class="serv-ficha-msg"></small><button type="button" class="btn-primario" data-salvar-assoc disabled>Salvar associações</button></div>` : ''}`;
+        <small class="serv-ficha-msg"></small>` : ''}`;
     };
-    const mudou = () => {
-      desenhar();
-      const b = caixa.querySelector('[data-salvar-assoc]');
-      if (b) b.disabled = false;
-    };
+    const mudou = () => desenhar();
     caixa.addEventListener('click', async (e) => {
       const mover = e.target.closest('[data-mover]');
       if (mover) {
@@ -213,7 +209,9 @@
         if (ja) ja.tipo = tipo; else materiais.push({ produto_id: p.id, produto: p.nome, tipo, fator: 1 });
         mudou(); return;
       }
-      if (e.target.closest('[data-salvar-assoc]')) {
+    });
+    async function salvarFicha() {
+      {
         const corpo = {
           contrato_id: s.contrato_id || null, quantidade_contratada: s.quantidade_contratada ?? null,
           codigo: s.codigo || '', nome: s.nome, unidade: s.unidade || 'un', descricao: s.descricao || '',
@@ -224,14 +222,13 @@
           s.materiais = materiais.map((m) => ({ ...m }));
           render();
           const msg = caixa.querySelector('.serv-ficha-msg');
-          if (msg) msg.textContent = 'Associações salvas.';
-          caixa.querySelector('[data-salvar-assoc]').disabled = true;
+          if (msg) msg.textContent = 'Salvo.';
         } catch (err) {
           const msg = caixa.querySelector('.serv-ficha-msg');
           if (msg) msg.textContent = err.message;
         }
       }
-    });
+    }
     if (podeEditar) carregarProdutos();
     desenhar();
     F.abrir({
@@ -247,9 +244,11 @@
         ['Situação', s.ativo ? 'Ativo' : 'Inativo'],
       ],
       corpo: caixa,
-      editar: () => { F.fechar(); abrirForm(s); },
-      podeEditar,
-      rotuloEditar: 'Editar serviço',
+      // Botões: Excluir · Editar serviço · Salvar
+      acoes: [
+        { rotulo: 'Editar serviço', classe: 'fr-secundario', mostrar: podeEditar, fn: (fechar) => { fechar(); abrirForm(s); } },
+        { rotulo: 'Salvar', classe: 'fr-primario', mostrar: podeEditar, fn: () => salvarFicha() },
+      ],
       excluir: async () => { F.fechar(); await excluir(s.id); },
       podeExcluir: pode('estoque_servicos', 'excluir'),
       confirmar: false,
@@ -392,8 +391,7 @@
       .serv-ficha-vazio { margin:8px 0 0; font-size:12.5px; color:#8a8f98; }
       .serv-ficha-novo { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:8px; }
       .serv-ficha-novo input, .serv-ficha-novo select { padding:7px 9px; border:1px solid #d9dde1; border-radius:8px; font-size:13px; min-width:0; }
-      .serv-ficha-rodape { display:flex; justify-content:space-between; align-items:center; gap:10px; }
-      .serv-ficha-msg { color:#5b6470; }
+      .serv-ficha-msg { color:#5b6470; min-height:1em; }
       @media (max-width:600px){ .serv-ficha-novo { grid-template-columns:1fr; } }
       #busca #form-busca .busca-texto-item input { width:100%; box-sizing:border-box; padding:9px 11px; border:1px solid #d9dde1; border-radius:8px; font-size:14px; }
       #busca #form-busca .btn-primario { flex:0 0 auto; }

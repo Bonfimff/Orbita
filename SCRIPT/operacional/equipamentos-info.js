@@ -244,6 +244,9 @@
       base: '/equipamentos/' + atual.id,
       podeAlterar: atual.pode_alterar,
       dados,
+      // Pastas automáticas: Ordens de serviço (PDF de cada O.S.) e
+      // Imagens das ordens de serviço (separadas por mês, nome = data e hora).
+      sistema: atual.sistema,
       raizNome: atual.codigo,
       aoMudar: (novos) => {
         atual.explorador = novos;

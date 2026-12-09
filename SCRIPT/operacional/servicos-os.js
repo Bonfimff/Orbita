@@ -82,8 +82,7 @@
           </tr>`).join('')}</tbody>
       </table>` : '<p class="os-serv-vazio">Nenhum serviço realizado lançado. Os serviços com associação obrigatória entram sozinhos quando o material é usado.</p>';
     // Associação "Perguntar no fechamento": quem fecha responde se o serviço foi executado.
-    const negados = respostasNao();
-    const sugestoes = (dados.sugestoes || []).filter((s) => !negados.includes(String(s.servico_id)));
+    const sugestoes = dados.sugestoes || [];
     sug.innerHTML = sugestoes.length ? `<h5 class="mat-subtitulo">Confirme os serviços pelos materiais usados</h5>` + sugestoes.map((s) => `
       <div class="os-serv-sugestao">
         <span>O serviço <strong>${s.codigo ? esc(s.codigo) + ' - ' : ''}${esc(s.nome)}</strong> foi executado? · ${fmt(s.quantidade)} ${esc(s.unidade || '')}<br><small>Usou: ${esc(s.materiais.join(', '))}</small></span>
@@ -92,16 +91,6 @@
           <button type="button" class="btn-secundario" data-serv-negar="${s.servico_id}">Não</button></span>` : ''}
       </div>`).join('') : '';
     ['os-servicos-nome', 'os-servicos-qtd', 'os-servicos-add'].forEach((id) => { const el = $(id); if (el) el.disabled = !editavel; });
-  }
-
-  // "Não" fica guardado neste aparelho para a O.S. (a pergunta não volta).
-  function respostasNao() {
-    try { return JSON.parse(localStorage.getItem('kernel_serv_nao_' + ordemAtual) || '[]'); } catch (e) { return []; }
-  }
-  function guardarNao(servicoId) {
-    const lista = respostasNao();
-    if (!lista.includes(String(servicoId))) lista.push(String(servicoId));
-    try { localStorage.setItem('kernel_serv_nao_' + ordemAtual, JSON.stringify(lista)); } catch (e) { /* segue */ }
   }
 
   async function carregar(ordemId) {
@@ -163,7 +152,10 @@
     });
     secao.addEventListener('click', async (e) => {
       const neg = e.target.closest('[data-serv-negar]');
-      if (neg) { guardarNao(neg.dataset.servNegar); carregar(); return; }
+      if (neg) {
+        try { await api('POST', '/ordens/' + ordemAtual + '/servicos/negar', { servico_id: Number(neg.dataset.servNegar) }); carregar(); } catch (err) { aviso(err.message, 'erro'); }
+        return;
+      }
       const conf = e.target.closest('[data-serv-confirmar]');
       if (conf) { adicionar(Number(conf.dataset.servConfirmar), Number(conf.dataset.qtd) || 1, 'sugerido', Number(conf.dataset.produto) || null); return; }
       const rem = e.target.closest('[data-serv-remover]');
