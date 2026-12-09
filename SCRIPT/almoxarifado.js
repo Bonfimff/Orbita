@@ -206,9 +206,9 @@ document.addEventListener('DOMContentLoaded', function() {
     // Período só vale para movimentações; o resto carrega tudo.
     const periodo = document.getElementById('busca-periodo');
     if (periodo) periodo.style.display = COM_PERIODO.includes(tipo) ? '' : 'none';
-    // Contrato: por enquanto só filtra a tabela de produtos.
+    // Contrato: produtos, kits e movimentações (fornecedores e requisitantes não têm contrato).
     const contrato = document.getElementById('busca-contrato');
-    if (contrato) contrato.style.display = tipo === 'produtos' ? '' : 'none';
+    if (contrato) contrato.style.display = ['fornecedores', 'requisitantes'].includes(tipo) ? 'none' : '';
   }
 
   function carregarDadosTipo(tipo) {
@@ -431,7 +431,7 @@ document.addEventListener('DOMContentLoaded', function () {
       const resp = await fetch(apiUrl('produtos/consultar'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + localStorage.getItem('token') },
-        body: JSON.stringify({}),
+        body: JSON.stringify({ contrato_id: window.EstoqueContrato?.valor() || '' }),
       });
       const data = await resp.json();
       if (!resp.ok || data.status !== 'ok') throw new Error(data.mensagem || resp.status);
@@ -460,6 +460,9 @@ document.addEventListener('DOMContentLoaded', function () {
       ];
       renderSidebar.cache = { em: Date.now(), alertas, resumo };
       montar(alertas, resumo, true);
+      // Card "Alertas" do Painel: os mesmos alertas, do contrato escolhido.
+      const cardAlertas = document.querySelector('#alertas-info ul');
+      if (cardAlertas) cardAlertas.innerHTML = alertas.length ? alertas.map((t) => `<li>${t}</li>`).join('') : '<li>Nenhum alerta no momento.</li>';
     } catch (e) {
       console.error('Resumo do estoque:', e);
       montar([], ['Não foi possível carregar o resumo.'], true);
@@ -581,24 +584,51 @@ document.addEventListener('DOMContentLoaded', function () {
   // Seletor de contrato da tabela de produtos. Item sem contrato específico
   // (sem reserva, ou com saldo livre) aparece em qualquer contrato; "Todos os
   // contratos" só existe para quem tem mais de um.
+  // Um seletor no Painel e outro na Consulta, sempre com o mesmo valor
+  // (guardado no navegador). Ao trocar, Painel e Consulta recarregam.
   async function carregarOpcoesContratos() {
-    const select = document.getElementById('contrato-produto-consulta');
-    if (!select) return;
+    const selects = [...document.querySelectorAll('.estoque-contrato-seletor')];
+    if (!selects.length) return;
     try {
       const resp = await fetch(apiUrl('estoque/contratos'), { headers: { Authorization: 'Bearer ' + localStorage.getItem('token') } });
       const data = await resp.json();
       const lista = resp.ok && data.status === 'ok' ? (data.contratos || []) : [];
       const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-      const atual = select.value;
-      select.innerHTML = (lista.length === 1 ? '' : '<option value="">Todos os contratos</option>')
+      const html = (lista.length === 1 ? '' : '<option value="">Todos os contratos</option>')
         + lista.map((c) => `<option value="${c.id}">${esc(c.nome)}</option>`).join('');
-      if ([...select.options].some((o) => o.value === atual)) select.value = atual;
-      select.disabled = lista.length <= 1;
-      if (lista.length === 1 && atual !== select.value) carregarTodosProdutos();
+      const salvo = localStorage.getItem('kernel_estoque_contrato') || '';
+      selects.forEach((sel) => {
+        sel.innerHTML = html;
+        if ([...sel.options].some((o) => o.value === salvo)) sel.value = salvo;
+        sel.disabled = lista.length <= 1;
+      });
+      window.EstoqueContrato._pronto = true;
+      if (window.EstoqueContrato.valor() !== '') window.EstoqueContrato.recarregar();
     } catch (e) {
       console.warn('Falha ao carregar contratos:', e);
     }
   }
+  window.EstoqueContrato = {
+    valor: () => document.querySelector('.estoque-contrato-seletor')?.value || '',
+    nome: () => {
+      const sel = document.querySelector('.estoque-contrato-seletor');
+      return sel && sel.value ? sel.selectedOptions[0].textContent : '';
+    },
+    recarregar() {
+      renderSidebar.cache = null;
+      renderSidebar();
+      const tipo = document.getElementById('tipo-busca');
+      if (tipo && document.getElementById('busca')?.classList.contains('active')) tipo.dispatchEvent(new Event('change'));
+      document.dispatchEvent(new CustomEvent('estoque-contrato'));
+    },
+  };
+  document.addEventListener('change', (e) => {
+    const sel = e.target.closest && e.target.closest('.estoque-contrato-seletor');
+    if (!sel) return;
+    localStorage.setItem('kernel_estoque_contrato', sel.value);
+    document.querySelectorAll('.estoque-contrato-seletor').forEach((s) => { s.value = sel.value; });
+    window.EstoqueContrato.recarregar();
+  });
 
   // Opções do filtro "Estoque" (só os estoques dos contratos do usuário).
   async function carregarOpcoesEstoques() {
@@ -634,7 +664,7 @@ document.addEventListener('DOMContentLoaded', function () {
           codigo_produto_consulta: '',
           categoria_produto_consulta: '',
           estoque_id: document.getElementById('estoque-produto-consulta')?.value || '',
-          contrato_id: document.getElementById('contrato-produto-consulta')?.value || '',
+          contrato_id: window.EstoqueContrato?.valor() || '',
         }),
       });
       const data = await response.json();
@@ -768,7 +798,6 @@ document.addEventListener('DOMContentLoaded', function () {
   document.getElementById('estoque-produto-consulta')?.addEventListener('change', carregarTodosProdutos);
   carregarOpcoesEstoques();
   carregarOpcoesContratos();
-  document.getElementById('contrato-produto-consulta')?.addEventListener('change', carregarTodosProdutos);
 
   // Adiciona listeners aos campos de filtro para filtrar em tempo real
   document.getElementById('nome-produto-consulta')?.addEventListener('input', filtrarTabelaProdutos);
@@ -799,7 +828,7 @@ document.addEventListener('DOMContentLoaded', function () {
               codigo_produto_consulta: codigoProduto,
               categoria_produto_consulta: categoriaProduto,
               estoque_id: document.getElementById('estoque-produto-consulta')?.value || '',
-              contrato_id: document.getElementById('contrato-produto-consulta')?.value || '',
+              contrato_id: window.EstoqueContrato?.valor() || '',
             }),
           });
           const data = await response.json();
@@ -3377,6 +3406,20 @@ async function carregarTodosKits() {
       ? nomesData.nomes.map(n => n?.nome_do_kit).filter(Boolean)
       : [];
 
+    // Contrato escolhido: kit com item que não é do contrato (reservado só
+    // para outro) fica de fora. Item geral vale para qualquer contrato.
+    let visiveis = null;
+    const contratoSel = window.EstoqueContrato?.valor();
+    if (contratoSel) {
+      const r = await fetch(apiUrl('produtos/consultar'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + localStorage.getItem('token') },
+        body: JSON.stringify({ contrato_id: contratoSel }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.status === 'ok') visiveis = new Set((d.produtos || []).map((p) => Number(p.id)));
+    }
+
     // 2) Para cada nome de kit, busca os itens em /kits/itens
     for (const nomeKit of nomesKits) {
       const itensResp = await fetch(apiUrl('kits/itens'), {
@@ -3394,6 +3437,7 @@ async function carregarTodosKits() {
 
       const itensData = await itensResp.json();
       const itens = Array.isArray(itensData?.itens) ? itensData.itens : [];
+      if (visiveis && itens.some((it) => it.id_produto && !visiveis.has(Number(it.id_produto)))) continue;
 
       itens.forEach(item => {
         const row = document.createElement('tr');
@@ -3453,6 +3497,7 @@ async function carregarTodasEntradas() {
     const ini = document.getElementById('data-inicio')?.value || '';
     const fim = document.getElementById('data-fim')?.value || '';
     const qs = new URLSearchParams({ tipo: 'entrada' });
+    if (window.EstoqueContrato?.valor()) qs.set('contrato_id', window.EstoqueContrato.valor());
     if (ini) qs.set('inicio', ini);
     if (fim) qs.set('fim', fim);
     const response = await fetch(apiUrl('estoque/movimentacoes?' + qs.toString()), {
@@ -3495,7 +3540,8 @@ function aplicarPeriodoConsulta(tbody) {
 // ===== CARREGAR TODAS AS RETIRADAS =====
 async function carregarTodasRetiradas() {
   try {
-    const response = await fetch(apiUrl('retiradas'), {
+    const contratoSel = window.EstoqueContrato?.valor();
+    const response = await fetch(apiUrl('retiradas' + (contratoSel ? '?contrato_id=' + contratoSel : '')), {
       method: 'GET',
       headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') },
     });
@@ -3747,7 +3793,8 @@ async function executarRetiradaCompleta(idRetirada, itensRetirada) {
 // ===== CARREGAR TODAS AS DEVOLUÇÕES =====
 async function carregarTodasDevolucoes() {
   try {
-    const response = await fetch(apiUrl('devolucao/listar'), {
+    const contratoSel = window.EstoqueContrato?.valor();
+    const response = await fetch(apiUrl('devolucao/listar' + (contratoSel ? '?contrato_id=' + contratoSel : '')), {
       method: 'GET',
       headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') },
     });

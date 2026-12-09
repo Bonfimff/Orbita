@@ -277,6 +277,9 @@
       .serv-toolbar select { flex:0 1 200px; padding:9px 11px; border:1px solid #d9dde1; border-radius:8px; font-size:14px; background:#fff; }
       .serv-ponteiro-produto { width:100%; min-width:180px; }
       #serv-tabela td:nth-child(2), #serv-ponteiros-consulta td:nth-child(2), #serv-ponteiros-cadastro td:nth-child(2) { font-size:12px; }
+      .painel-resumo-cabecalho { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+      .painel-contrato { display:inline-flex; align-items:center; gap:6px; font-size:13px; }
+      .painel-contrato select { padding:6px 10px; border:1px solid #d9dde1; border-radius:8px; font-size:13px; background:#fff; min-width:160px; }
       .serv-toolbar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:18px 0 12px; }
       .serv-toolbar input { flex:1 1 200px; min-width:0; padding:9px 11px; border:1px solid #d9dde1; border-radius:8px; font-size:14px; background:#fff; }
       .serv-toolbar button { flex:0 0 auto; }
@@ -354,12 +357,14 @@
     nav.className = 'opcoes-abas cad-subabas consulta-subabas';
     nav.innerHTML = '<button type="button" class="top-tab2 ativo active" data-consulta="produtos" data-permissao="estoque_produtos:ver">Produtos</button>'
       + '<button type="button" class="top-tab2" data-consulta="servicos" data-permissao="estoque_servicos:ver">Serviços</button>'
-      + '<button type="button" class="top-tab2" data-consulta="movimentacoes" data-permissao="estoque_movimentacoes:ver estoque_produtos:ver">Movimentações</button>';
+      + '<button type="button" class="top-tab2" data-consulta="movimentacoes" data-permissao="estoque_movimentacoes:ver estoque_produtos:ver">Movimentações</button>'
+      + '<button type="button" class="top-tab2" data-consulta="cadastros" data-permissao="estoque_produtos:ver estoque_movimentacoes:ver">Fornecedores e requisitantes</button>';
     busca.append(nav, painelBusca, aba);
     // "Buscar em" mostra só as opções da pílula escolhida.
     const GRUPOS = {
-      produtos: ['produtos', 'kits', 'fornecedores', 'requisitantes'],
+      produtos: ['produtos', 'kits'],
       movimentacoes: ['entradas', 'retiradas', 'devolucoes'],
+      cadastros: ['fornecedores', 'requisitantes'],
     };
     const tipo = $('tipo-busca');
     const filtrarTipos = (grupo) => {

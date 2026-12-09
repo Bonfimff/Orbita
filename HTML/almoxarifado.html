@@ -83,6 +83,9 @@
       <div class="painel-resumo">
         <div class="painel-resumo-cabecalho">
           <span class="painel-resumo-titulo">Resumo do Estoque</span>
+          <label class="painel-contrato">Contrato:
+            <select id="painel-contrato" class="estoque-contrato-seletor" title="Itens sem contrato específico aparecem em qualquer contrato"><option value="">Carregando...</option></select>
+          </label>
         </div>
       <div class="painel-cards painel-cards-largos">
         <!-- Pendências -->
@@ -229,7 +232,7 @@
           </div>
           <div class="busca-controle-item" id="busca-contrato">
             <label for="contrato-produto-consulta">Contrato:</label>
-            <select id="contrato-produto-consulta" name="contrato-produto-consulta" title="Itens sem contrato específico aparecem em qualquer contrato">
+            <select id="contrato-produto-consulta" name="contrato-produto-consulta" class="estoque-contrato-seletor" title="Itens sem contrato específico aparecem em qualquer contrato">
               <option value="">Carregando...</option>
             </select>
           </div>
@@ -1636,7 +1639,7 @@
  <script src="../SCRIPT/config.js?v=3"></script>
  <script src="../SCRIPT/xlsx.full.min.js"></script>
  <script src="../SCRIPT/exportar-tabela.js?v=4"></script>
- <script src="../SCRIPT/almoxarifado.js?v=24"></script>
+ <script src="../SCRIPT/almoxarifado.js?v=25"></script>
 <script>
 // Exibe campos extras de produtos apenas quando "produtos" está selecionado
 document.addEventListener('DOMContentLoaded', function() {
@@ -1676,8 +1679,8 @@ document.addEventListener('DOMContentLoaded', function() {
   <script src="../SCRIPT/estoque-baixa.js?v=2"></script>
   <script src="../SCRIPT/estoque-transferencia.js?v=2"></script>
   <script src="../SCRIPT/parametros-estoque.js?v=4"></script>
-  <script src="../SCRIPT/estoque-devolucoes-os.js?v=2"></script>
-  <script src="../SCRIPT/estoque-servicos.js?v=6"></script>
+  <script src="../SCRIPT/estoque-devolucoes-os.js?v=3"></script>
+  <script src="../SCRIPT/estoque-servicos.js?v=7"></script>
   <script src="../SCRIPT/pre-tranferencia.js"></script>
 
 

@@ -15,6 +15,8 @@
   const cab = () => ({ 'Content-Type': 'application/json', Authorization: 'Bearer ' + (localStorage.getItem('token') || '') });
 
   let lista = [];
+  const todas = () => lista;
+  document.addEventListener('estoque-contrato', () => renderCard());
 
   async function carregar() {
     try {
@@ -32,6 +34,9 @@
   function renderCard() {
     const ul = document.querySelector('#pendencias-info ul');
     if (!ul) return;
+    // Seletor de contrato do Estoque: só as O.S. do contrato escolhido.
+    const nome = window.EstoqueContrato ? window.EstoqueContrato.nome() : '';
+    const lista = nome && Array.isArray(todas()) ? todas().filter((p) => !p.contrato || p.contrato === nome) : todas();
     if (!lista || !lista.length) { ul.innerHTML = '<li>Nenhuma pendência no momento.</li>'; return; }
     const primeiros = lista.slice(0, 4).map((p) =>
       '<li>' + esc(p.numero_os || ('O.S. #' + p.ordem_id)) + ' · ' + fmt(p.quantidade) + ' ' + esc(p.unidade || '') + ' ' + esc(p.produto_nome) + '</li>');
