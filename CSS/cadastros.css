@@ -312,11 +312,28 @@
 }
 
 /* Foto de perfil do usuário (envio de imagem) */
-/* Foto no topo, à direita do perfil de acesso: ocupa as duas linhas da seção. */
-.usuario-foto-item { grid-row: span 2; }
-.usuario-foto-campo { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-.usuario-foto-previa { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; border: 1px solid #d5dbe3; background: #f8fafc; }
-.usuario-foto-acoes { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 1; min-width: 200px; }
+/* Cadastro de usuário: foto numa coluna à esquerda, centralizada; campos em
+   duas colunas iguais ao lado; caixas de seleção em linha inteira, embaixo. */
+.usuario-identidade { display: flex; gap: 24px; align-items: flex-start; }
+.usuario-foto-coluna {
+  flex: 0 0 180px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
+  padding: 14px 10px; border: 1px solid #e5e7eb; border-radius: 12px; background: #fafbfc;
+}
+.usuario-foto-rotulo { font-size: 13px; font-weight: 600; color: #444; }
+.usuario-dados-grid { flex: 1; min-width: 0; align-content: start; }
+.usuario-foto-previa { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 1px solid #d5dbe3; background: #f8fafc; }
+.usuario-foto-acoes { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; }
+.usuario-foto-acoes > * { max-width: 100%; }
+.usuario-check-linha { flex-direction: row !important; align-items: center; gap: 8px !important; padding-top: 4px; }
+.gestao-form-item label.usuario-check {
+  display: inline-flex !important; flex-direction: row; align-items: center; justify-content: flex-start;
+  gap: 8px; width: auto; cursor: pointer; font-weight: 600;
+}
+.gestao-form-item label.usuario-check > input[type="checkbox"] { width: 16px; height: 16px; margin: 0; flex: 0 0 auto; order: -1; }
+@media (max-width: 760px) {
+  .usuario-identidade { flex-direction: column; align-items: stretch; }
+  .usuario-foto-coluna { flex-basis: auto; }
+}
 .usuario-foto-remover {
   display: inline-flex; align-items: center; padding: 9px 16px; border: 1px solid #d5dbe3; border-radius: 8px;
   background: #fff; color: var(--cor-destaque); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
@@ -324,7 +341,7 @@
 .usuario-foto-remover { color: var(--cor-erro, #b91c1c); border-color: #f3c9c9; }
 .usuario-foto-remover:hover { background: #fff5f5; border-color: #f3c9c9; }
 .usuario-foto-remover[hidden] { display: none; }
-.usuario-foto-msg { flex-basis: 100%; font-size: 12px; color: #64748b; }
+.usuario-foto-msg { font-size: 11px; color: #64748b; line-height: 1.35; }
 .contrato-logo-previa { width: auto; max-width: 180px; height: 72px; border-radius: 8px; object-fit: contain; background: #fff; padding: 4px; }
 .contrato-logo-previa[hidden] { display: none; }
 

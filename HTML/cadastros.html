@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="../CSS/relatorios.css?v=17" />
   <link rel="stylesheet" href="../CSS/ficha.css?v=2" />
   <link rel="stylesheet" href="../CSS/explorador.css?v=2" />
-  <link rel="stylesheet" href="../CSS/cadastros.css?v=9" />
+  <link rel="stylesheet" href="../CSS/cadastros.css?v=10" />
   <link rel="stylesheet" href="../CSS/gestao-nav.css?v=4" />
   <link rel="stylesheet" href="../CSS/ajuda.css?v=7" />
   <link rel="icon" href="../IMG/Icone.png" type="image/png">
@@ -120,87 +120,88 @@
       <form id="form-usuario" autocomplete="off">
         <input type="hidden" id="usuario-id">
 
+        <!-- Simetria: foto numa coluna própria à esquerda; campos em duas
+             colunas iguais; caixas de seleção sempre embaixo, linha inteira. -->
+        <div class="gestao-secao">
+          <h4>Dados cadastrais</h4>
+          <div class="usuario-identidade">
+            <div class="usuario-foto-coluna">
+              <img id="usuario-foto-previa" class="usuario-foto-previa" src="../IMG/user-icon.png" alt="Foto de perfil">
+              <label for="usuario-foto-arquivo" class="usuario-foto-rotulo">Foto de perfil</label>
+              <div class="usuario-foto-acoes">
+                <input type="file" id="usuario-foto-arquivo" accept="image/*">
+                <button type="button" id="usuario-foto-remover" class="usuario-foto-remover" hidden>Remover foto</button>
+              </div>
+              <small id="usuario-foto-msg" class="usuario-foto-msg">JPG, PNG ou WEBP. A imagem é reduzida automaticamente.</small>
+              <input type="hidden" id="usuario-foto">
+            </div>
+            <div class="gestao-form-grid usuario-dados-grid">
+              <div class="gestao-form-item">
+                <label for="usuario-login">Nome de usuário (login) *</label>
+                <input type="text" id="usuario-login" required>
+              </div>
+              <div class="gestao-form-item" id="campo-senha-criacao">
+                <label for="usuario-senha">Senha provisória *</label>
+                <input type="text" id="usuario-senha" autocomplete="new-password">
+              </div>
+              <div class="gestao-form-item" id="campo-redefinir-senha" style="display:none;">
+                <label class="usuario-check">
+                  <input type="checkbox" id="usuario-redefinir-senha-toggle">
+                  Redefinir senha (provisória)
+                </label>
+                <input type="text" id="usuario-nova-senha" placeholder="Nova senha provisória" style="display:none; margin-top:6px;" autocomplete="new-password">
+              </div>
+              <div class="gestao-form-item">
+                <label for="usuario-nome">Nome</label>
+                <input type="text" id="usuario-nome">
+              </div>
+              <div class="gestao-form-item">
+                <label for="usuario-email">Endereço de e-mail</label>
+                <input type="email" id="usuario-email">
+              </div>
+              <div class="gestao-form-item">
+                <label for="usuario-cargo">Cargo / nível operacional</label>
+                <input type="text" id="usuario-cargo" placeholder="Ex.: Administrador Geral">
+              </div>
+              <div class="gestao-form-item">
+                <label for="usuario-pagina-inicial">Abrir ao entrar</label>
+                <select id="usuario-pagina-inicial">
+                  <option value="">Automático (primeira que ele pode ver)</option>
+                  <option value="ordens">Ordens de Serviço</option>
+                  <option value="almoxarifado">Estoque</option>
+                  <option value="frota">Frota</option>
+                  <option value="jornada">Ponto</option>
+                  <option value="gestao">Gestão</option>
+                </select>
+              </div>
+              <div class="gestao-form-item gestao-form-full usuario-check-linha">
+                <label class="usuario-check">
+                  <input type="checkbox" id="usuario-funcionario-empresa">
+                  Funcionário da empresa
+                </label>
+                <button type="button" class="ajuda-contextual" data-ajuda="usuario-funcionario-empresa" aria-label="Ver no manual" title="Ver no manual">i</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div class="gestao-secao">
           <h4>Vínculo de perfil de acesso</h4>
           <div class="gestao-form-grid">
-            <div class="gestao-form-item">
+            <div class="gestao-form-item gestao-form-full">
               <label for="usuario-perfil">Perfil de acesso vinculado</label>
               <select id="usuario-perfil">
                 <option value="">Nenhum (sem acesso extra)</option>
               </select>
             </div>
-            <div class="gestao-form-item usuario-foto-item">
-              <label for="usuario-foto-arquivo">Foto de perfil</label>
-              <div class="usuario-foto-campo">
-                <img id="usuario-foto-previa" class="usuario-foto-previa" src="../IMG/user-icon.png" alt="Foto de perfil">
-                <div class="usuario-foto-acoes">
-                  <input type="file" id="usuario-foto-arquivo" accept="image/*">
-                  <button type="button" id="usuario-foto-remover" class="usuario-foto-remover" hidden>Remover foto</button>
-                  <small id="usuario-foto-msg" class="usuario-foto-msg">JPG, PNG ou WEBP. A imagem é reduzida automaticamente.</small>
-                </div>
-              </div>
-              <input type="hidden" id="usuario-foto">
-            </div>
-            <div class="gestao-form-item gestao-checkbox-item">
-              <label>
+            <div class="gestao-form-item gestao-form-full usuario-check-linha">
+              <label class="usuario-check">
                 <input type="checkbox" id="usuario-usa-customizadas">
                 Usar ajustes sob medida (sobrescrever perfil)
               </label>
             </div>
           </div>
         </div>
-
-        <div class="gestao-secao">
-          <h4>Dados cadastrais</h4>
-          <div class="gestao-form-grid">
-            <div class="gestao-form-item">
-              <label for="usuario-login">Nome de usuário (login) *</label>
-              <input type="text" id="usuario-login" required>
-            </div>
-            <div class="gestao-form-item" id="campo-senha-criacao">
-              <label for="usuario-senha">Senha provisória *</label>
-              <input type="text" id="usuario-senha" autocomplete="new-password">
-            </div>
-            <div class="gestao-form-item" id="campo-redefinir-senha" style="display:none;">
-              <label>
-                <input type="checkbox" id="usuario-redefinir-senha-toggle">
-                Redefinir senha (provisória)
-              </label>
-              <input type="text" id="usuario-nova-senha" placeholder="Nova senha provisória" style="display:none; margin-top:6px;" autocomplete="new-password">
-            </div>
-            <div class="gestao-form-item">
-              <label for="usuario-nome">Nome</label>
-              <input type="text" id="usuario-nome">
-            </div>
-            <div class="gestao-form-item">
-              <label for="usuario-email">Endereço de e-mail</label>
-              <input type="email" id="usuario-email">
-            </div>
-            <div class="gestao-form-item">
-              <label for="usuario-cargo">Cargo / nível operacional</label>
-              <input type="text" id="usuario-cargo" placeholder="Ex.: Administrador Geral">
-            </div>
-            <div class="gestao-form-item">
-              <label>
-                <input type="checkbox" id="usuario-funcionario-empresa">
-                Funcionário da empresa
-                <button type="button" class="ajuda-contextual" data-ajuda="usuario-funcionario-empresa" aria-label="Ver no manual" title="Ver no manual">i</button>
-              </label>
-            </div>
-            <div class="gestao-form-item">
-              <label for="usuario-pagina-inicial">Abrir ao entrar</label>
-              <select id="usuario-pagina-inicial">
-                <option value="">Automático (primeira que ele pode ver)</option>
-                <option value="ordens">Ordens de Serviço</option>
-                <option value="almoxarifado">Estoque</option>
-                <option value="frota">Frota</option>
-                <option value="jornada">Ponto</option>
-                <option value="gestao">Gestão</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
 
         <div class="gestao-secao gestao-secao-customizada" id="bloco-permissoes-usuario" style="display:none;">
           <h4>Painel de direitos e permissões do sistema</h4>
