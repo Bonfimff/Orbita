@@ -617,7 +617,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const filtrar = (idTabela, colunas) => {
       document.querySelectorAll('#' + idTabela + ' tbody tr').forEach((tr) => {
         const texto = colunas.map((c) => tr.querySelector('[data-coluna="' + c + '"]')?.textContent || '').join(' ').toLowerCase();
-        tr.classList.toggle('oculto-busca-texto', Boolean(termo) && !texto.includes(termo));
+        // hidden: a paginação conta só as linhas que sobraram (acha itens de outras páginas).
+        tr.hidden = Boolean(termo) && !texto.includes(termo);
       });
     };
     filtrar('Lista-dos-produtos', ['ponteiro', 'nome-produto', 'codigo']);
@@ -627,7 +628,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const campo = document.getElementById('busca-texto-produto');
     if (!campo) return;
     const estilo = document.createElement('style');
-    estilo.textContent = 'tr.oculto-busca-texto { display: none !important; }';
+    estilo.textContent = '#Lista-dos-produtos tr[hidden], #tabela-kits-lista tr[hidden] { display: none !important; }';
     document.head.appendChild(estilo);
     campo.addEventListener('input', filtrarPorTexto);
     campo.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
