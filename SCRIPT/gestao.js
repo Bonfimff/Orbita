@@ -580,11 +580,11 @@
   // fileira de pílulas, repetida no topo de cada uma dessas abas. Cada pílula
   // só aciona o botão nativo da aba (o mesmo alternador de sempre).
   const CONSULTA = [
-    { id: 'usuarios', aba: 'usuarios', usu: 'usuarios', rotulo: 'Usuários' },
-    { id: 'perfis', aba: 'usuarios', usu: 'perfis', rotulo: 'Perfis de Acesso' },
-    { id: 'funcionarios', aba: 'funcionarios', rotulo: 'Funcionários' },
-    { id: 'contratos', aba: 'contratos', rotulo: 'Contratos' },
-    { id: 'bases', aba: 'bases', rotulo: 'Bases de Atendimento' },
+    { id: 'usuarios', aba: 'usuarios', usu: 'usuarios', rotulo: 'Usuários', permissao: 'gestao_usuarios:ver' },
+    { id: 'perfis', aba: 'usuarios', usu: 'perfis', rotulo: 'Perfis de Acesso', permissao: 'gestao_perfis:ver' },
+    { id: 'funcionarios', aba: 'funcionarios', rotulo: 'Funcionários', permissao: 'gestao_funcionarios:ver' },
+    { id: 'contratos', aba: 'contratos', rotulo: 'Contratos', permissao: 'gestao_contratos:ver' },
+    { id: 'bases', aba: 'bases', rotulo: 'Bases de Atendimento', permissao: 'os_bases:ver' },
     // Parâmetros: só leitura aqui; o cadastro fica em Cadastros › Parâmetros.
     { id: 'parametros', aba: 'parametros', rotulo: 'Parâmetros', permissao: 'analise_cadastros:ver' },
   ];

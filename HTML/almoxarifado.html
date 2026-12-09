@@ -34,13 +34,13 @@
 <body>
   <!-- Menu lateral Almoxarifado -->
   <div class="menu">
-    <button class="tab-btn active" data-tab="gerenciamento" data-nav-label="Painel" data-nav-icone="painel">Painel Geral</button>
-    <button class="tab-btn" data-tab="movimentacoes" data-nav-label="Movimentações" data-nav-icone="movimentacoes">Movimentações</button>
+    <button class="tab-btn active" data-tab="gerenciamento" data-permissao="estoque_produtos:ver" data-nav-label="Painel" data-nav-icone="painel">Painel Geral</button>
+    <button class="tab-btn" data-tab="movimentacoes" data-permissao="estoque_entradas:excluir estoque_retiradas:excluir estoque_devolucoes:excluir estoque_baixas:excluir estoque_transferencias:excluir" data-nav-label="Movimentações" data-nav-icone="movimentacoes">Movimentações</button>
 
-    <!-- <button class="tab-btn" data-tab="consultas-produtos">Produtos</button> -->
-    <button class="tab-btn" data-tab="busca" data-nav-label="Consulta" data-nav-icone="busca">Consulta</button>
-    <button class="tab-btn" data-tab="requisitantes" data-nav-label="Cadastros" data-nav-icone="cadastros">Cadastros</button>
-    <!-- <button class="tab-btn" data-tab="consultas-relatorio">Relatório</button> -->
+    <!-- <button class="tab-btn" data-tab="consultas-produtos" data-permissao="estoque_produtos:ver">Produtos</button> -->
+    <button class="tab-btn" data-tab="busca" data-permissao="estoque_produtos:ver estoque_movimentacoes:ver" data-nav-label="Consulta" data-nav-icone="busca">Consulta</button>
+    <button class="tab-btn" data-tab="requisitantes" data-permissao="estoque_cadastros:excluir estoque_produtos:excluir" data-nav-label="Cadastros" data-nav-icone="cadastros">Cadastros</button>
+    <!-- <button class="tab-btn" data-tab="consultas-relatorio" data-permissao="estoque_movimentacoes:ver">Relatório</button> -->
     <div class="menu-bottom">
       <button class="menu-icon-btn" id="btn-config">
         <img src="../IMG/configuracoes.png" alt="Configurações">
@@ -488,11 +488,11 @@
       <div class="entrada-header">
         <h2 class="aba-legenda">Entrada</h2>
         <div class="opcoes-abas">
-          <button id="btn-entrada1" class="top-tab2" style="color: #A8864F; border: 2px solid #A8864F;">Entrada</button>
-          <button id="btn-retirada1"class="top-tab2" data-tab="retiradas">Retirada</button>
-          <button id="btn-devolucao1"class="top-tab2" data-tab="devolucao">Devolução</button>
-          <button id="btn-transferencia1" class="top-tab2">Transferência</button>
-          <button id="btn-baixa1" class="top-tab2">Baixa</button>
+          <button id="btn-entrada1" data-permissao="estoque_entradas:excluir" class="top-tab2" style="color: #A8864F; border: 2px solid #A8864F;">Entrada</button>
+          <button id="btn-retirada1" data-permissao="estoque_retiradas:excluir"class="top-tab2" data-tab="retiradas">Retirada</button>
+          <button id="btn-devolucao1" data-permissao="estoque_devolucoes:excluir"class="top-tab2" data-tab="devolucao">Devolução</button>
+          <button id="btn-transferencia1" data-permissao="estoque_transferencias:excluir" class="top-tab2">Transferência</button>
+          <button id="btn-baixa1" data-permissao="estoque_baixas:excluir" class="top-tab2">Baixa</button>
           </div>
         </div>
         <hr class="aba-linha">
@@ -634,11 +634,11 @@
       <div class="entrada-header">
         <h2 class="aba-legenda">Transferência</h2>
         <div class="opcoes-abas">
-        <button id="btn-entrada2" class="top-tab2">Entrada</button>
-        <button id="btn-retirada2"class="top-tab2" data-tab="retiradas">Retirada</button>
-        <button id="btn-devolucao2"class="top-tab2" data-tab="devolucao">Devolução</button>
-        <button id="btn-transferencia2" class="top-tab2"style=" color: #A8864F; border: 2px solid #A8864F;">Transferência</button>
-        <button id="btn-baixa2" class="top-tab2">Baixa</button>
+        <button id="btn-entrada2" data-permissao="estoque_entradas:excluir" class="top-tab2">Entrada</button>
+        <button id="btn-retirada2" data-permissao="estoque_retiradas:excluir"class="top-tab2" data-tab="retiradas">Retirada</button>
+        <button id="btn-devolucao2" data-permissao="estoque_devolucoes:excluir"class="top-tab2" data-tab="devolucao">Devolução</button>
+        <button id="btn-transferencia2" data-permissao="estoque_transferencias:excluir" class="top-tab2"style=" color: #A8864F; border: 2px solid #A8864F;">Transferência</button>
+        <button id="btn-baixa2" data-permissao="estoque_baixas:excluir" class="top-tab2">Baixa</button>
       </div>
       </div>
       <hr class="aba-linha">
@@ -718,11 +718,11 @@
       <div class="entrada-header">
         <h2 class="aba-legenda">Baixa</h2>
         <div class="opcoes-abas">
-        <button id="btn-entrada3" class="top-tab2">Entrada</button>
-        <button id="btn-retirada3"class="top-tab2" data-tab="retiradas">Retirada</button>
-        <button id="btn-devolucao3"class="top-tab2" data-tab="devolucao">Devolução</button>
-        <button id="btn-transferencia3" class="top-tab2">Transferência</button>
-        <button id="btn-baixa3" class="top-tab2"style=" color: #A8864F; border: 2px solid #A8864F;">Baixa</button>
+        <button id="btn-entrada3" data-permissao="estoque_entradas:excluir" class="top-tab2">Entrada</button>
+        <button id="btn-retirada3" data-permissao="estoque_retiradas:excluir"class="top-tab2" data-tab="retiradas">Retirada</button>
+        <button id="btn-devolucao3" data-permissao="estoque_devolucoes:excluir"class="top-tab2" data-tab="devolucao">Devolução</button>
+        <button id="btn-transferencia3" data-permissao="estoque_transferencias:excluir" class="top-tab2">Transferência</button>
+        <button id="btn-baixa3" data-permissao="estoque_baixas:excluir" class="top-tab2"style=" color: #A8864F; border: 2px solid #A8864F;">Baixa</button>
       </div>
       </div>
       <hr class="aba-linha">
@@ -797,11 +797,11 @@
       <div class="entrada-header">
       <h2 class="aba-legenda">Retirada</h2>
         <div class="opcoes-abas">
-          <button id="btn-entrada4" class="top-tab2" >Entrada</button>
-          <button id="btn-retirada4"class="top-tab2" data-tab="retiradas"style="color: #A8864F; border: 2px solid #A8864F;">Retirada</button>
-          <button id="btn-devolucao4"class="top-tab2" data-tab="devolucao">Devolução</button>
-          <button id="btn-transferencia4" class="top-tab2">Transferência</button>
-          <button id="btn-baixa4" class="top-tab2">Baixa</button>
+          <button id="btn-entrada4" data-permissao="estoque_entradas:excluir" class="top-tab2" >Entrada</button>
+          <button id="btn-retirada4" data-permissao="estoque_retiradas:excluir"class="top-tab2" data-tab="retiradas"style="color: #A8864F; border: 2px solid #A8864F;">Retirada</button>
+          <button id="btn-devolucao4" data-permissao="estoque_devolucoes:excluir"class="top-tab2" data-tab="devolucao">Devolução</button>
+          <button id="btn-transferencia4" data-permissao="estoque_transferencias:excluir" class="top-tab2">Transferência</button>
+          <button id="btn-baixa4" data-permissao="estoque_baixas:excluir" class="top-tab2">Baixa</button>
         </div>
       </div>
       <hr class="aba-linha">
@@ -916,11 +916,11 @@
       <div class="entrada-header">
       <h2 class="aba-legenda">Devolução</h2>
       <div class="opcoes-abas">
-          <button id="btn-entrada5" class="top-tab2" >Entrada</button>
-          <button id="btn-retirada5"class="top-tab2" data-tab="retiradas">Retirada</button>
-          <button id="btn-devolucao5"class="top-tab2" data-tab="devolucao"style="color: #A8864F; border: 2px solid #A8864F;">Devolução</button>
-          <button id="btn-transferencia5" class="top-tab2">Transferência</button>
-          <button id="btn-baixa5" class="top-tab2">Baixa</button>
+          <button id="btn-entrada5" data-permissao="estoque_entradas:excluir" class="top-tab2" >Entrada</button>
+          <button id="btn-retirada5" data-permissao="estoque_retiradas:excluir"class="top-tab2" data-tab="retiradas">Retirada</button>
+          <button id="btn-devolucao5" data-permissao="estoque_devolucoes:excluir"class="top-tab2" data-tab="devolucao"style="color: #A8864F; border: 2px solid #A8864F;">Devolução</button>
+          <button id="btn-transferencia5" data-permissao="estoque_transferencias:excluir" class="top-tab2">Transferência</button>
+          <button id="btn-baixa5" data-permissao="estoque_baixas:excluir" class="top-tab2">Baixa</button>
       </div>
     </div>
       <hr class="aba-linha">
@@ -1009,10 +1009,10 @@
   <div class="entrada-header">
     <h2 class="aba-legenda">Requisitantes</h2>
     <div class="opcoes-abas">
-      <button class="top-tab2" style=" color: #A8864F; border: 2px solid #A8864F;" data-tab="requisitantes">Requisitantes</button>
-      <button class="top-tab2" data-tab="fornecedores">Fornecedores</button>
-      <button class="top-tab2" data-tab="cadastro-produto">Produtos</button>
-      <button class="top-tab2" data-tab="outros">Parâmetros</button>
+      <button class="top-tab2" style=" color: #A8864F; border: 2px solid #A8864F;" data-tab="requisitantes" data-permissao="estoque_cadastros:excluir">Requisitantes</button>
+      <button class="top-tab2" data-tab="fornecedores" data-permissao="estoque_cadastros:excluir">Fornecedores</button>
+      <button class="top-tab2" data-tab="cadastro-produto" data-permissao="estoque_produtos:excluir">Produtos</button>
+      <button class="top-tab2" data-tab="outros" data-permissao="estoque_cadastros:excluir">Parâmetros</button>
       <button id="btn-kits-cadastros" class="top-tab2" data-tab="consultas-kits">Kits</button>
     </div>
   </div>
@@ -1062,10 +1062,10 @@
   <div class="entrada-header">
     <h2 class="aba-legenda">Fornecedores</h2>
     <div class="opcoes-abas">
-    <button class="top-tab2" data-tab="requisitantes">Requisitantes</button>
-    <button class="top-tab2 " style=" color: #A8864F; border: 2px solid #A8864F;" data-tab="fornecedores">Fornecedores</button>
-    <button class="top-tab2" data-tab="cadastro-produto">Produtos</button>
-    <button class="top-tab2" data-tab="outros">Parâmetros</button>
+    <button class="top-tab2" data-tab="requisitantes" data-permissao="estoque_cadastros:excluir">Requisitantes</button>
+    <button class="top-tab2 " style=" color: #A8864F; border: 2px solid #A8864F;" data-tab="fornecedores" data-permissao="estoque_cadastros:excluir">Fornecedores</button>
+    <button class="top-tab2" data-tab="cadastro-produto" data-permissao="estoque_produtos:excluir">Produtos</button>
+    <button class="top-tab2" data-tab="outros" data-permissao="estoque_cadastros:excluir">Parâmetros</button>
     <button id="btn-kits-fornecedores" class="top-tab2" data-tab="consultas-kits" style="margin-left: 12px;">Kits</button>
   </div>
 </div>
@@ -1263,10 +1263,10 @@
       <div class="entrada-header">
         <h2 class="aba-legenda">Kits</h2>
         <div class="opcoes-abas">
-          <button class="top-tab2" data-tab="requisitantes">Requisitantes</button>
-          <button class="top-tab2" data-tab="fornecedores">Fornecedores</button>
-          <button class="top-tab2" data-tab="cadastro-produto">Produtos</button>
-          <button class="top-tab2" data-tab="outros">Parâmetros</button>
+          <button class="top-tab2" data-tab="requisitantes" data-permissao="estoque_cadastros:excluir">Requisitantes</button>
+          <button class="top-tab2" data-tab="fornecedores" data-permissao="estoque_cadastros:excluir">Fornecedores</button>
+          <button class="top-tab2" data-tab="cadastro-produto" data-permissao="estoque_produtos:excluir">Produtos</button>
+          <button class="top-tab2" data-tab="outros" data-permissao="estoque_cadastros:excluir">Parâmetros</button>
           <button class="top-tab2" style=" color: #A8864F; border: 2px solid #A8864F;" data-tab="consultas-kits">Kits</button>
         </div>
       </div>
@@ -1343,10 +1343,10 @@
       <div class="entrada-header">
         <h2 class="aba-legenda">Produtos</h2>
         <div class="opcoes-abas">
-          <button class="top-tab2" data-tab="requisitantes">Requisitantes</button>
-          <button class="top-tab2"  data-tab="fornecedores">Fornecedores</button>
-          <button class="top-tab2" style=" color: #A8864F; border: 2px solid #A8864F;" data-tab="cadastro-produto">Produtos</button>
-          <button class="top-tab2" data-tab="outros">Parâmetros</button>
+          <button class="top-tab2" data-tab="requisitantes" data-permissao="estoque_cadastros:excluir">Requisitantes</button>
+          <button class="top-tab2"  data-tab="fornecedores" data-permissao="estoque_cadastros:excluir">Fornecedores</button>
+          <button class="top-tab2" style=" color: #A8864F; border: 2px solid #A8864F;" data-tab="cadastro-produto" data-permissao="estoque_produtos:excluir">Produtos</button>
+          <button class="top-tab2" data-tab="outros" data-permissao="estoque_cadastros:excluir">Parâmetros</button>
           <button id="btn-kits-produtos" class="top-tab2" data-tab="consultas-kits" style="margin-left: 12px;">Kits</button>
         </div>
       </div>
@@ -1490,10 +1490,10 @@
     <div class="entrada-header">
       <h2 class="aba-legenda">Parâmetros</h2>
       <div class="opcoes-abas">
-        <button class="top-tab2" data-tab="requisitantes">Requisitantes</button>
-        <button class="top-tab2" data-tab="fornecedores">Fornecedores</button>
-        <button class="top-tab2" data-tab="cadastro-produto">Produtos</button>
-        <button class="top-tab2" style="color: #A8864F; border: 2px solid #A8864F;" data-tab="outros">Parâmetros</button>
+        <button class="top-tab2" data-tab="requisitantes" data-permissao="estoque_cadastros:excluir">Requisitantes</button>
+        <button class="top-tab2" data-tab="fornecedores" data-permissao="estoque_cadastros:excluir">Fornecedores</button>
+        <button class="top-tab2" data-tab="cadastro-produto" data-permissao="estoque_produtos:excluir">Produtos</button>
+        <button class="top-tab2" style="color: #A8864F; border: 2px solid #A8864F;" data-tab="outros" data-permissao="estoque_cadastros:excluir">Parâmetros</button>
         <button id="btn-kits-parametros" class="top-tab2" data-tab="consultas-kits" style="margin-left: 12px;">Kits</button>
       </div>
     </div>
@@ -1585,7 +1585,7 @@ document.addEventListener('DOMContentLoaded', function() {
   <script src="../SCRIPT/ficha-registro.js?v=6"></script>
   <script src="../SCRIPT/filtros-tabela.js?v=11"></script>
   <script src="../SCRIPT/paginacao-tabelas.js?v=2"></script>
-  <script src="../SCRIPT/navegacao-subabas.js?v=4"></script>
+  <script src="../SCRIPT/navegacao-subabas.js?v=5"></script>
   <script src="../SCRIPT/configuracoes.js?v=9"></script>
   <script src="../SCRIPT/protecao-print.js?v=3"></script>
   <script src="../SCRIPT/clima-ferro.js?v=14"></script>

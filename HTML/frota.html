@@ -41,13 +41,13 @@
 
   <!-- Menu lateral Frota -->
   <div class="menu menu-frota">
-    <button class="tab-btn" data-tab="gerenciamento" data-nav-label="Painel" data-nav-icone="painel">Painel Geral</button>
-    <button class="tab-btn" data-tab="veiculos" data-nav-label="Veículos" data-nav-icone="veiculo">Veículos</button>
-    <button class="tab-btn" data-tab="checklist">Checklists</button>
-    <button class="tab-btn" data-tab="abastecimento" data-nav-label="Abastecer" data-nav-icone="movimentacoes">Abastecimentos</button>
-    <button class="tab-btn" data-tab="manutencao" data-nav-label="Manutenção" data-nav-icone="manutencao">Manutenções</button>
+    <button class="tab-btn" data-tab="gerenciamento" data-permissao="frota_veiculos:ver" data-nav-label="Painel" data-nav-icone="painel">Painel Geral</button>
+    <button class="tab-btn" data-tab="veiculos" data-permissao="frota_veiculos:ver" data-nav-label="Veículos" data-nav-icone="veiculo">Veículos</button>
+    <button class="tab-btn" data-tab="checklist" data-permissao="frota_checklists:ver">Checklists</button>
+    <button class="tab-btn" data-tab="abastecimento" data-permissao="frota_abastecimentos:ver" data-nav-label="Abastecer" data-nav-icone="movimentacoes">Abastecimentos</button>
+    <button class="tab-btn" data-tab="manutencao" data-permissao="frota_manutencoes:ver" data-nav-label="Manutenção" data-nav-icone="manutencao">Manutenções</button>
     <button class="tab-btn" data-tab="relatorios" data-permissao="frota_relatorios:ver">Relatórios</button>
-    <button class="tab-btn" data-tab="cadastros" data-nav-icone="cadastros">Cadastros</button>
+    <button class="tab-btn" data-tab="cadastros" data-permissao="frota_veiculos:editar frota_veiculos:excluir frota_oficinas:editar frota_oficinas:excluir frota_abastecimentos:editar frota_abastecimentos:excluir frota_manutencoes:editar frota_manutencoes:excluir" data-nav-icone="cadastros">Cadastros</button>
     <div class="menu-bottom">
       <button class="menu-icon-btn" id="btn-config">
         <img src="../IMG/configuracoes.png">
@@ -950,7 +950,7 @@
   <script src="../SCRIPT/mapa-icones.js?v=25"></script>
   <script src="../SCRIPT/filtros-tabela.js?v=11"></script>
   <script src="../SCRIPT/paginacao-tabelas.js?v=2"></script>
-  <script src="../SCRIPT/navegacao-subabas.js?v=4"></script>
+  <script src="../SCRIPT/navegacao-subabas.js?v=5"></script>
   <script src="../SCRIPT/configuracoes.js?v=9"></script>
   <script src="../SCRIPT/protecao-print.js?v=3"></script>
   <script src="../SCRIPT/clima-ferro.js?v=14"></script>

@@ -20,10 +20,10 @@
 
   <!-- Menu lateral -->
   <div class="menu">
-    <button class="tab-btn active" data-tab="gerenciamento" data-nav-label="Painel" data-nav-icone="painel">Painel Geral</button>
-    <button class="tab-btn" data-tab="cronograma" data-nav-label="Cronograma" data-nav-icone="agenda">Cronograma</button>
-    <button class="tab-btn" data-tab="busca" data-nav-label="Consulta" data-nav-icone="busca">Consulta</button>
-    <button class="tab-btn" data-tab="cadastros" data-nav-icone="cadastros">Cadastros</button>
+    <button class="tab-btn active" data-tab="gerenciamento" data-permissao="os_ordens:ver" data-nav-label="Painel" data-nav-icone="painel">Painel Geral</button>
+    <button class="tab-btn" data-tab="cronograma" data-permissao="os_agendamentos:ver" data-nav-label="Cronograma" data-nav-icone="agenda">Cronograma</button>
+    <button class="tab-btn" data-tab="busca" data-permissao="os_ordens:ver" data-nav-label="Consulta" data-nav-icone="busca">Consulta</button>
+    <button class="tab-btn" data-tab="cadastros" data-permissao="os_ordens:excluir os_bases:editar os_bases:excluir os_agendamentos:editar os_agendamentos:excluir analise_cadastros:editar analise_cadastros:excluir" data-nav-icone="cadastros">Cadastros</button>
     <div class="menu-bottom">
       <button class="menu-icon-btn" id="btn-config">
         <img src="../IMG/configuracoes.png" alt="Configurações">
@@ -61,8 +61,8 @@
   <!-- Bases e Equipamentos agora é sub-aba da Consulta (ordens-consulta.js):
        o botão da aba continua existindo para o alternador, mas fora do menu. -->
   <div class="abas-ocultas" hidden>
-    <button class="tab-btn" data-tab="bases">Bases e Equipamentos</button>
-    <button class="tab-btn" data-tab="os-parametros">Parâmetros</button>
+    <button class="tab-btn" data-tab="bases" data-permissao="os_bases:ver analise_cadastros:ver">Bases e Equipamentos</button>
+    <button class="tab-btn" data-tab="os-parametros" data-permissao="analise_cadastros:ver">Parâmetros</button>
   </div>
 
   <div class="content">
@@ -695,7 +695,7 @@
   <script src="../SCRIPT/mapa-icones.js?v=25"></script>
   <script src="../SCRIPT/filtros-tabela.js?v=11"></script>
   <script src="../SCRIPT/paginacao-tabelas.js?v=2"></script>
-  <script src="../SCRIPT/navegacao-subabas.js?v=4"></script>
+  <script src="../SCRIPT/navegacao-subabas.js?v=5"></script>
   <script src="../SCRIPT/configuracoes.js?v=9"></script>
   <script src="../SCRIPT/protecao-print.js?v=3"></script>
   <script src="../SCRIPT/clima-ferro.js?v=14"></script>

@@ -12,15 +12,19 @@
   'use strict';
 
   const MAPA = {
+    // Terceiro item: permissões (qualquer uma libera), as mesmas do data-permissao do botão da aba.
     ordens: { pagina: 'ordens.html', abas: [
-      ['gerenciamento', 'Painel Geral'], ['cronograma', 'Cronograma'], ['busca', 'Consulta'],
-      ['cadastros', 'Cadastros']] },
+      ['gerenciamento', 'Painel Geral', 'os_ordens:ver'], ['cronograma', 'Cronograma', 'os_agendamentos:ver'],
+      ['busca', 'Consulta', 'os_ordens:ver'], ['cadastros', 'Cadastros', 'os_ordens:excluir os_bases:editar os_bases:excluir os_agendamentos:editar os_agendamentos:excluir analise_cadastros:editar analise_cadastros:excluir']] },
     almoxarifado: { pagina: 'almoxarifado.html', abas: [
-      ['gerenciamento', 'Painel Geral'], ['movimentacoes', 'Movimentações'], ['busca', 'Consulta'], ['requisitantes', 'Cadastros']] },
+      ['gerenciamento', 'Painel Geral', 'estoque_produtos:ver'], ['movimentacoes', 'Movimentações', 'estoque_entradas:excluir estoque_retiradas:excluir estoque_devolucoes:excluir estoque_baixas:excluir estoque_transferencias:excluir'],
+      ['busca', 'Consulta', 'estoque_produtos:ver estoque_movimentacoes:ver'],
+      ['requisitantes', 'Cadastros', 'estoque_cadastros:excluir estoque_produtos:excluir']] },
     frota: { pagina: 'frota.html', abas: [
-      ['gerenciamento', 'Painel Geral'], ['veiculos', 'Veículos'], ['checklist', 'Checklists'],
-      ['abastecimento', 'Abastecimentos'], ['manutencao', 'Manutenções'],
-      ['relatorios', 'Relatórios', 'frota_relatorios:ver'], ['cadastros', 'Cadastros']] },
+      ['gerenciamento', 'Painel Geral', 'frota_veiculos:ver'], ['veiculos', 'Veículos', 'frota_veiculos:ver'],
+      ['checklist', 'Checklists', 'frota_checklists:ver'], ['abastecimento', 'Abastecimentos', 'frota_abastecimentos:ver'],
+      ['manutencao', 'Manutenções', 'frota_manutencoes:ver'],
+      ['relatorios', 'Relatórios', 'frota_relatorios:ver'], ['cadastros', 'Cadastros', 'frota_veiculos:editar frota_veiculos:excluir frota_oficinas:editar frota_oficinas:excluir frota_abastecimentos:editar frota_abastecimentos:excluir frota_manutencoes:editar frota_manutencoes:excluir']] },
     jornada: { pagina: 'jornada.html', abas: [['meu-painel', 'Meu Ponto']] },
   };
 
@@ -28,9 +32,37 @@
   const paginaAtual = () => (location.pathname.split('/').pop() || '');
   const pode = (perm) => {
     if (!perm || typeof window.temPermissao !== 'function') return true;
-    const [c, a] = perm.split(':');
-    return window.temPermissao(c, a);
+    return perm.split(/\s+/).filter(Boolean).some((par) => {
+      const [c, a] = par.split(':');
+      return window.temPermissao(c, a);
+    });
   };
+  const bloqueado = (el) => !!el && el.classList.contains('sem-permissao');
+
+  // Aba aberta (por padrão ou pelo endereço) que o perfil não libera: vai para
+  // a primeira aba liberada. O mesmo para as subabas de cadastro, as pílulas
+  // da Consulta de Gestão e os botões de Movimentações do Estoque.
+  function corrigirAbaAtiva() {
+    if (typeof window.temPermissao !== 'function') return;
+    const ativa = document.querySelector('.tab-btn[data-tab].active');
+    if (bloqueado(ativa)) {
+      const livre = [...document.querySelectorAll('.tab-btn[data-tab]')].find((b) => !bloqueado(b));
+      if (livre) livre.click();
+    }
+    document.querySelectorAll('.tab-content.active [data-subaba].active, .tab-content.active .consulta-subabas .ativo').forEach((b) => {
+      if (!bloqueado(b)) return;
+      const livre = [...b.parentElement.children].find((x) => x !== b && !bloqueado(x) && (x.dataset.subaba || x.dataset.consulta));
+      if (livre) livre.click();
+    });
+    // Estoque › Movimentações abre em Entrada; sem Entrada, vai para a primeira liberada.
+    const mov = document.querySelector('#movimentacoes.tab-content.active');
+    const visivel = mov && [...mov.children].find((c) => c.offsetParent !== null && c.querySelector('[id^="btn-entrada"]'));
+    if (visivel) {
+      const botoes = [...visivel.querySelectorAll('.opcoes-abas [id^="btn-"]')];
+      const atual = botoes.find((b) => /A8864F/i.test(b.getAttribute('style') || ''));
+      if (bloqueado(atual)) { const livre = botoes.find((b) => !bloqueado(b)); if (livre) livre.click(); }
+    }
+  }
 
   function subabasDe(modulo) {
     if (modulo === 'gestao') {
@@ -70,7 +102,7 @@
     const aba = decodeURIComponent((location.hash || '').slice(1));
     if (!aba || !/^[\w-]+$/.test(aba)) return;
     const botao = document.querySelector('.tab-btn[data-tab="' + aba + '"]');
-    if (botao && !botao.classList.contains('active')) botao.click();
+    if (botao && !bloqueado(botao) && !botao.classList.contains('active')) botao.click();
   }
 
   // ---------------------------------------------------------- computador: menu flutuante
@@ -177,6 +209,10 @@
       ligarGaveta();
       // Depois que cada página ligou as próprias abas.
       setTimeout(abrirPeloEndereco, 250);
+      setTimeout(corrigirAbaAtiva, 400);
+      document.addEventListener('click', (e) => {
+        if (e.target.closest && e.target.closest('.tab-btn[data-tab], [data-subaba], [data-consulta]')) setTimeout(corrigirAbaAtiva, 50);
+      });
     };
     if (typeof window.obterModulos === 'function') window.obterModulos().then(pronto, () => pronto(null));
     else pronto(null);
