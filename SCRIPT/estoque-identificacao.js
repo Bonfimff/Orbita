@@ -15,13 +15,19 @@
   const chave = (t) => String(t || '').normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ').trim().toUpperCase();
 
   // produto: campo do produto; contrato: select já existente no formulário (senão é criado).
+  // Os formulários são grades de linhas fixas (uma por campo). Para as três
+  // colunas terminarem na mesma altura:
+  // - linha: contrato e ponteiro lado a lado numa linha, antes do produto;
+  // - separado: contrato no fim da 1ª coluna, ponteiro antes do produto e a
+  //   observação da 2ª coluna cresce uma linha.
   const FORMULARIOS = [
-    { nome: 'entrada', produto: 'nome-produto-entrada', entrada: true },
+    { nome: 'entrada', produto: 'nome-produto-entrada', entrada: true, layout: 'linha' },
     { nome: 'retirada', produto: 'retirada-produto', contrato: 'retirada-contrato' },
-    { nome: 'devolucao', produto: 'devolucao-produto' },
-    { nome: 'transferencia', produto: 'transf-produto' },
-    { nome: 'baixa', produto: 'baixa-produto' },
+    { nome: 'devolucao', produto: 'devolucao-produto', layout: 'separado' },
+    { nome: 'transferencia', produto: 'transf-produto', layout: 'separado' },
+    { nome: 'baixa', produto: 'baixa-produto', layout: 'separado' },
   ];
+  const FORMS = '#form-entrada-produto, #form-retiradas, #form-devolucao, #form-baixa, #form-transferencia';
 
   const cache = {};          // contrato ('' = uso geral) -> { contratos, produtos }
   let contratos = null;
@@ -53,13 +59,11 @@
     const s = document.createElement('style');
     s.id = 'estilo-mov-ident';
     s.textContent = `
-      .mov-ident { display:grid; grid-template-columns: minmax(0,1.4fr) minmax(0,1fr); gap:10px; width:100%; box-sizing:border-box; }
-      .mov-ident.so-ponteiro { grid-template-columns: minmax(0,1fr); }
-      .mov-ident > div { display:flex; flex-direction:column; min-width:0; }
-      .mov-ident select, .mov-ident input { width:100%; box-sizing:border-box; }
-      .mov-ident input:disabled { background:#f4f5f7; color:#8a8f98; text-align:center; }
-      .mov-ident-info { display:block; margin-top:4px; font-size:11.5px; line-height:1.35; color:#5b6470; }
-      .mov-ident-info strong { color:#6b5523; }
+      :is(${FORMS}) .form-coluna > div.mov-ident.mov-ident-linha { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); column-gap:10px; align-items:end; }
+      :is(${FORMS}) .form-coluna > div.mov-ident-linha > div { display:flex; flex-direction:column; gap:6px; min-width:0; }
+      :is(${FORMS}) .mov-ident input:disabled { background:#f4f5f7; color:#8a8f98; text-align:center; }
+      .mov-ident-info { margin-left:8px; font-size:11px; font-weight:400; text-transform:none; letter-spacing:0; color:#5b6470; }
+      .mov-ident-info strong { color:#6b5523; font-weight:600; }
     `;
     document.head.appendChild(s);
   }
@@ -69,18 +73,29 @@
     if (!prod || prod.dataset.identLigado) return;
     prod.dataset.identLigado = '1';
     const bloco = prod.closest('div');
-    const linha = document.createElement('div');
-    linha.className = 'mov-ident' + (cfg.contrato ? ' so-ponteiro' : '');
-    linha.innerHTML = (cfg.contrato ? '' : `<div><label for="${cfg.nome}-ident-contrato">CONTRATO</label>
-        <select id="${cfg.nome}-ident-contrato" title="Sem contrato: uso geral"><option value="">Uso geral (sem contrato)</option></select></div>`)
-      + `<div><label for="${cfg.nome}-ident-ponteiro">PONTEIRO</label>
+    const htmlContrato = `<label for="${cfg.nome}-ident-contrato">CONTRATO</label>
+        <select id="${cfg.nome}-ident-contrato" title="Sem contrato: uso geral"><option value="">Uso geral (sem contrato)</option></select>`;
+    const htmlPonteiro = `<label for="${cfg.nome}-ident-ponteiro">PONTEIRO</label>
         <input type="text" id="${cfg.nome}-ident-ponteiro" list="${cfg.nome}-ident-ponteiros" autocomplete="off" placeholder="Ex.: 1.12">
-        <datalist id="${cfg.nome}-ident-ponteiros"></datalist></div>`;
-    bloco.parentNode.insertBefore(linha, bloco);
-    const info = document.createElement('small');
+        <datalist id="${cfg.nome}-ident-ponteiros"></datalist>`;
+    const novo = (cls, html) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; return d; };
+    if (cfg.contrato) {
+      bloco.parentNode.insertBefore(novo('mov-ident', htmlPonteiro), bloco);
+    } else if (cfg.layout === 'linha') {
+      bloco.parentNode.insertBefore(novo('mov-ident mov-ident-linha', `<div>${htmlContrato}</div><div>${htmlPonteiro}</div>`), bloco);
+    } else {
+      const colunas = [...bloco.closest('.linha').querySelectorAll(':scope > .form-coluna')];
+      colunas[0].appendChild(novo('mov-ident', htmlContrato));
+      bloco.parentNode.insertBefore(novo('mov-ident', htmlPonteiro), bloco);
+      const obs = colunas[1] && [...colunas[1].children].reverse().find((c) => /mov-alto(\d)/.test(c.className));
+      if (obs) obs.style.gridRow = 'span ' + (Number(obs.className.match(/mov-alto(\d)/)[1]) + 1);
+    }
+    // Descrição do contrato, unidade e etiquetas: na linha do rótulo, sem mudar a altura.
+    const info = document.createElement('span');
     info.className = 'mov-ident-info';
     info.id = cfg.nome + '-ident-info';
-    prod.insertAdjacentElement('afterend', info);
+    const rotulo = bloco.querySelector('label');
+    if (rotulo) rotulo.appendChild(info); else prod.insertAdjacentElement('afterend', info);
     if (prod.placeholder === '') prod.placeholder = 'Nome, etiqueta ou ponteiro';
 
     const selContrato = el(cfg.contrato || cfg.nome + '-ident-contrato');
@@ -106,6 +121,8 @@
       if (item.unidade) partes.push('Unidade: ' + esc(item.unidade));
       if (item.etiquetas && item.etiquetas.length) partes.push('Etiquetas: ' + esc(item.etiquetas.join(', ')));
       info.innerHTML = partes.join(' · ');
+      info.title = info.textContent;
+      if (rotulo) rotulo.title = info.textContent;
     }
 
     function preencherEntrada(item) {
