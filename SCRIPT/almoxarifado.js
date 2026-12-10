@@ -1214,11 +1214,62 @@ camposDataEspecificos.forEach(campo => {
 // FUNÇÃO PRINCIPAL: Mudança para Aba de Cadastro
 // Alterna a interface para a aba de cadastro de produtos.
 //======================================================================================================
+// A edição usa o formulário do cadastro: guarda de onde veio (aba, botões
+// ativos e rolagem) para voltar à tabela ao salvar ou ao clicar em Voltar.
+window.__origemEdicaoProduto = null;
+function voltarDaEdicaoProduto() {
+  const origem = window.__origemEdicaoProduto;
+  window.__origemEdicaoProduto = null;
+  const btnVoltar = document.getElementById('btn-voltar-edicao-produto');
+  if (btnVoltar) btnVoltar.hidden = true;
+  if (!origem || !origem.aba || !document.body.contains(origem.aba)) return;
+  document.querySelectorAll('.tab-content').forEach(aba => aba.classList.remove('active'));
+  document.querySelectorAll('.top-tab2, .tab-btn').forEach(btn => btn.classList.remove('active'));
+  origem.aba.classList.add('active');
+  origem.botoes.forEach(btn => btn.classList.add('active'));
+  if (window.EstoqueContrato) window.EstoqueContrato.recarregar();
+  window.scrollTo(0, origem.rolagem || 0);
+  const tabela = origem.aba.querySelector('table');
+  if (tabela) {
+    if (!tabela.hasAttribute('tabindex')) tabela.setAttribute('tabindex', '-1');
+    tabela.focus({ preventScroll: true });
+  }
+}
+function limparEdicaoProduto() {
+  document.getElementById('form-cadastro-produto')?.reset();
+  document.getElementById('produto-id-edicao')?.remove();
+  const btnSalvar = document.getElementById('btn-novoProduto');
+  if (btnSalvar) {
+    btnSalvar.textContent = 'Salvar produto';
+    btnSalvar.style.backgroundColor = '';
+    btnSalvar.style.color = '';
+  }
+}
+
 function mudarParaAbaCadastro() {
   const abaCadastro = document.getElementById('cadastro-produto');
   const botaoCadastro = document.querySelector('.top-tab2[data-tab="cadastro-produto"]');
   
   if (abaCadastro && botaoCadastro) {
+    const abaAtual = document.querySelector('.tab-content.active');
+    if (abaAtual && abaAtual !== abaCadastro) {
+      window.__origemEdicaoProduto = {
+        aba: abaAtual,
+        botoes: [...document.querySelectorAll('.top-tab2.active, .tab-btn.active')],
+        rolagem: window.scrollY,
+      };
+    }
+    let btnVoltar = document.getElementById('btn-voltar-edicao-produto');
+    if (!btnVoltar) {
+      btnVoltar = document.createElement('button');
+      btnVoltar.type = 'button';
+      btnVoltar.id = 'btn-voltar-edicao-produto';
+      btnVoltar.className = 'btn-secundario';
+      btnVoltar.textContent = 'Voltar';
+      btnVoltar.addEventListener('click', () => { limparEdicaoProduto(); voltarDaEdicaoProduto(); });
+      document.querySelector('#form-cadastro-produto .form-buttons')?.prepend(btnVoltar);
+    }
+    btnVoltar.hidden = !window.__origemEdicaoProduto;
     // Remove active de todas as abas
     document.querySelectorAll('.tab-content').forEach(aba => aba.classList.remove('active'));
     document.querySelectorAll('.top-tab2').forEach(btn => btn.classList.remove('active'));
@@ -2140,6 +2191,8 @@ document.getElementById("btn-novoProduto").addEventListener("click", async funct
         btnSalvar.style.backgroundColor = '';
         btnSalvar.style.color = '';
       }
+      // Edição aberta a partir de uma tabela: volta para ela.
+      if (ehEdicao) voltarDaEdicaoProduto();
       
       console.log('✅ Operação concluída com sucesso!');
       
