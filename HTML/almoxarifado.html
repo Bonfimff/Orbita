@@ -1554,15 +1554,6 @@
         </div>
         <input type="file" id="input-carregar-nota-cadastro" accept=".xml" style="display: none;">
       </form>
-      <div data-permissao="estoque_servicos:editar">
-  <h3 class="serv-subtitulo">Ponteiros dos materiais do contrato</h3>
-  <div id="serv-ponteiros-feedback" class="serv-feedback" hidden></div>
-  <p class="serv-ajuda"><button type="button" class="ajuda-contextual" data-ajuda="estoque-ponteiros" aria-label="Ver no manual" title="Ver no manual">i</button> Contrato: <select id="serv-ponteiros-contrato" aria-label="Contrato dos ponteiros"></select></p>
-  <table id="serv-ponteiros-cadastro" class="estilo-tabela">
-    <thead><tr><th>Ponteiro</th><th>Material (descrição do contrato)</th><th>Un.</th><th>Contratado</th><th>Produto do estoque</th></tr></thead>
-    <tbody><tr><td colspan="5">Carregando...</td></tr></tbody>
-  </table>
-      </div>
     </div>
 
     <!-- Aba Outros -->
@@ -1643,7 +1634,7 @@
  <script src="../SCRIPT/config.js?v=3"></script>
  <script src="../SCRIPT/xlsx.full.min.js"></script>
  <script src="../SCRIPT/exportar-tabela.js?v=4"></script>
- <script src="../SCRIPT/almoxarifado.js?v=29"></script>
+ <script src="../SCRIPT/almoxarifado.js?v=30"></script>
 <script>
 // Exibe campos extras de produtos apenas quando "produtos" está selecionado
 document.addEventListener('DOMContentLoaded', function() {
@@ -1684,8 +1675,9 @@ document.addEventListener('DOMContentLoaded', function() {
   <script src="../SCRIPT/estoque-transferencia.js?v=2"></script>
   <script src="../SCRIPT/parametros-estoque.js?v=4"></script>
   <script src="../SCRIPT/estoque-devolucoes-os.js?v=3"></script>
-  <script src="../SCRIPT/estoque-servicos.js?v=14"></script>
+  <script src="../SCRIPT/estoque-servicos.js?v=15"></script>
   <script src="../SCRIPT/estoque-identificacao.js?v=2"></script>
+  <script src="../SCRIPT/estoque-ponteiro-produto.js?v=1"></script>
   <script src="../SCRIPT/pre-tranferencia.js"></script>
 
 

@@ -187,7 +187,7 @@ window.OrbitaAjuda.registrarSecao({
       pagina: 'almoxarifado',
       titulo: 'Ponteiros, descrição do contrato e etiquetas',
       corpo: [
-        { tipo: 'paragrafo', texto: 'Cada material da lista do contrato tem um **ponteiro** e uma **descrição**. Em **Cadastros › Produtos › Ponteiros dos materiais do contrato** você liga cada ponteiro ao produto do estoque.' },
+        { tipo: 'paragrafo', texto: 'Cada material da lista do contrato tem um **ponteiro** e uma **descrição**. No cadastro do produto (**Cadastros › Produtos**, ou **Editar** na ficha do produto), escolha o **Contrato** e digite o **Ponteiro**: ao salvar, o produto fica ligado a esse item da lista. Ao lado do rótulo aparece a descrição do contrato, ou o aviso se o ponteiro não existir.' },
         { tipo: 'lista', itens: [
           '**Descrição do contrato:** é o nome oficial do material. Sai no relatório e no fechamento da O.S.',
           '**Etiquetas (apelidos):** outros nomes do produto, só para facilitar a busca. Não saem em relatório.',

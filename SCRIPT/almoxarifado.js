@@ -1177,6 +1177,7 @@ camposDataEspecificos.forEach(campo => {
       }
     }
     idField.value = produto.id || '';
+    if (window.PonteiroProduto) window.PonteiroProduto.carregar(produto.id);
     const campoOutrosNomes = document.getElementById('outros-nomes-produto');
     if (campoOutrosNomes) campoOutrosNomes.value = (produto.outros_nomes || []).join(', ');
 
@@ -1238,6 +1239,7 @@ function voltarDaEdicaoProduto() {
 function limparEdicaoProduto() {
   document.getElementById('form-cadastro-produto')?.reset();
   document.getElementById('produto-id-edicao')?.remove();
+  if (window.PonteiroProduto) window.PonteiroProduto.limpar();
   const btnSalvar = document.getElementById('btn-novoProduto');
   if (btnSalvar) {
     btnSalvar.textContent = 'Salvar produto';
@@ -2170,6 +2172,10 @@ document.getElementById("btn-novoProduto").addEventListener("click", async funct
       }
       const imgCadastro = document.getElementById('preview');
       if (imgCadastro) imgCadastro.src = '../IMG/Sem_imagem.png';
+      if (window.PonteiroProduto) {
+        try { await window.PonteiroProduto.salvar(data.id || produtoIdEdicao); }
+        catch (erroPonteiro) { mensagemSucesso += '\n\nO ponteiro não foi salvo: ' + erroPonteiro.message; }
+      }
       if (Array.isArray(data.outros_nomes_conflito) && data.outros_nomes_conflito.length) {
         mensagemSucesso += '\n\nEstes nomes não foram salvos porque já pertencem a outro item: ' + data.outros_nomes_conflito.join(', ');
       }
@@ -2177,6 +2183,7 @@ document.getElementById("btn-novoProduto").addEventListener("click", async funct
       
       // Limpa os campos do formulário
       document.getElementById("form-cadastro-produto").reset();
+      if (window.PonteiroProduto) window.PonteiroProduto.limpar();
       
       // Remove o campo de edição e restaura o botão
       const campoEdicao = document.getElementById('produto-id-edicao');
