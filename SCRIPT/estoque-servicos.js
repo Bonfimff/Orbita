@@ -92,7 +92,9 @@
     const linhas = (lista, editavel) => {
       if (!lista.length) return `<tr><td colspan="5">Nenhum material com ponteiro neste contrato.</td></tr>`;
       return lista.map((p) => `<tr>
-        <td><strong>${esc(p.codigo)}</strong></td>
+        <td>${editavel
+          ? `<input type="text" class="serv-ponteiro-codigo" data-ponteiro="${p.id}" value="${esc(p.codigo)}" maxlength="30" aria-label="Ponteiro do material ${esc(p.descricao)}">`
+          : `<strong>${esc(p.codigo)}</strong>`}</td>
         <td>${editavel
           ? `<input type="text" class="serv-ponteiro-descricao" data-ponteiro="${p.id}" value="${esc(p.descricao)}" aria-label="Descrição do material ${esc(p.codigo)}">`
           : esc(p.descricao)}</td>
@@ -123,6 +125,19 @@
       aviso('Material ligado ao ponteiro.', 'ok');
       renderPonteiros();
     } catch (e) { aviso(e.message, 'erro'); carregarPonteiros(); }
+  }
+
+  async function mudarCodigoPonteiro(inp) {
+    const p = ponteiros.find((x) => String(x.id) === inp.dataset.ponteiro);
+    const novo = inp.value.replace(/\s+/g, '');
+    if (!p || novo === (p.codigo || '')) { inp.value = p ? p.codigo : inp.value; return; }
+    if (!novo) { aviso('Informe o ponteiro.', 'erro'); inp.value = p.codigo; return; }
+    try {
+      await api('PUT', '/servicos/ponteiros/' + p.id, { codigo: novo });
+      p.codigo = novo;
+      aviso('Ponteiro salvo.', 'ok');
+      renderPonteiros();
+    } catch (e) { aviso(e.message, 'erro'); inp.value = p.codigo; }
   }
 
   async function renomearPonteiro(inp) {
@@ -412,6 +427,7 @@
       .serv-toolbar select { flex:0 1 200px; padding:9px 11px; border:1px solid #d9dde1; border-radius:8px; font-size:14px; background:#fff; }
       .serv-ponteiro-produto { width:100%; min-width:180px; }
       #serv-tabela td:nth-child(2), #serv-ponteiros-consulta td:nth-child(2), #serv-ponteiros-cadastro td:nth-child(2) { font-size:12px; }
+      #serv-ponteiros-cadastro .serv-ponteiro-codigo { width:70px; font-weight:600; font-size:12px; box-sizing:border-box; }
       #serv-ponteiros-cadastro .serv-ponteiro-descricao { width:100%; min-width:260px; font-size:12px; box-sizing:border-box; }
       .painel-resumo-cabecalho { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
       .painel-contrato { display:inline-flex; align-items:center; gap:6px; font-size:13px; }
@@ -469,9 +485,11 @@
       if (sel) ligarPonteiro(sel);
       const inp = e.target.closest('.serv-ponteiro-descricao');
       if (inp) renomearPonteiro(inp);
+      const cod = e.target.closest('.serv-ponteiro-codigo');
+      if (cod) mudarCodigoPonteiro(cod);
     });
     $('serv-ponteiros-cadastro')?.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && e.target.classList.contains('serv-ponteiro-descricao')) { e.preventDefault(); e.target.blur(); }
+      if (e.key === 'Enter' && e.target.matches('.serv-ponteiro-descricao, .serv-ponteiro-codigo')) { e.preventDefault(); e.target.blur(); }
     });
     document.querySelectorAll('.top-tab2[data-tab="cadastro-servico"], .top-tab2[data-tab="cadastro-produto"], .tab-btn[data-tab="cadastro-produto"]').forEach((b) => b.addEventListener('click', () => carregar()));
     const tbServ = document.querySelector('#serv-tabela tbody');
