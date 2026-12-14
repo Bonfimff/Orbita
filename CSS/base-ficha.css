@@ -42,7 +42,7 @@
   border: 1px solid #d5dbe3; background: #fff; color: var(--cor-destaque); font-size: 20px; line-height: 1; cursor: pointer;
 }
 
-.bf-abas { display: flex; gap: 4px; border-bottom: 1px solid #e2e8f0; overflow-x: auto; }
+.bf-abas { flex: 0 0 auto; display: flex; gap: 4px; border-bottom: 1px solid #e2e8f0; overflow-x: auto; }
 .bf-aba {
   padding: 8px 14px; border: 0; border-bottom: 2px solid transparent; background: none;
   font: inherit; font-size: 13px; font-weight: 600; color: #64748b; cursor: pointer; white-space: nowrap;
@@ -75,7 +75,8 @@
 .bf-tabela th { text-align: left; font-size: 11px; color: #64748b; font-weight: 600; padding: 6px 8px; border-bottom: 1px solid #e2e8f0; }
 .bf-tabela td { padding: 8px; border-bottom: 1px solid #f1f5f9; vertical-align: top; }
 .bf-tabela td small { display: block; color: #64748b; }
-.bf-serv-form { display: grid; grid-template-columns: minmax(0, 2fr) 90px 140px minmax(0, 1.2fr) auto; gap: 8px; margin-bottom: 8px; }
+.bf-janela .bf-serv-form { padding: 0; border: 0; box-shadow: none; background: none; max-width: none; width: auto; margin: 0 0 8px; }
+.bf-serv-form { display: grid; grid-template-columns: minmax(0, 2fr) 90px 140px minmax(0, 1.2fr) auto; gap: 8px; }
 .bf-serv-form[hidden] { display: none; }
 .bf-serv-form :is(select, input) { width: 100%; min-width: 0; height: 38px; margin: 0; padding: 0 10px; box-sizing: border-box; border: 1px solid #d5dbe3; border-radius: 8px; font: inherit; font-size: 13px; background: #fff; }
 .bf-servicos { overflow-x: auto; }
