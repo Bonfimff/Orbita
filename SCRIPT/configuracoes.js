@@ -255,11 +255,14 @@
     mostrarRetorno(janela.querySelector('#config-avisos-retorno'), permissao === 'denied' ? 'Bloqueadas nas permissões do navegador.'
       : permissao === 'sem-suporte' ? (A.emApp() ? 'Este aparelho não recebe notificações do site.' : 'Disponível ao abrir pelo atalho instalado.')
         : falta ? 'Falta permitir no navegador.' : '', false);
+    // São avisos de situação, não confirmação de que salvou (verde).
+    janela.querySelectorAll('#config-aparelho .config-retorno').forEach((r) => { r.style.color = '#64748b'; });
   }
 
   function mostrarRetorno(el, texto, erro) {
     el.textContent = texto;
     el.classList.toggle('erro', Boolean(erro));
+    el.style.color = '';
   }
 
   async function enviar(caminho, corpo, retorno) {
