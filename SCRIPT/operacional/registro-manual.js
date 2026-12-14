@@ -218,11 +218,8 @@
       const r = await pedir('POST', '/ordens/registro-manual', dados);
       limpar();
       aviso('');
-      if (typeof window.carregarDashboard === 'function') window.carregarDashboard();
-      if (typeof window.buscarOrdens === 'function') window.buscarOrdens();
-      window.irParaAbaOS('busca');
-      window.avisoRapidoOS(r.mensagem);
-      window.abrirFichaOS(r.id);
+      // ordens.js atualiza as listas e abre a ficha da O.S. registrada.
+      document.dispatchEvent(new CustomEvent('os:registrada', { detail: r }));
     } catch (erro) {
       aviso(erro.message, true);
     } finally {

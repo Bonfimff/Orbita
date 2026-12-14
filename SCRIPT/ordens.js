@@ -4055,6 +4055,15 @@ function fecharDetalheOS() {
   modal.setAttribute('aria-hidden', 'true');
 }
 
+// O.S. já realizada registrada (operacional/registro-manual.js).
+document.addEventListener('os:registrada', (e) => {
+  carregarDashboard();
+  buscarOrdens();
+  irParaAbaOS('busca');
+  avisoRapidoOS(e.detail.mensagem);
+  abrirFichaOS(e.detail.id);
+});
+
 window.abrirDetalheOS = abrirDetalheOS;
 window.fecharDetalheOS = fecharDetalheOS;
 
