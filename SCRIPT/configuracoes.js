@@ -91,6 +91,15 @@
             </form>
           </section>
 
+          <section class="config-bloco" id="config-aparelho">
+            <h3>Este aparelho <button type="button" class="ajuda-contextual" data-ajuda="este-aparelho" aria-label="Ver no manual" title="Ver no manual">i</button></h3>
+            <label class="config-check"><input type="checkbox" id="config-manter"> Manter conectado</label>
+            <p class="config-retorno" id="config-manter-retorno" role="status"></p>
+            <label class="config-check"><input type="checkbox" id="config-avisos"> Receber notificações de O.S.</label>
+            <p class="config-retorno" id="config-avisos-retorno" role="status"></p>
+            <button type="button" class="btn-secundario" id="config-avisos-permitir" hidden>Permitir neste navegador</button>
+          </section>
+
           <section class="config-bloco">
             <h3>Aparência</h3>
             <label class="config-campo" for="config-texto-nivel">Tamanho do texto e da tela
@@ -128,6 +137,21 @@
       aplicarPreferencias();
       if (clima.checked && window.ClimaPainel) window.ClimaPainel.iniciar();
     });
+
+    // Este aparelho: manter conectado e notificações (SCRIPT/aparelho.js).
+    const acaoAparelho = async (campo, retorno, acao) => {
+      campo.disabled = true;
+      let erro = '';
+      try { await acao(); } catch (e) { erro = e.message || 'Não foi possível salvar.'; }
+      mostrarAparelho();
+      if (erro) mostrarRetorno(janela.querySelector(retorno), erro, true);
+    };
+    const manter = janela.querySelector('#config-manter');
+    const avisos = janela.querySelector('#config-avisos');
+    const permitir = janela.querySelector('#config-avisos-permitir');
+    manter.addEventListener('change', () => acaoAparelho(manter, '#config-manter-retorno', () => window.KernelAparelho.manterConectado(manter.checked)));
+    avisos.addEventListener('change', () => acaoAparelho(avisos, '#config-avisos-retorno', () => window.KernelAparelho.receberAvisos(avisos.checked)));
+    permitir.addEventListener('click', () => acaoAparelho(permitir, '#config-avisos-retorno', () => window.KernelAparelho.receberAvisos(true)));
 
     // Trocar senha: os campos só aparecem quando pedidos.
     const formSenha = janela.querySelector('#config-senha');
@@ -207,9 +231,30 @@
         mostrarRetorno(retorno, 'As duas novas senhas não são iguais.', true);
         return;
       }
-      const ok = await enviar('/conta/senha', { atual: janela.querySelector('#config-senha-atual').value, nova }, retorno);
+      const ok = await enviar('/conta/senha', { atual: janela.querySelector('#config-senha-atual').value, nova, aparelho: window.KernelAparelho ? window.KernelAparelho.chave() : null }, retorno);
       if (ok) e.target.reset();
     });
+  }
+
+  function mostrarAparelho() {
+    const A = window.KernelAparelho;
+    janela.querySelector('#config-aparelho').hidden = !A;
+    if (!A) return;
+    const manter = janela.querySelector('#config-manter');
+    manter.checked = A.emApp() && A.manterLigado();
+    manter.disabled = !A.emApp();
+    mostrarRetorno(janela.querySelector('#config-manter-retorno'), A.emApp() ? '' : 'Disponível ao abrir pelo atalho instalado.', false);
+    const permissao = A.permissaoAvisos();
+    const avisos = janela.querySelector('#config-avisos');
+    avisos.checked = A.avisosLigados() && permissao !== 'denied' && permissao !== 'sem-suporte';
+    avisos.disabled = permissao === 'denied' || permissao === 'sem-suporte';
+    const falta = avisos.checked && permissao === 'default';
+    const permitir = janela.querySelector('#config-avisos-permitir');
+    permitir.hidden = !falta;
+    permitir.disabled = false;
+    mostrarRetorno(janela.querySelector('#config-avisos-retorno'), permissao === 'denied' ? 'Bloqueadas nas permissões do navegador.'
+      : permissao === 'sem-suporte' ? (A.emApp() ? 'Este aparelho não recebe notificações do site.' : 'Disponível ao abrir pelo atalho instalado.')
+        : falta ? 'Falta permitir no navegador.' : '', false);
   }
 
   function mostrarRetorno(el, texto, erro) {
@@ -286,6 +331,7 @@
     janela.querySelector('#config-clima').checked = lerPref(PREF.clima, 'sim') !== 'nao';
     if (janela._mostrarSenha) janela._mostrarSenha(false);
     janela.querySelectorAll('.config-retorno').forEach((r) => mostrarRetorno(r, '', false));
+    mostrarAparelho();
     janela.classList.add('aberta');
     if (window.travarRolagemFundo) window.travarRolagemFundo(true);
     carregarConta();

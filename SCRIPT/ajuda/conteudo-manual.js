@@ -41,6 +41,20 @@ window.OrbitaAjuda.registrarSecao({
       relacionados: ['comecar'],
     },
     {
+      id: 'este-aparelho',
+      grupo: 'Geral',
+      titulo: 'Manter conectado e notificações',
+      corpo: [
+        { tipo: 'paragrafo', texto: 'Ficam em **Configurações**, em **Este aparelho**, e valem só para o aparelho em uso.' },
+        { tipo: 'paragrafo', texto: '**Manter conectado:** disponível ao abrir o KERNEL pelo atalho instalado. Com a opção marcada, o sistema não pede a senha a cada sessão. Ela é desligada ao clicar em **Sair**, ao trocar a senha em outro aparelho ou depois de 60 dias sem uso. Não marque em aparelho compartilhado.' },
+        { tipo: 'paragrafo', texto: '**Receber notificações de O.S.:** já vem marcada. No primeiro toque depois do login o navegador pergunta se pode mostrar notificações; escolha **Permitir**. Se foi bloqueado, libere nas permissões do site, no próprio navegador.' },
+        { tipo: 'paragrafo', texto: '**Quem recebe:** a pessoa que entra na equipe ou vira responsável de uma O.S.; e, a cada O.S. aberta, quem tem a gestão completa de O.S. (abrir, editar, excluir, despachar, pontos e finalizar, inclusive de outras equipes), dentro dos contratos que pode ver. A **O.S. já realizada** não gera aviso.' },
+        { tipo: 'paragrafo', texto: 'Clicar na notificação abre a O.S. Se a sessão venceu, entre com a senha e a O.S. abre em seguida. Depois de **Sair**, o aparelho para de receber até o próximo login.' },
+        { tipo: 'paragrafo', texto: 'No iPhone, as notificações só funcionam pelo atalho instalado na Tela de Início.' },
+      ],
+      relacionados: ['instalar-atalho', 'configuracoes'],
+    },
+    {
       id: 'acesso',
       grupo: 'Geral',
       titulo: 'O que você vê e pode fazer',

@@ -98,9 +98,18 @@ document.addEventListener('DOMContentLoaded', () => {
   async function entrar(usuario, token) {
     localStorage.setItem('usuario', JSON.stringify(usuario));
     localStorage.setItem('token', token);
+    if (window.KernelAparelho) window.KernelAparelho.aoEntrar();
     // A próxima página oferece instalar o atalho do app (SCRIPT/instalar-app.js).
     try { sessionStorage.setItem('kernel:oferecer-app', '1'); } catch (e) { /* sem armazenamento */ }
     window.location.href = destinoGuardado() || await destinoInicial(token);
+  }
+
+  // App instalado com "Manter conectado": entra direto, sem pedir a senha.
+  if (window.KernelAparelho && window.KernelAparelho.emApp() && window.KernelAparelho.chave()) {
+    const fimEspera = logo ? logo.aguardar() : () => {};
+    window.KernelAparelho.entrar()
+      .then((d) => (d ? entrar(d.usuario, d.token) : null))
+      .finally(fimEspera);
   }
 
   //======================================================================================================
