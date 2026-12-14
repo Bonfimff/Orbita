@@ -2,12 +2,14 @@
 .osm-secao { margin: 22px 0 0; padding: 14px 0 0; border: 0; border-top: 1px solid #e5e7eb; min-width: 0; }
 .osm-secao > h3 { margin: 0 0 10px; font-size: 15px; font-weight: 600; color: #1F2D3D; }
 .osm-endereco { min-height: 16px; font-size: 12px; color: #64748b; }
-.osm-linha { display: grid; grid-template-columns: minmax(0, 1fr) 110px auto; gap: 8px; align-items: start; }
-.osm-linha.sem-qtd { grid-template-columns: minmax(0, 1fr) auto; }
-.osm-linha input { width: 100%; min-width: 0; height: 40px; margin: 0; padding: 0 11px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 6px; font: inherit; font-size: 14px; background: #fafafa; }
+.osm-linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+.osm-linha input[data-campo-item] { flex: 1 1 260px; }
+.osm-linha input[type="number"] { flex: 0 0 110px; width: 110px; }
+.osm-linha.sem-qtd input[data-campo-item] { flex-basis: 160px; }
+.osm-linha input { min-width: 0; height: 40px; margin: 0; padding: 0 11px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 6px; font: inherit; font-size: 14px; background: #fafafa; }
 .osm-linha input:disabled { opacity: .6; }
 .osm-linha .btn-secundario { height: 40px; margin: 0; }
-.osm-linha .campo-item-aviso { order: 9; grid-column: 1 / -1; margin: 0; }
+.osm-linha .campo-item-aviso { order: 9; flex: 0 0 100%; margin: 0; }
 .osm-lista { margin: 6px 0 0; padding: 0; list-style: none; }
 .osm-lista li { display: flex; align-items: center; gap: 12px; padding: 8px 2px; border-bottom: 1px solid #eef1f4; font-size: 13px; }
 .osm-nome { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -28,8 +30,6 @@ button.osm-x:hover { background: #f1f5f9; color: var(--cor-erro, #b91c1c); }
 .osm-acoes { display: flex; gap: 12px; margin-top: 20px; }
 
 @media (max-width: 767px) {
-  .osm-linha { grid-template-columns: minmax(0, 1fr) auto; }
-  .osm-linha:not(.sem-qtd) > input:first-child { grid-column: 1 / -1; }
   .osm-linha input, .osm-foto :is(select, input) { font-size: 16px; }
   .osm-lista li { flex-wrap: wrap; }
 }

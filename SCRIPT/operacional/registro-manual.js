@@ -237,6 +237,7 @@
     campo('conclusao').max = agora;
     if (window.CampoItem) form.querySelectorAll('[data-campo-item]').forEach((i) => window.CampoItem.ligar(i));
   }
+  campo('tipo_servico').addEventListener('focus', prepararAba);   // a lista real chega depois da página
   document.querySelector('[data-subaba="os-sub-registro"]')?.addEventListener('click', prepararAba);
 
   ['change', 'blur'].forEach((ev) => campo('base').addEventListener(ev, () => setTimeout(() => carregarOpcoes(false), 150)));
