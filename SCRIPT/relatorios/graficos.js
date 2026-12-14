@@ -4,9 +4,10 @@
 // projeto: o painel precisa abrir mesmo sem internet, e um <script> remoto que
 // nao carrega deixa a tela em branco sem explicacao.
 //
-// Sao apenas quatro formas, escolhidas por utilidade e nao por variedade:
+// Sao apenas estas formas, escolhidas por utilidade e nao por variedade:
 //   linhas  - evolucao ao longo do tempo (comparar duas series)
 //   barras  - ranking (comparar grandezas entre categorias)
+//   colunas - quantidade por dia ou por mes
 //   rosca   - composicao de um total (poucas fatias)
 // Em celular o mesmo SVG e reaproveitado com viewBox menor e menos rotulos.
 //======================================================================================================
@@ -247,8 +248,60 @@
     alvo.appendChild(svg);
   }
 
+  //============================================================== COLUNAS
+  // Uma coluna por dia ou mês: [{rotulo, valor, titulo, marca}]. `marca: false`
+  // tira o item da escolha de rótulos (período longo: só a virada do mês).
+  function colunas(alvo, itens) {
+    if (!alvo) return;
+    if (!itens || !itens.length) return vazio(alvo);
+
+    const celular = ehCelular();
+    const L = larguraDe(alvo, 720), A = celular ? 220 : 240;
+    const margem = { topo: 22, dir: 10, baixo: 28, esq: 10 };
+    const passo = (L - margem.esq - margem.dir) / itens.length;
+    const largura = Math.max(1, Math.min(64, passo * 0.7));
+    const base = A - margem.baixo;
+    const maximo = Math.max(1, ...itens.map((i) => Number(i.valor) || 0));
+    const svg = envelope(L, A);
+    svg.appendChild(criar('line', { x1: margem.esq, x2: L - margem.dir, y1: base, y2: base, class: 'rel-svg-grade' }));
+
+    const marcados = itens.map((item, n) => n).filter((n) => itens[n].marca !== false);
+    const cabem = Math.max(1, Math.floor((L - margem.esq - margem.dir) / 52));
+    const salto = Math.max(1, Math.ceil(marcados.length / cabem));
+    const comRotulo = new Set(marcados.filter((n, i) => i % salto === 0));
+
+    itens.forEach((item, n) => {
+      const valor = Number(item.valor) || 0;
+      const centro = margem.esq + passo * (n + 0.5);
+      if (valor > 0) {
+        const altura = Math.max(2, (valor / maximo) * (base - margem.topo));
+        const coluna = criar('rect', {
+          x: centro - largura / 2, y: base - altura, width: largura, height: altura,
+          rx: Math.min(4, largura / 2), fill: CORES[0],
+        });
+        const titulo = criar('title');
+        titulo.textContent = (item.titulo || item.rotulo) + ' · ' + valor;
+        coluna.appendChild(titulo);
+        svg.appendChild(coluna);
+        if (passo >= 14) {
+          const numero = criar('text', { x: centro, y: base - altura - 6, class: 'rel-svg-valor', 'text-anchor': 'middle' });
+          numero.textContent = window.RelatoriosApi.numero(valor);
+          svg.appendChild(numero);
+        }
+      }
+      if (comRotulo.has(n)) {
+        const rotulo = criar('text', { x: Math.min(L - 22, Math.max(22, centro)), y: A - 8, class: 'rel-svg-eixo', 'text-anchor': 'middle' });
+        rotulo.textContent = item.rotulo;
+        svg.appendChild(rotulo);
+      }
+    });
+
+    alvo.innerHTML = '';
+    alvo.appendChild(svg);
+  }
+
   //=============================================================== ROSCA
-  function rosca(alvo, itens) {
+  function rosca(alvo, itens, opcoes) {
     if (!alvo) return;
     if (!itens || !itens.length) return vazio(alvo);
 
@@ -300,7 +353,7 @@
     const centroLegenda = criar('text', {
       x: cx, y: cy + 20, class: 'rel-svg-eixo', 'text-anchor': 'middle',
     });
-    centroLegenda.textContent = 'ocorrências';
+    centroLegenda.textContent = (opcoes && opcoes.legendaCentro) || 'ocorrências';
     svg.appendChild(centroLegenda);
 
     const legenda = lista.map((item, ordem) =>
@@ -322,6 +375,7 @@
   window.RelatoriosGraficos = {
     linhas: linhas,
     barras: barras,
+    colunas: colunas,
     rosca: rosca,
     rotuloPeriodo: rotuloPeriodo,
     CORES: CORES,

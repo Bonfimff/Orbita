@@ -26,6 +26,16 @@
       { id: 'categorias', nome: 'Distribuição por categoria', alvos: ['#rel-gr-categorias'] },
       { id: 'gr-reincidencias', nome: 'Reincidências no período', alvos: ['#rel-gr-reincidencias'] },
     ] },
+    { aba: 'atendimentos', nome: 'Atendimentos', itens: [
+      { id: 'atd-total', nome: 'Atendimentos realizados', alvos: ['#rel-atd-total', '#rel-atd-mensal'] },
+      { id: 'atd-responsavel', nome: 'Atendimentos por equipe', alvos: ['#rel-atd-responsavel'] },
+      { id: 'atd-diario', nome: 'Diário de atendimentos', alvos: ['#rel-atd-diario'] },
+      { id: 'atd-tipos', nome: 'Atendimentos por equipamento e tipo', alvos: ['#rel-atd-tipos-tabela', '#rel-atd-tipos-grafico'] },
+      { id: 'atd-evolucao', nome: 'Evolutivo de atendimentos por tipo', alvos: ['#rel-atd-evolucao'] },
+      { id: 'atd-corretivos', nome: 'Atendimentos corretivos', alvos: ['#rel-atd-corretivos-tabela', '#rel-atd-corretivos-grafico'] },
+      { id: 'atd-materiais', nome: 'Materiais utilizados', alvos: ['#rel-atd-materiais'] },
+      { id: 'atd-laboratorio', nome: 'Serviços executados em laboratório', alvos: ['#rel-atd-laboratorio'] },
+    ] },
     { aba: 'ranking', nome: 'Ranking de Pontos', itens: [
       { id: 'ranking-pontos', nome: 'Ranking de pontos', alvos: ['#rel-tabela-pontos'] },
     ] },

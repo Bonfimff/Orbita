@@ -5,7 +5,7 @@
   <script src="../SCRIPT/escala-tela.js?v=1"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="stylesheet" href="../CSS/geral.css?v=106" />
-  <link rel="stylesheet" href="../CSS/relatorios.css?v=17" />
+  <link rel="stylesheet" href="../CSS/relatorios.css?v=18" />
   <link rel="stylesheet" href="../CSS/cadastros.css?v=1" />
   <link rel="stylesheet" href="../CSS/gestao-nav.css?v=4" />
   <link rel="stylesheet" href="../CSS/ajuda.css?v=7" />
@@ -26,6 +26,7 @@
          o menu vira gaveta) continuam aparecendo aqui normalmente. -->
     <div class="menu-subtabs">
       <button class="tab-btn active" data-tab="analise" data-nav-label="Análise" data-nav-icone="relatorio">Análise de Chamados</button>
+      <button class="tab-btn" data-tab="atendimentos" data-nav-label="Atendimentos" data-nav-icone="relatorio">Atendimentos</button>
       <button class="tab-btn" data-tab="ranking" data-nav-label="Pontos" data-nav-icone="mapa">Pontos e Problemas</button>
       <button class="tab-btn" data-tab="dimensoes" data-nav-label="Dimensões" data-nav-icone="busca">Causas e Soluções</button>
       <button class="tab-btn" data-tab="materiais" data-nav-label="Materiais" data-nav-icone="movimentacoes">Materiais</button>
@@ -219,6 +220,58 @@
       <section class="rel-bloco">
         <div class="rel-bloco-cabecalho"><h3>Reincidências no período</h3></div>
         <div id="rel-gr-reincidencias"></div>
+      </section>
+    </div>
+
+    <!-- ===== ABA: ATENDIMENTOS (SCRIPT/relatorios/atendimentos.js) ===== -->
+    <div id="atendimentos" class="tab-content" data-secao="Atendimentos">
+      <div class="aba-legenda-linha">
+        <h2 class="aba-legenda">Atendimentos <button type="button" class="ajuda-contextual" data-ajuda="relatorios-atendimentos" aria-label="Ver no manual" title="Ver no manual">i</button></h2>
+      </div>
+      <hr class="aba-linha">
+
+      <section class="rel-bloco">
+        <div class="rel-bloco-cabecalho"><h3>Atendimentos realizados</h3></div>
+        <div class="painel-cards" id="rel-atd-total"></div>
+        <div class="rel-grafico" id="rel-atd-mensal"></div>
+      </section>
+
+      <section class="rel-bloco">
+        <div class="rel-bloco-cabecalho"><h3>Diário de atendimentos</h3></div>
+        <div class="rel-grafico" id="rel-atd-diario"></div>
+      </section>
+
+      <div class="rel-duas-colunas">
+        <section class="rel-bloco">
+          <div class="rel-bloco-cabecalho"><h3>Atendimentos por equipe</h3></div>
+          <div class="rel-grafico" id="rel-atd-responsavel"></div>
+        </section>
+        <section class="rel-bloco">
+          <div class="rel-bloco-cabecalho"><h3>Evolutivo de atendimentos por tipo</h3></div>
+          <div class="rel-grafico" id="rel-atd-evolucao"></div>
+        </section>
+      </div>
+
+      <section class="rel-bloco">
+        <div class="rel-bloco-cabecalho"><h3>Atendimentos por equipamento e tipo</h3></div>
+        <div class="rel-tabela-area" id="rel-atd-tipos-tabela"></div>
+        <div class="rel-grafico" id="rel-atd-tipos-grafico"></div>
+      </section>
+
+      <section class="rel-bloco">
+        <div class="rel-bloco-cabecalho"><h3>Atendimentos corretivos por equipamento e solução</h3></div>
+        <div class="rel-tabela-area" id="rel-atd-corretivos-tabela"></div>
+        <div class="rel-grafico" id="rel-atd-corretivos-grafico"></div>
+      </section>
+
+      <section class="rel-bloco">
+        <div class="rel-bloco-cabecalho"><h3>Materiais utilizados</h3></div>
+        <div class="rel-tabela-area" id="rel-atd-materiais"></div>
+      </section>
+
+      <section class="rel-bloco">
+        <div class="rel-bloco-cabecalho"><h3>Serviços executados em laboratório</h3></div>
+        <div class="rel-tabela-area" id="rel-atd-laboratorio"></div>
       </section>
     </div>
 
@@ -443,16 +496,17 @@
   <script src="../SCRIPT/clima-ferro.js?v=14"></script>
   <script src="../SCRIPT/localizacao.js?v=2"></script>
   <script src="../SCRIPT/clima-painel.js?v=11"></script>
-  <script src="../SCRIPT/ajuda/central.js?v=47"></script>
+  <script src="../SCRIPT/ajuda/central.js?v=48"></script>
   <script src="../SCRIPT/gestao-nav.js?v=15"></script>
   <script src="../SCRIPT/relatorios/api.js?v=2"></script>
-  <script src="../SCRIPT/relatorios/graficos.js?v=5"></script>
+  <script src="../SCRIPT/relatorios/graficos.js?v=6"></script>
   <script src="../SCRIPT/relatorios/filtros.js?v=10"></script>
   <script src="../SCRIPT/relatorios/painel.js?v=14"></script>
   <script src="../SCRIPT/relatorios/extras.js?v=9"></script>
   <script src="../SCRIPT/relatorios/exportar.js?v=5"></script>
+  <script src="../SCRIPT/relatorios/atendimentos.js?v=1"></script>
   <script src="../SCRIPT/relatorios/materiais.js?v=1"></script>
-  <script src="../SCRIPT/relatorios/completo.js?v=7"></script>
+  <script src="../SCRIPT/relatorios/completo.js?v=8"></script>
   <script src="../SCRIPT/relatorios/fotografico.js?v=2"></script>
   <script src="../SCRIPT/cadastros/auditoria.js?v=4"></script>
   <script src="../SCRIPT/contexto/painel.js?v=2"></script>
