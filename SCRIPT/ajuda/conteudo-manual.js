@@ -694,7 +694,7 @@ window.OrbitaAjuda.registrarSecao({
       titulo: 'Atendimentos',
       corpo: [
         { tipo: 'paragrafo', texto: 'Mostra as O.S. **finalizadas** do período, na data do atendimento: total, dia a dia, por equipe, por equipamento e tipo de serviço, corretivos, materiais e laboratório. Para ver outro status, escolha **Status da O.S.** nos filtros.' },
-        { tipo: 'paragrafo', texto: '**Atendimentos por equipe** usa o responsável pela equipe da O.S. **Evolutivo por tipo** mostra sempre pelo menos os 12 meses até o fim do período, a partir do primeiro mês com atendimento.' },
+        { tipo: 'paragrafo', texto: '**Atendimentos por equipe** usa o responsável pela equipe da O.S., identificado pela **matrícula** e não pelo nome. **Evolutivo por tipo** mostra sempre pelo menos os 12 meses até o fim do período, a partir do primeiro mês com atendimento.' },
         { tipo: 'paragrafo', texto: 'O equipamento e a solução vêm da **primeira ocorrência** da O.S. (o equipamento aparece pelo modelo ou, sem modelo, pelo nome). Sem esse preenchimento, a O.S. entra como "Sem equipamento informado" ou "Sem solução informada".' },
         { tipo: 'paragrafo', texto: '**Corretivos** são as O.S. dos tipos de serviço que pedem diagnóstico. Os tipos marcados para dispensar diagnóstico, como implantação e preventiva, ficam de fora.' },
         { tipo: 'paragrafo', texto: '**Serviços executados em laboratório** lista os serviços da base e as O.S. que têm a palavra **laboratório** no nome do serviço, na observação ou no que foi executado.' },
