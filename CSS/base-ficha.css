@@ -94,5 +94,5 @@
   .bf-associar-campo { font-size: 16px; }
   .bf-form { grid-template-columns: 1fr 1fr; }
   .bf-form :is(select, input) { font-size: 16px; }
-  .bf-form :is(select, [name="material"], [name="observacao"], button) { grid-column: 1 / -1; }
+  .bf-form :is([name="servico"], [name="material"], [name="observacao"], button) { grid-column: 1 / -1; }
 }

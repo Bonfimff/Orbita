@@ -12,6 +12,7 @@
 //
 // Uso: <input data-campo-item list="id-do-datalist">  (ligado automaticamente)
 //      ou CampoItem.ligar(input, { aoEscolher(item) })
+//   data-lista-larga: a lista ocupa a largura do formulário (nomes longos).
 //   item escolhido: input.dataset.itemValor / input.dataset.itemId (data-id da option)
 //======================================================================================================
 (function () {
@@ -78,7 +79,9 @@
     // já ampliadas, e a lista (dentro do body) seria ampliada de novo.
     const z = parseFloat(getComputedStyle(document.body).zoom) || 1;
     painel.style.left = (r.left / z) + 'px';
-    painel.style.width = (Math.max(r.width, 220) / z) + 'px';
+    const larga = 'listaLarga' in ativo.input.dataset && ativo.input.form;
+    const largura = larga ? ativo.input.form.getBoundingClientRect().right - r.left : r.width;
+    painel.style.width = (Math.max(largura, 220) / z) + 'px';
     const abaixo = window.innerHeight - r.bottom;
     if (abaixo < 220 && r.top > abaixo) {
       painel.style.top = '';

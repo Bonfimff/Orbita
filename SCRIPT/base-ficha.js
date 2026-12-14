@@ -95,7 +95,8 @@
         </section>
         <section class="bf-painel" data-bf-painel="servicos">
           <form class="bf-form bf-serv-form" hidden>
-            <select name="servico_id" required aria-label="Serviço"></select>
+            <input type="search" name="servico" list="bf-serv-opcoes" data-campo-item data-lista-larga required placeholder="Serviço: ponteiro ou nome" autocomplete="off" aria-label="Serviço">
+            <datalist id="bf-serv-opcoes"></datalist>
             <input type="number" name="quantidade" min="0.01" step="any" required placeholder="Qtd." aria-label="Quantidade">
             <input type="date" name="data" required aria-label="Data do serviço">
             <input type="text" name="observacao" maxlength="500" placeholder="Observação" aria-label="Observação">
@@ -343,6 +344,9 @@
   //------------------------------------------------------------- serviços
   const qtdBr = (v) => Number(v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 
+  let catalogoServicos = [];
+  const rotuloServico = (s) => [s.codigo, s.nome].filter(Boolean).join(' - ').replace(/\s+/g, ' ').trim();
+
   function avisoServico(texto, tipo) {
     const el = q('.bf-serv-msg');
     el.textContent = texto || '';
@@ -354,8 +358,10 @@
     const edita = pode('os_bases', 'editar');
     const form = q('.bf-serv-form');
     form.hidden = !edita;
-    form.elements.servico_id.innerHTML = '<option value="">Selecione o serviço</option>' +
-      (d.catalogo || []).map((s) => `<option value="${s.id}">${esc([s.codigo, s.nome].filter(Boolean).join(' - '))} (${esc(s.unidade)})</option>`).join('');
+    if (window.CampoItem) window.CampoItem.ligar(form.elements.servico);
+    catalogoServicos = d.catalogo || [];
+    q('#bf-serv-opcoes').innerHTML = catalogoServicos
+      .map((s) => `<option value="${esc(rotuloServico(s))}" data-id="${s.id}">${esc(s.unidade)}</option>`).join('');
     const linhas = (d.os || []).concat(d.manuais || []);
     q('[data-bf-n="servicos"]').textContent = linhas.length || '';
     q('.bf-servicos').innerHTML = !linhas.length ? '<p class="bf-vazio">Nenhum serviço registrado nesta base.</p>'
@@ -389,10 +395,15 @@
     e.preventDefault();
     const minha = sequencia;
     const form = e.target;
+    const servico = catalogoServicos.find((s) => rotuloServico(s) === form.elements.servico.value.trim());
+    if (!servico) return avisoServico('Escolha um serviço da lista.', 'erro');
     const botao = form.querySelector('[type="submit"]');
     botao.disabled = true;
     try {
-      const r = await pedir('POST', caminhoServicos(), Object.fromEntries(new FormData(form)));
+      const r = await pedir('POST', caminhoServicos(), {
+        servico_id: servico.id, quantidade: form.elements.quantidade.value,
+        data: form.elements.data.value, observacao: form.elements.observacao.value,
+      });
       if (minha !== sequencia) return;
       form.reset();
       desenharServicos(r.dados);
