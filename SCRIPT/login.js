@@ -98,6 +98,8 @@ document.addEventListener('DOMContentLoaded', () => {
   async function entrar(usuario, token) {
     localStorage.setItem('usuario', JSON.stringify(usuario));
     localStorage.setItem('token', token);
+    // A próxima página oferece instalar o atalho do app (SCRIPT/instalar-app.js).
+    try { sessionStorage.setItem('kernel:oferecer-app', '1'); } catch (e) { /* sem armazenamento */ }
     window.location.href = destinoGuardado() || await destinoInicial(token);
   }
 

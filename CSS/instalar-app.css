@@ -1,0 +1,30 @@
+/* Cartão flutuante "Instalar o atalho" (SCRIPT/instalar-app.js) */
+.instalar-app {
+  position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  z-index: 1900; box-sizing: border-box; width: min(460px, calc(100vw - 24px)); max-height: calc(100vh - 40px); overflow: auto;
+  display: flex; gap: 14px; align-items: flex-start; padding: 16px;
+  background: #fff; color: #060606; border: 1px solid #ddd; border-radius: 14px; box-shadow: 0 10px 34px rgba(0, 0, 0, .28);
+  font-size: 14px; line-height: 1.4; text-align: left; animation: ia-subir .25s ease-out;
+}
+.instalar-app .ia-logo { width: 48px; height: 48px; flex: 0 0 auto; border-radius: 10px; border: 1px solid #e5e5e5; }
+.instalar-app .ia-corpo { flex: 1; min-width: 0; }
+.instalar-app strong { font-size: 15px; }
+.instalar-app p { margin: 4px 0 0; color: #444; }
+.instalar-app ol { margin: 8px 0 0; padding-left: 20px; }
+.instalar-app li { margin: 0 0 6px; }
+.instalar-app .ia-icone { width: 18px; height: 18px; vertical-align: -4px; }
+.instalar-app .ia-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.instalar-app button {
+  width: auto; min-height: 40px; margin: 0; padding: 8px 16px; border: 1px solid #ccc; border-radius: 8px;
+  background: #fff; color: #262626; font: inherit; font-weight: 600; cursor: pointer;
+}
+.instalar-app button:hover { background: #f3f3f3; }
+.instalar-app button.ia-principal { background: #262626; border-color: #262626; color: #fff; }
+.instalar-app button.ia-principal:hover { background: #0f0f0f; }
+@keyframes ia-subir { from { opacity: 0; transform: translate(-50%, 16px); } }
+@media (max-width: 768px) {
+  /* Acima da barra de abas do celular */
+  body.tem-nav-inferior .instalar-app { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); max-height: calc(100vh - 160px); }
+}
+@media (prefers-reduced-motion: reduce) { .instalar-app { animation: none; } }
+@media print { .instalar-app { display: none; } }

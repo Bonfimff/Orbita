@@ -29,6 +29,18 @@ window.OrbitaAjuda.registrarSecao({
       relacionados: ['acesso'],
     },
     {
+      id: 'instalar-atalho',
+      grupo: 'Geral',
+      titulo: 'Instalar o atalho no celular ou no computador',
+      corpo: [
+        { tipo: 'paragrafo', texto: 'A cada login, quem ainda não instalou vê um aviso no rodapé da tela. **Agora não** fecha o aviso até o próximo login.' },
+        { tipo: 'paragrafo', texto: '**Android e Windows** (Chrome ou Edge): clique em **Instalar** e confirme na janela do navegador. O ícone do KERNEL passa a ficar com os outros aplicativos.' },
+        { tipo: 'paragrafo', texto: '**iPhone e iPad**: toque em **Compartilhar** (no Safari ele pode estar dentro dos três pontos), depois em **Adicionar à Tela de Início** e em **Adicionar**. No primeiro uso pelo ícone é preciso entrar de novo com usuário e senha. O iPhone não informa ao site se o atalho já existe; toque em **Já instalei** para o aviso não voltar naquele navegador.' },
+        { tipo: 'paragrafo', texto: 'O atalho usa a internet como o site: sem conexão, o sistema não abre.' },
+      ],
+      relacionados: ['comecar'],
+    },
+    {
       id: 'acesso',
       grupo: 'Geral',
       titulo: 'O que você vê e pode fazer',
