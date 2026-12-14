@@ -4075,6 +4075,14 @@ function linkMapaBase(b) {
   return b.link_localizacao || '';
 }
 
+// Material incluído ou removido pela ficha da base: atualiza a lista guardada.
+document.addEventListener('base-materiais', (e) => {
+  const b = basesTabelaCache.find(x => String(x.id) === String(e.detail.codigo));
+  if (!b) return;
+  b.materiais = e.detail.materiais;
+  renderTabelaBases();
+});
+
 function renderTabelaBases() {
   const tbody = document.querySelector('#tabela-bases tbody');
   if (!tbody) return;

@@ -315,7 +315,7 @@ window.OrbitaAjuda.registrarSecao({
       titulo: 'Bases e equipamentos',
       corpo: [
         { tipo: 'paragrafo', texto: 'Em **O.S. › Bases e Equipamentos**, o seletor troca entre o mapa das bases e a lista de equipamentos. Clicar numa base no mapa mostra os equipamentos dela; clicar num equipamento abre a ficha.' },
-        { tipo: 'paragrafo', texto: 'Na ficha da base, **Materiais** e **Serviços** mostram o que foi instalado e executado ali, com a origem (número da O.S. ou lançado à mão) e a data. Quem edita bases inclui e remove serviços lançados à mão na própria aba **Serviços**; os que vieram de uma O.S. não podem ser removidos por ali. Lançamento à mão não mexe no saldo do estoque.' },
+        { tipo: 'paragrafo', texto: 'Na ficha da base, **Materiais** e **Serviços** mostram o que foi instalado e executado ali, com a origem (número da O.S. ou lançado à mão) e a data. Quem tem permissão para editar bases inclui e remove lançamentos à mão nas próprias abas; os que vieram de uma O.S. não podem ser removidos por ali. Lançamento à mão não mexe no saldo do estoque.' },
         { tipo: 'paragrafo', texto: 'Todo equipamento pertence a uma base. Um equipamento pode ser um único material ou um conjunto de materiais (ex.: nobreak com baterias); a lista fica na aba **Composição** da ficha.' },
         { tipo: 'paragrafo', texto: 'Fotos, documentos e fichas técnicas ficam na aba **Arquivos** do equipamento, não na base. Quando uma O.S. é finalizada, o relatório em PDF é gerado sozinho na pasta "Ordens de serviço" de cada equipamento envolvido, e é refeito se a O.S. mudar.' },
         { tipo: 'paragrafo', texto: 'A aba **O.S.** da ficha resume os atendimentos da base, com link para o relatório completo.' },

@@ -11,7 +11,8 @@
 //                  fotográfico"), no mesmo gerenciador de arquivos.
 //   Materiais    - a lista de materiais instalados na base, sem documentos:
 //                  os utilizados nas O.S. da base (com número e data) e os
-//                  lançados à mão no cadastro da base (sem O.S.).
+//                  lançados à mão, no cadastro da base ou nesta própria aba
+//                  (quem edita bases inclui e remove; não baixa o estoque).
 //   Serviços     - os serviços realizados na base: os das O.S. e os lançados
 //                  à mão nesta própria aba (quem edita bases inclui e remove).
 //
@@ -80,9 +81,20 @@
           <div class="bf-equip-rodape"></div>
         </section>
         <section class="bf-painel" data-bf-painel="arquivos"><div class="bf-arquivos"></div></section>
-        <section class="bf-painel" data-bf-painel="materiais"><div class="bf-materiais"></div></section>
+        <section class="bf-painel" data-bf-painel="materiais">
+          <form class="bf-form bf-mat-form" hidden>
+            <input type="search" name="material" list="bf-mat-opcoes" data-campo-item required placeholder="Material: digite o nome" autocomplete="off" aria-label="Material">
+            <datalist id="bf-mat-opcoes"></datalist>
+            <input type="number" name="quantidade" min="0.01" step="any" required placeholder="Qtd." aria-label="Quantidade">
+            <input type="date" name="data" required aria-label="Data do lançamento">
+            <input type="text" name="observacao" maxlength="500" placeholder="Observação" aria-label="Observação">
+            <button type="submit" class="bf-btn">Adicionar</button>
+          </form>
+          <small class="bf-msg bf-mat-msg" hidden></small>
+          <div class="bf-materiais"></div>
+        </section>
         <section class="bf-painel" data-bf-painel="servicos">
-          <form class="bf-serv-form" hidden>
+          <form class="bf-form bf-serv-form" hidden>
             <select name="servico_id" required aria-label="Serviço"></select>
             <input type="number" name="quantidade" min="0.01" step="any" required placeholder="Qtd." aria-label="Quantidade">
             <input type="date" name="data" required aria-label="Data do serviço">
@@ -102,6 +114,8 @@
       if (e.target.closest('[data-bf-associar]')) return associar();
       const equip = e.target.closest('[data-bf-equip]');
       if (equip) return abrirEquipamento(Number(equip.dataset.bfEquip));
+      const material = e.target.closest('[data-bf-mat-remover]');
+      if (material) return removerMaterial(material);
       const servico = e.target.closest('[data-bf-serv-remover]');
       if (servico) return removerServico(servico);
       const os = e.target.closest('[data-bf-os]');
@@ -120,6 +134,7 @@
       }
       if (e.key === 'Enter' && e.target.classList.contains('bf-associar-campo')) { e.preventDefault(); associar(); }
     });
+    janela.querySelector('.bf-mat-form').addEventListener('submit', adicionarMaterial);
     janela.querySelector('.bf-serv-form').addEventListener('submit', adicionarServico);
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && janela && !janela.hidden && !document.querySelector('.exp-menu')) fechar();
@@ -180,6 +195,10 @@
       item('Último chamado', base.ultimaOcorrencia ? new Date(base.ultimaOcorrencia).toLocaleDateString('pt-BR') : '') +
       item('Observação', base.observacao);
 
+    avisoMaterial('');
+    q('.bf-mat-form').reset();
+    q('.bf-mat-form').hidden = !pode('os_bases', 'editar');
+    if (!q('.bf-mat-form').hidden) carregarOpcoesMaterial();
     carregarMateriais();
     carregarServicos();
     carregarArquivos();
@@ -218,11 +237,88 @@
 
   function tabelaMateriais(linhas) {
     if (!linhas.length) return '<p class="bf-vazio">Nenhum material registrado nesta base.</p>';
-    return '<table class="bf-tabela"><thead><tr><th>Material</th><th>Quantidade</th><th>Origem</th><th>Data</th></tr></thead><tbody>' +
+    const edita = pode('os_bases', 'editar');
+    return '<table class="bf-tabela"><thead><tr><th>Material</th><th>Quantidade</th><th>Origem</th><th>Data</th>' + (edita ? '<th></th>' : '') + '</tr></thead><tbody>' +
       linhas.map((m) => `<tr><td>${esc(m.nome)}${m.observacao ? `<small>${esc(m.observacao)}</small>` : ''}</td>
         <td>${esc(m.quantidade ?? '')} ${esc(m.unidade || '')}</td>
         <td>${origem(m)}</td>
-        <td>${esc(dataBr(m.data)) || '-'}</td></tr>`).join('') + '</tbody></table>';
+        <td>${esc(dataBr(m.data)) || '-'}</td>
+        ${edita ? `<td>${m.chave ? `<button type="button" class="bf-link" data-bf-mat-remover="${esc(m.chave)}" aria-label="Remover ${esc(m.nome)}" title="Remover">&times;</button>` : ''}</td>` : ''}</tr>`).join('') + '</tbody></table>';
+  }
+
+  function avisoMaterial(texto, tipo) {
+    const el = q('.bf-mat-msg');
+    el.textContent = texto || '';
+    el.className = 'bf-msg bf-mat-msg ' + (tipo || '');
+    el.hidden = !texto;
+  }
+
+  // Itens do estoque que a pessoa pode usar (gerais ou dos contratos dela).
+  async function buscarItensEstoque() {
+    if (!itensEstoque) {
+      const r = await pedir('GET', '/produtos/sugestoes-nomes?escopo=1');
+      itensEstoque = r.nomes || [];
+    }
+    return itensEstoque;
+  }
+  const itemPeloNome = (nome) => (itensEstoque || []).find((p) => p.nome === nome)
+    || (itensEstoque || []).find((p) => p.nome.toLowerCase() === nome.toLowerCase());
+
+  async function carregarOpcoesMaterial() {
+    if (window.CampoItem) window.CampoItem.ligar(q('.bf-mat-form').elements.material);
+    try {
+      q('#bf-mat-opcoes').innerHTML = (await buscarItensEstoque())
+        .map((p) => `<option value="${esc(p.nome)}" data-id="${esc(p.id)}">${esc(p.unidade || '')}</option>`).join('');
+    } catch (erro) { avisoMaterial('Não foi possível carregar os itens do estoque.', 'erro'); }
+  }
+
+  // Avisa as telas que guardam a lista de bases: o "Editar" reenvia a lista de
+  // materiais inteira e apagaria o que foi lançado aqui se estivesse antiga.
+  function materiaisAlterados(codigo, materiais) {
+    document.dispatchEvent(new CustomEvent('base-materiais', { detail: { codigo, materiais } }));
+  }
+
+  async function adicionarMaterial(e) {
+    e.preventDefault();
+    const minha = sequencia;
+    const codigo = base.codigo;
+    const form = e.target;
+    const item = itemPeloNome(form.elements.material.value.trim());
+    if (!item) return avisoMaterial('Escolha um material da lista.', 'erro');
+    const botao = form.querySelector('[type="submit"]');
+    botao.disabled = true;
+    try {
+      const r = await pedir('POST', '/bases/' + encodeURIComponent(codigo) + '/materiais', {
+        produto_id: item.id, quantidade: form.elements.quantidade.value,
+        data: form.elements.data.value, observacao: form.elements.observacao.value,
+      });
+      materiaisAlterados(codigo, r.dados.materiais);
+      if (minha !== sequencia) return;
+      base.materiais = r.dados.materiais;
+      form.reset();
+      avisoMaterial('Material adicionado.', 'ok');
+      carregarMateriais();
+    } catch (erro) {
+      if (minha === sequencia) avisoMaterial(erro.message, 'erro');
+    } finally { botao.disabled = false; }
+  }
+
+  async function removerMaterial(botao) {
+    if (!window.confirm('Remover este material da base?')) return;
+    const minha = sequencia;
+    const codigo = base.codigo;
+    botao.disabled = true;
+    try {
+      const r = await pedir('DELETE', '/bases/' + encodeURIComponent(codigo) + '/materiais/' + encodeURIComponent(botao.dataset.bfMatRemover));
+      materiaisAlterados(codigo, r.dados.materiais);
+      if (minha !== sequencia) return;
+      base.materiais = r.dados.materiais;
+      avisoMaterial('Material removido.', 'ok');
+      carregarMateriais();
+    } catch (erro) {
+      botao.disabled = false;
+      if (minha === sequencia) avisoMaterial(erro.message, 'erro');
+    }
   }
 
   async function carregarMateriais() {
@@ -434,10 +530,7 @@
     const campo = q('.bf-associar-campo');
     if (window.CampoItem) window.CampoItem.ligar(campo);
     try {
-      if (!itensEstoque) {
-        const r = await pedir('GET', '/produtos/sugestoes-nomes?escopo=1');
-        itensEstoque = r.nomes || [];
-      }
+      await buscarItensEstoque();
       // A lista continua no <datalist> (o CampoItem lê dele); o id vai no data-id.
       const lista = q('#bf-associar-opcoes');
       lista.innerHTML = itensEstoque.map((p) => `<option value="${esc(p.nome)}" data-id="${esc(p.id)}">${
@@ -452,8 +545,7 @@
     if (!alvoBase) return;
     const campo = q('.bf-associar-campo');
     const nome = campo.value.trim();
-    const item = (itensEstoque || []).find((p) => p.nome === nome)
-      || (itensEstoque || []).find((p) => p.nome.toLowerCase() === nome.toLowerCase());
+    const item = itemPeloNome(nome);
     if (!item) return mensagem('Escolha um item do estoque da lista.', 'erro');
     const botao = q('[data-bf-associar]');
     botao.disabled = true;
