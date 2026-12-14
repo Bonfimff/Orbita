@@ -128,7 +128,9 @@
     serie.forEach((ponto, indice) => {
       if (indice % passo !== 0 && indice !== serie.length - 1) return;
       const rotulo = criar('text', {
-        x: x(indice), y: A - 10, class: 'rel-svg-eixo', 'text-anchor': 'middle',
+        // O último encosta na borda: centralizado, o texto saía cortado.
+        x: x(indice) + (indice === serie.length - 1 ? margem.dir : 0), y: A - 10, class: 'rel-svg-eixo',
+        'text-anchor': indice === serie.length - 1 ? 'end' : 'middle',
       });
       rotulo.textContent = ponto.rotulo || ponto.chave || '';
       svg.appendChild(rotulo);
