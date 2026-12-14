@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="../CSS/explorador.css?v=2" />
   <link rel="stylesheet" href="../CSS/base-ficha.css?v=6" />
   <link rel="stylesheet" href="../CSS/campo-item.css?v=3" />
+  <link rel="stylesheet" href="../CSS/registro-manual.css?v=1" />
   <link rel="icon" href="../IMG/Icone.png" type="image/png">
   <title>Ordens de Serviço</title>
 </head>
@@ -23,7 +24,7 @@
     <button class="tab-btn active" data-tab="gerenciamento" data-permissao="os_ordens:ver" data-nav-label="Painel" data-nav-icone="painel">Painel Geral</button>
     <button class="tab-btn" data-tab="cronograma" data-permissao="os_agendamentos:ver" data-nav-label="Cronograma" data-nav-icone="agenda">Cronograma</button>
     <button class="tab-btn" data-tab="busca" data-permissao="os_ordens:ver" data-nav-label="Consulta" data-nav-icone="busca">Consulta</button>
-    <button class="tab-btn" data-tab="cadastros" data-permissao="os_ordens:excluir os_bases:editar os_bases:excluir os_agendamentos:editar os_agendamentos:excluir analise_cadastros:editar analise_cadastros:excluir" data-nav-icone="cadastros">Cadastros</button>
+    <button class="tab-btn" data-tab="cadastros" data-permissao="os_ordens:excluir os_registro_manual:excluir os_bases:editar os_bases:excluir os_agendamentos:editar os_agendamentos:excluir analise_cadastros:editar analise_cadastros:excluir" data-nav-icone="cadastros">Cadastros</button>
     <div class="menu-bottom">
       <button class="menu-icon-btn" id="btn-config">
         <img src="../IMG/configuracoes.png" alt="Configurações">
@@ -258,6 +259,7 @@
       <hr class="aba-linha">
       <div class="opcoes-abas os-subabas" role="tablist">
         <button type="button" class="top-tab2 active" data-subaba="os-sub-nova" data-permissao="os_ordens:excluir">Nova O.S.</button>
+        <button type="button" class="top-tab2" data-subaba="os-sub-registro" data-permissao="os_registro_manual:excluir">O.S. já realizada</button>
         <button type="button" class="top-tab2" data-subaba="os-sub-base" data-permissao="os_bases:editar os_bases:excluir">Bases</button>
         <button type="button" class="top-tab2" data-subaba="os-sub-agendamento" data-permissao="os_agendamentos:editar os_agendamentos:excluir">Agendamento</button>
         <button type="button" class="top-tab2" data-subaba="os-sub-equipamento" data-permissao="analise_cadastros:editar analise_cadastros:excluir">Equipamentos</button>
@@ -362,6 +364,110 @@
 
         <!-- Feedback -->
         <div id="os-feedback" style="display:none; margin-top:16px;"></div>
+      </div>
+
+      <div id="os-sub-registro" class="os-subaba">
+        <form id="form-os-manual" autocomplete="off">
+          <div class="os-form-grid">
+            <div class="os-form-item">
+              <label for="osm-base">Base <span class="obrigatorio">*</span> <button type="button" class="ajuda-contextual" data-ajuda="os-registro-manual" aria-label="Ver no manual" title="Ver no manual">i</button></label>
+              <input type="text" id="osm-base" name="base" list="os-bases-sugestoes" data-campo-item required placeholder="Código da base">
+              <datalist id="os-bases-sugestoes"></datalist>
+              <span class="osm-endereco"></span>
+            </div>
+            <div class="os-form-item">
+              <label for="osm-contrato">Contrato <span class="obrigatorio">*</span></label>
+              <select id="osm-contrato" name="contrato" required data-depende-base></select>
+            </div>
+            <div class="os-form-item">
+              <label for="osm-solicitante">Solicitante <span class="obrigatorio">*</span></label>
+              <input type="text" id="osm-solicitante" name="solicitante" maxlength="120" required placeholder="Nome do solicitante">
+            </div>
+            <div class="os-form-item">
+              <label for="osm-tipo">Tipo de Serviço <span class="obrigatorio">*</span></label>
+              <select id="osm-tipo" name="tipo_servico" required><option value="">Selecione...</option></select>
+            </div>
+            <div class="os-form-item">
+              <label for="osm-prioridade">Prioridade</label>
+              <select id="osm-prioridade" name="prioridade">
+                <option>Baixa</option><option selected>Média</option><option>Alta</option><option>Urgente</option>
+              </select>
+            </div>
+            <div class="os-form-item">
+              <label for="osm-inicio">Início <span class="obrigatorio">*</span></label>
+              <input type="datetime-local" id="osm-inicio" name="inicio" required>
+            </div>
+            <div class="os-form-item">
+              <label for="osm-conclusao">Conclusão <span class="obrigatorio">*</span></label>
+              <input type="datetime-local" id="osm-conclusao" name="conclusao" required>
+            </div>
+            <div class="os-form-item">
+              <label for="osm-situacao">Situação final <span class="obrigatorio">*</span></label>
+              <select id="osm-situacao" name="situacao" required>
+                <option value="">Selecione...</option>
+                <option>Resolvido</option><option>Parcialmente Resolvido</option><option>Não Resolvido</option><option>Aguardando Peças</option>
+              </select>
+            </div>
+            <div class="os-form-item os-form-full">
+              <label for="osm-descricao">Descrição do Serviço <span class="obrigatorio">*</span></label>
+              <textarea id="osm-descricao" name="descricao" rows="2" required></textarea>
+            </div>
+            <div class="os-form-item os-form-full">
+              <label for="osm-diagnostico">Diagnóstico</label>
+              <textarea id="osm-diagnostico" name="diagnostico" rows="2"></textarea>
+            </div>
+            <div class="os-form-item os-form-full">
+              <label for="osm-procedimento">O que foi feito <span class="obrigatorio">*</span></label>
+              <textarea id="osm-procedimento" name="procedimento" rows="3" required></textarea>
+            </div>
+          </div>
+
+          <p class="osm-itens-dica">Escolha a base para liberar equipe, materiais e serviços.</p>
+          <section class="osm-secao">
+            <h3>Equipe</h3>
+            <div class="osm-linha sem-qtd" data-osm-linha="equipe">
+              <input type="text" name="pessoa" list="osm-equipe" data-campo-item data-depende-base placeholder="Nome ou matrícula" aria-label="Funcionário">
+              <button type="button" class="btn-secundario" data-osm-adicionar="equipe" data-depende-base>Adicionar</button>
+              <datalist id="osm-equipe"></datalist>
+            </div>
+            <ul class="osm-lista" data-osm-lista="equipe"></ul>
+          </section>
+          <section class="osm-secao">
+            <h3>Materiais usados</h3>
+            <div class="osm-linha" data-osm-linha="materiais">
+              <input type="text" name="material" list="osm-materiais" data-campo-item data-depende-base placeholder="Material" aria-label="Material">
+              <input type="number" name="material_qtd" min="0.01" step="0.01" data-depende-base placeholder="Qtd." aria-label="Quantidade do material">
+              <button type="button" class="btn-secundario" data-osm-adicionar="materiais" data-depende-base>Adicionar</button>
+              <datalist id="osm-materiais"></datalist>
+            </div>
+            <ul class="osm-lista" data-osm-lista="materiais"></ul>
+            <div class="osm-estoque" role="radiogroup" aria-label="Baixa no estoque" hidden>
+              <label><input type="radio" name="baixar" value="nao"> Não mexer no estoque (já saiu antes)</label>
+              <label><input type="radio" name="baixar" value="sim"> Dar baixa no estoque agora</label>
+            </div>
+          </section>
+          <section class="osm-secao">
+            <h3>Serviços realizados</h3>
+            <div class="osm-linha" data-osm-linha="servicos">
+              <input type="text" name="servico" list="osm-servicos" data-campo-item data-depende-base placeholder="Serviço: ponteiro ou nome" aria-label="Serviço">
+              <input type="number" name="servico_qtd" min="0.01" step="0.01" data-depende-base placeholder="Qtd." aria-label="Quantidade do serviço">
+              <button type="button" class="btn-secundario" data-osm-adicionar="servicos" data-depende-base>Adicionar</button>
+              <datalist id="osm-servicos"></datalist>
+            </div>
+            <ul class="osm-lista" data-osm-lista="servicos"></ul>
+          </section>
+          <section class="osm-secao">
+            <h3>Fotos</h3>
+            <input type="file" name="arquivos" accept="image/*" multiple aria-label="Adicionar fotos">
+            <div class="osm-fotos"></div>
+          </section>
+
+          <div class="osm-aviso" role="status" hidden></div>
+          <div class="osm-acoes">
+            <button type="submit" class="btn-primario">Registrar O.S.</button>
+            <button type="button" class="btn-secundario" data-osm-limpar>Limpar</button>
+          </div>
+        </form>
       </div>
 
       <div id="os-sub-base" class="os-subaba">
@@ -697,20 +803,21 @@
   <script src="../SCRIPT/mapa-icones.js?v=25"></script>
   <script src="../SCRIPT/filtros-tabela.js?v=11"></script>
   <script src="../SCRIPT/paginacao-tabelas.js?v=2"></script>
-  <script src="../SCRIPT/navegacao-subabas.js?v=8"></script>
+  <script src="../SCRIPT/navegacao-subabas.js?v=9"></script>
   <script src="../SCRIPT/configuracoes.js?v=9"></script>
   <script src="../SCRIPT/protecao-print.js?v=3"></script>
   <script src="../SCRIPT/clima-ferro.js?v=14"></script>
   <script src="../SCRIPT/localizacao.js?v=2"></script>
   <script src="../SCRIPT/clima-painel.js?v=11"></script>
-  <script src="../SCRIPT/ajuda/central.js?v=43"></script>
+  <script src="../SCRIPT/ajuda/central.js?v=44"></script>
   <script src="../SCRIPT/gestao-nav.js?v=15"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="../SCRIPT/mapa-extras.js?v=9"></script>
   <script src="../SCRIPT/operacional/base-equipamentos.js?v=2"></script>
   <script src="../SCRIPT/exportar-tabela.js?v=4"></script>
   <script src="../SCRIPT/campo-item.js?v=5"></script>
-  <script src="../SCRIPT/ordens.js?v=89"></script>
+  <script src="../SCRIPT/ordens.js?v=90"></script>
+  <script src="../SCRIPT/operacional/registro-manual.js?v=1"></script>
   <script src="../SCRIPT/relatorios/alertas-dashboard.js?v=7"></script>
   <script src="../SCRIPT/relatorios/analise-os.js?v=4"></script>
   <script src="../SCRIPT/operacional/equipe.js?v=12"></script>

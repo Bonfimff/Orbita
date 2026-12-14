@@ -275,7 +275,7 @@ window.OrbitaAjuda.registrarSecao({
       corpo: [
         { tipo: 'paragrafo', texto: 'O **Painel** mostra as O.S. por situação e o mapa com bases e veículos. **Bases** lista os locais atendidos, **Cronograma** mostra os agendamentos e **Consulta** encontra qualquer O.S. por número, período, status, solicitante ou técnico.' },
         { tipo: 'paragrafo', texto: 'Em **Bases e Equipamentos** um seletor alterna entre as bases e os equipamentos. Todo equipamento fica numa base. Um clique no equipamento abre a ficha: a base, os dados, a **Composição** (os materiais que formam o equipamento, de um único item a um conjunto), os **Arquivos** (um explorador como o do Windows: crie pastas, envie ou arraste arquivos, e use o botão direito para abrir, baixar, recortar, copiar, colar, renomear, excluir ou proteger uma pasta; F2, Delete e Ctrl+C/X/V também funcionam, e o que for copiado ou recortado num equipamento pode ser colado no explorador de outro; no celular, toque longo abre o menu), e o histórico. No mapa, clicar numa base mostra os equipamentos dela, e cada um abre a ficha. Quando uma O.S. é finalizada, o sistema gera um PDF com os dados do atendimento, ocorrências, materiais, pontos e fotos, e guarda na pasta **Ordens de serviço** de cada equipamento citado nas ocorrências (se nenhum for citado, nos equipamentos da base atendida). Se a O.S. for alterada depois, o PDF é refeito; se for reaberta ou excluída, ele é retirado. As fotos das O.S. aparecem sozinhas na pasta **Imagens das ordens de serviço**, separadas por mês e com o nome pela data e hora (o mesmo vale nos arquivos da base, no mapa). Fotos e documentos ficam nos equipamentos, não no cadastro da base. Materiais e arquivos são incluídos, abertos e baixados ali mesmo. **Editar** muda só as características, e o cadastro de equipamentos fica em **O.S. › Cadastros › Equipamentos**. Pasta protegida (cadeado) serve para informações sensíveis, como credenciais. Quem vê e quem abre essas pastas é definido no perfil, no item **Pastas protegidas**: Ver mostra a pasta fechada, Editar abre o conteúdo. O conteúdo só é carregado para quem tem acesso.' },
-        { tipo: 'paragrafo', texto: 'Os formulários ficam em **Cadastros**: Nova O.S., Base e Agendamento.' },
+        { tipo: 'paragrafo', texto: 'Os formulários ficam em **Cadastros**: Nova O.S., O.S. já realizada, Base e Agendamento.' },
       ],
       relacionados: ['os-abrir', 'os-atendimento'],
     },
@@ -293,6 +293,25 @@ window.OrbitaAjuda.registrarSecao({
         ] },
       ],
       relacionados: ['os-atendimento'],
+    },
+    {
+      id: 'os-registro-manual',
+      grupo: 'Ordens de Serviço',
+      pagina: 'ordens',
+      titulo: 'Registrar uma O.S. já realizada',
+      corpo: [
+        { tipo: 'paragrafo', texto: 'Serve para lançar um atendimento que aconteceu fora do sistema, com a data real. A O.S. entra direto como **Finalizada**, sem passar por despacho. Só aparece para quem tem a permissão **Registrar O.S. já realizada**.' },
+        { tipo: 'passos', itens: [
+          'Vá em **Cadastros › O.S. já realizada** e escolha a base. O contrato, a equipe, os materiais e os serviços são liberados a partir dela.',
+          'Informe o início e a conclusão reais. O número da O.S. usa o mês do início (ex.: OS-202610-0032).',
+          'Preencha a descrição, o que foi feito e a situação final.',
+          'Se quiser, adicione a equipe (marque o responsável), os materiais, os serviços e as fotos (uma de início, uma de execução, uma de fechamento e até 7 extras).',
+          'Com materiais na lista, escolha se eles saem do estoque agora ou se já saíram antes. A baixa, quando escolhida, fica no histórico do estoque com a data do lançamento.',
+          'Clique em **Registrar O.S.**',
+        ] },
+        { tipo: 'paragrafo', texto: 'Serviço ligado a um material como obrigatório entra sozinho, não precisa lançar. Os materiais e serviços aparecem na ficha da base: se algum já tinha sido lançado à mão lá, remova o lançamento manual para não ficar repetido. A ficha da O.S. mostra quem fez o registro e quando. Para corrigir depois, é preciso a Edição avançada da O.S.' },
+      ],
+      relacionados: ['os-abrir', 'os-atendimento'],
     },
     {
       id: 'os-atendimento',
@@ -485,6 +504,8 @@ window.OrbitaAjuda.registrarSecao({
         { tipo: 'lista', itens: ['**Editar:** o mesmo do fechamento, também nas O.S. em que a pessoa não está na equipe.'] },
         { tipo: 'subtitulo', texto: 'Edição avançada da O.S. (reabrir, alterar fechada e alterar junto com o responsável)' },
         { tipo: 'lista', itens: ['**Editar:** libera o que fica bloqueado nas outras permissões de O.S.:', 'reabrir O.S. finalizada ou cancelada, para corrigir e finalizar de novo;', 'alterar a O.S. que tem responsável da equipe, junto com ele (sem esta permissão, só o responsável altera);', 'trocar ou acrescentar responsável da equipe depois de definido;', 'alterar prioridade e descrição com a O.S. em atendimento.', 'As outras permissões continuam valendo: para mexer no despacho, por exemplo, também precisa de Despacho.'] },
+        { tipo: 'subtitulo', texto: 'Registrar O.S. já realizada (data retroativa)' },
+        { tipo: 'lista', itens: ['**Criar/Excluir:** registra uma O.S. que já aconteceu, com a data real, a equipe, os materiais, os serviços e as fotos. Nasce desligada em todos os perfis.'] },
         { tipo: 'subtitulo', texto: 'Operacional: vai a campo (entra na equipe e dirige nas O.S.)' },
         { tipo: 'lista', itens: ['**Editar (marcado):** quem tem este perfil é do operacional, ou seja, vai a campo. A pessoa aparece na lista para montar a equipe da O.S. e para dirigir os veículos.', '**Desmarcado:** a pessoa não é escalada para atender (ex.: escritório, monitoramento, gestão).', 'Não libera nenhuma tela. Funcionário sem conta de acesso continua marcado no próprio cadastro de funcionário.'] },
         { tipo: 'subtitulo', texto: 'Bases' },

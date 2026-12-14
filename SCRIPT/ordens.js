@@ -2902,6 +2902,7 @@ async function abrirFichaOS(id) {
       ['Diagnóstico', os.diagnostico_equipamento, { largo: true }],
       ['Procedimento executado', os.procedimento_executado, { largo: true }],
       ['Situação final', os.situacao_final, { largo: true }],
+      ['Registro manual', os.registro_manual_em ? `Lançada em ${os.registro_manual_em}${os.criado_por_nome ? ' por ' + os.criado_por_nome : ''}` : '', { largo: true }],
     ],
     corpo: galeriaFotosOS(os),
     acoes: [{ rotulo: 'Ver relatório (PDF)', mostrar: finalizada, fn: () => abrirRelatorioOS(os.id) }],

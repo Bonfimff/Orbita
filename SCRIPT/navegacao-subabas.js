@@ -15,7 +15,7 @@
     // Terceiro item: permissões (qualquer uma libera), as mesmas do data-permissao do botão da aba.
     ordens: { pagina: 'ordens.html', abas: [
       ['gerenciamento', 'Painel Geral', 'os_ordens:ver'], ['cronograma', 'Cronograma', 'os_agendamentos:ver'],
-      ['busca', 'Consulta', 'os_ordens:ver'], ['cadastros', 'Cadastros', 'os_ordens:excluir os_bases:editar os_bases:excluir os_agendamentos:editar os_agendamentos:excluir analise_cadastros:editar analise_cadastros:excluir']] },
+      ['busca', 'Consulta', 'os_ordens:ver'], ['cadastros', 'Cadastros', 'os_ordens:excluir os_registro_manual:excluir os_bases:editar os_bases:excluir os_agendamentos:editar os_agendamentos:excluir analise_cadastros:editar analise_cadastros:excluir']] },
     almoxarifado: { pagina: 'almoxarifado.html', abas: [
       ['gerenciamento', 'Painel Geral', 'estoque_produtos:ver'], ['movimentacoes', 'Movimentações', 'estoque_entradas:excluir estoque_retiradas:excluir estoque_devolucoes:excluir estoque_baixas:excluir estoque_transferencias:excluir'],
       ['busca', 'Consulta', 'estoque_produtos:ver estoque_movimentacoes:ver estoque_servicos:ver'],
