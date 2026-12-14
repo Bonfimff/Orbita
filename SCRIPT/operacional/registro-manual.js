@@ -13,6 +13,7 @@
   const campo = (nome) => form.elements[nome];
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const rotulo = (s) => [s.codigo, s.nome].filter(Boolean).join(' - ').replace(/\s+/g, ' ').trim();
+  const H = window.QuantidadeHora;     // serviço em hora: HH:MM
   const MAX_ENVIO = 9 * 1024 * 1024;   // o servidor aceita até 10 MB por envio
   const TIPOS_FOTO = [['inicio', 'Início'], ['execucao', 'Execução'], ['fechamento', 'Fechamento'], ['extra', 'Extra']];
 
@@ -98,11 +99,13 @@
     if (!item) { campo(f.campo).focus(); return; }
     const ja = listas[qual].find((x) => x.id === item.id);
     if (f.qtd) {
-      const qtd = Math.round(Number(campo(f.qtd).value) * 100) / 100;
-      if (!(qtd > 0)) { campo(f.qtd).focus(); return; }
-      if (ja) ja.quantidade = Math.round((ja.quantidade + qtd) * 100) / 100;
+      if (qual === 'servicos') H.aplicar(campo(f.qtd), item.unidade);
+      const qtd = Math.round(H.ler(campo(f.qtd)) * 10000) / 10000;
+      if (!(qtd > 0)) { campo(f.qtd).focus(); campo(f.qtd).reportValidity(); return; }
+      if (ja) ja.quantidade = Math.round((ja.quantidade + qtd) * 10000) / 10000;
       else listas[qual].push({ id: item.id, nome: f.nome(item), unidade: item.unidade || '', quantidade: qtd });
       campo(f.qtd).value = '';
+      H.aplicar(campo(f.qtd), '');
     } else if (!ja) {
       listas[qual].push({ id: item.id, nome: f.nome(item), responsavel: !listas[qual].some((x) => x.responsavel) });
     }
@@ -117,7 +120,7 @@
         <span class="osm-nome">${esc(x.nome)}</span>
         ${qual === 'equipe'
           ? `<label class="osm-resp"><input type="radio" name="osm_responsavel" value="${i}"${x.responsavel ? ' checked' : ''}> Responsável</label>`
-          : `<strong>${esc(x.quantidade.toLocaleString('pt-BR'))} ${esc(x.unidade)}</strong>`}
+          : `<strong>${esc(H.texto(x.quantidade, x.unidade))} ${esc(x.unidade)}</strong>`}
         <button type="button" class="osm-x" data-osm-tirar="${qual}" data-i="${i}" aria-label="Remover ${esc(x.nome)}">×</button>
       </li>`).join('');
     if (qual === 'materiais') $('.osm-estoque').hidden = !listas.materiais.length;
@@ -179,6 +182,7 @@
     basePedida = '';
     opcoes = null;
     fotos = [];
+    H.aplicar(campo('servico_qtd'), '');
     limparItens(['materiais', 'servicos', 'equipe']);
     desenharFotos();
     desenharOpcoes();
@@ -272,5 +276,9 @@
     if (linha) { e.preventDefault(); adicionar(linha.dataset.osmLinha); }
   });
   form.addEventListener('submit', enviar);
+  campo('servico').addEventListener('change', () => {
+    const s = opcoes && FONTES.servicos.achar(campo('servico').value.trim());
+    if (s) H.aplicar(campo('servico_qtd'), s.unidade);
+  });
   desenharOpcoes();
 })();

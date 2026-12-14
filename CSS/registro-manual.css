@@ -4,7 +4,7 @@
 .osm-endereco { min-height: 16px; font-size: 12px; color: #64748b; }
 .osm-linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
 .osm-linha input[data-campo-item] { flex: 1 1 260px; }
-.osm-linha input[type="number"] { flex: 0 0 110px; width: 110px; }
+.osm-linha input[name$="_qtd"] { flex: 0 0 110px; width: 110px; }
 .osm-linha.sem-qtd input[data-campo-item] { flex-basis: 160px; }
 .osm-linha input { min-width: 0; height: 40px; margin: 0; padding: 0 11px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 6px; font: inherit; font-size: 14px; background: #fafafa; }
 .osm-linha input:disabled { opacity: .6; }

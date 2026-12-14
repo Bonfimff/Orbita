@@ -15,7 +15,8 @@
   const url = (c) => (typeof window.apiUrl === 'function' ? window.apiUrl(c) : c);
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pode = (c, a) => typeof window.temPermissao !== 'function' || window.temPermissao(c, a);
-  const fmt = (n) => String(Math.round(Number(n || 0) * 1000) / 1000).replace('.', ',');
+  const H = window.QuantidadeHora;   // unidade em hora: HH:MM
+  const fmt = (n, unidade) => (H.ehHora(unidade) ? H.texto(n, unidade) : String(Math.round(Number(n || 0) * 1000) / 1000).replace('.', ','));
   const TIPOS = { obrigatoria: 'Automático', consulta: 'Perguntar no fechamento' };
 
   let servicos = [];
@@ -99,7 +100,7 @@
           ? `<input type="text" class="serv-ponteiro-descricao" data-ponteiro="${p.id}" value="${esc(p.descricao)}" aria-label="Descrição do material ${esc(p.codigo)}">`
           : esc(p.descricao)}</td>
         <td>${esc(p.unidade || '')}</td>
-        <td>${p.quantidade_contratada != null ? fmt(p.quantidade_contratada) : '-'}</td>
+        <td>${p.quantidade_contratada != null ? fmt(p.quantidade_contratada, p.unidade) : '-'}</td>
         <td>${editavel
           ? `<select data-ponteiro="${p.id}" class="serv-ponteiro-produto"><option value="">— sem produto —</option>${produtos.map((x) => `<option value="${x.id}"${x.id === p.produto_id ? ' selected' : ''}>${esc(x.nome)}</option>`).join('')}</select>`
           : (p.nome_produto ? esc(p.nome_produto) : '<small>Sem produto ligado</small>')}</td>
@@ -169,9 +170,9 @@
         <td><strong>${esc(s.codigo || '-')}</strong></td>
         <td>${esc(s.nome)}${s.ativo ? '' : ' <small>(inativo)</small>'}${s.descricao ? `<br><small>${esc(s.descricao)}</small>` : ''}</td>
         <td>${esc(s.unidade || 'un')}</td>
-        <td>${s.quantidade_contratada != null ? fmt(s.quantidade_contratada) : '-'}</td>
+        <td>${s.quantidade_contratada != null ? fmt(s.quantidade_contratada, s.unidade) : '-'}</td>
         <td>${esc(s.contrato || 'Geral')}</td>
-        <td>${(s.materiais || []).length ? s.materiais.map((m) => `<span class="serv-chip serv-chip-${m.tipo}" title="${TIPOS[m.tipo]}${m.fator !== 1 ? ' · fator ' + fmt(m.fator) : ''}">${esc(m.produto)} · ${TIPOS[m.tipo]}${m.fator !== 1 ? ' ×' + fmt(m.fator) : ''}</span>`).join(' ') : '<small>Sem material associado</small>'}</td>
+        <td>${(s.materiais || []).length ? s.materiais.map((m) => `<span class="serv-chip serv-chip-${m.tipo}" title="${TIPOS[m.tipo]}${m.fator !== 1 ? ' · fator ' + fmt(m.fator, s.unidade) : ''}">${esc(m.produto)} · ${TIPOS[m.tipo]}${m.fator !== 1 ? ' ×' + fmt(m.fator, s.unidade) : ''}</span>`).join(' ') : '<small>Sem material associado</small>'}</td>
       </tr>`).join('');
   }
 
@@ -192,7 +193,7 @@
       const itens = materiais.filter((m) => m.tipo === tipo);
       if (!itens.length) return '<p class="serv-ficha-vazio">Nenhum material.</p>';
       return '<ul class="serv-ficha-lista">' + itens.map((m) => `<li>
-          <span>${esc(m.produto)}${Number(m.fator) !== 1 ? ` <small>· ${fmt(m.fator)} ${esc(s.unidade || 'un')} por unidade</small>` : ''}</span>
+          <span>${esc(m.produto)}${Number(m.fator) !== 1 ? ` <small>· ${fmt(m.fator, s.unidade)} ${esc(s.unidade || 'un')} por unidade</small>` : ''}</span>
           ${podeEditar ? `<span class="serv-ficha-acoes">
             <button type="button" class="btn-secundario" data-mover="${m.produto_id}" title="${tipo === 'obrigatoria' ? 'Passar a perguntar no fechamento' : 'Passar a incluir sozinho'}">${tipo === 'obrigatoria' ? 'Perguntar' : 'Automático'}</button>
             <button type="button" class="btn-secundario" data-tirar="${m.produto_id}" title="Tirar material">×</button></span>` : ''}
@@ -266,7 +267,7 @@
         ['Ponteiro', s.codigo || '-'],
         ['Serviço', s.nome],
         ['Unidade', s.unidade || 'un'],
-        ['Qtd. contratada', s.quantidade_contratada != null ? fmt(s.quantidade_contratada) : ''],
+        ['Qtd. contratada', s.quantidade_contratada != null ? fmt(s.quantidade_contratada, s.unidade) : ''],
         ['Contrato', s.contrato || 'Geral'],
         ['Observação', s.descricao || ''],
         ['Situação', s.ativo ? 'Ativo' : 'Inativo'],
@@ -307,7 +308,15 @@
       </select>
       <input type="number" class="serv-assoc-fator" min="0.001" step="0.001" value="${m ? m.fator : 1}" placeholder="Fator" title="Fator: quantidade do serviço para cada unidade do material">
       <button type="button" class="btn-secundario serv-assoc-remover" title="Tirar material">×</button>`;
+    H.aplicar(div.querySelector('.serv-assoc-fator'), $('serv-unidade')?.value);
     return div;
+  }
+
+  // Unidade do formulário mudou: contratada e fatores passam para HH:MM (ou voltam a número).
+  function ajustarUnidade() {
+    const un = $('serv-unidade').value;
+    H.aplicar($('serv-qtd-contratada'), un);
+    $('serv-assoc-lista').querySelectorAll('.serv-assoc-fator').forEach((i) => H.aplicar(i, un));
   }
 
   // Cadastro e edição ficam em Cadastros › Serviços.
@@ -326,9 +335,11 @@
     $('serv-form-titulo').textContent = servico ? 'Editar serviço' : 'Novo serviço';
     carregarContratos().then(() => { $('serv-contrato').value = servico?.contrato_id ? String(servico.contrato_id) : ''; });
     $('serv-codigo').value = servico?.codigo || '';
-    $('serv-qtd-contratada').value = servico?.quantidade_contratada ?? '';
     $('serv-nome').value = servico?.nome || '';
     $('serv-unidade').value = servico?.unidade || 'un';
+    $('serv-unidade').oninput = ajustarUnidade;
+    H.aplicar($('serv-qtd-contratada'), $('serv-unidade').value);
+    H.definir($('serv-qtd-contratada'), servico?.quantidade_contratada);
     $('serv-descricao').value = servico?.descricao || '';
     $('serv-ativo').checked = servico ? !!servico.ativo : true;
     const box = $('serv-assoc-lista');
@@ -359,12 +370,12 @@
       materiais.push({
         produto_id: id,
         tipo: linha.querySelector('.serv-assoc-tipo').value,
-        fator: Number(linha.querySelector('.serv-assoc-fator').value) || 1,
+        fator: H.ler(linha.querySelector('.serv-assoc-fator')) || 1,
       });
     }
     const corpo = {
       contrato_id: $('serv-contrato').value || null,
-      quantidade_contratada: $('serv-qtd-contratada').value === '' ? null : Number($('serv-qtd-contratada').value),
+      quantidade_contratada: $('serv-qtd-contratada').value.trim() === '' ? null : H.ler($('serv-qtd-contratada')),
       codigo: $('serv-codigo').value.trim(),
       nome: $('serv-nome').value.trim(),
       unidade: $('serv-unidade').value.trim() || 'un',

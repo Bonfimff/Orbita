@@ -14,7 +14,7 @@
   const $ = (id) => document.getElementById(id);
   const url = (c) => (typeof window.apiUrl === 'function' ? window.apiUrl(c) : c);
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const fmt = (n) => String(Math.round(Number(n || 0) * 100) / 100).replace('.', ',');
+  const H = window.QuantidadeHora;   // serviço em hora: HH:MM
   const ORIGEM = { automatico: 'Automático', sugerido: 'Sugestão confirmada', manual: 'Manual' };
 
   let ordemAtual = null;
@@ -75,17 +75,18 @@
           <tr>
             <td>${r.codigo ? `<strong>${esc(r.codigo)}</strong> - ` : ''}${esc(r.nome)}${r.nome_produto ? `<br><small>Material: ${esc(r.nome_produto)}</small>` : ''}</td>
             <td>${editavel && r.origem !== 'automatico'
-              ? `<input type="number" min="0.01" step="0.01" value="${r.quantidade}" data-serv-qtd="${r.id}" style="width:80px"> ${esc(r.unidade || '')}`
-              : `${fmt(r.quantidade)} ${esc(r.unidade || '')}`}</td>
+              ? `<input type="number" min="0.01" step="0.01" value="${r.quantidade}" data-serv-qtd="${r.id}" data-unidade="${esc(r.unidade || '')}" style="width:80px"> ${esc(r.unidade || '')}`
+              : `${H.texto(r.quantidade, r.unidade)} ${esc(r.unidade || '')}`}</td>
             <td><span class="os-serv-origem os-serv-${r.origem}">${ORIGEM[r.origem] || r.origem}</span></td>
             <td>${editavel && r.origem !== 'automatico' ? `<button type="button" class="btn-secundario" data-serv-remover="${r.id}" title="Tirar serviço">×</button>` : ''}</td>
           </tr>`).join('')}</tbody>
       </table>` : '<p class="os-serv-vazio">Nenhum serviço realizado lançado. Os serviços com associação obrigatória entram sozinhos quando o material é usado.</p>';
+    lista.querySelectorAll('[data-serv-qtd]').forEach((i) => H.aplicar(i, i.dataset.unidade));
     // Associação "Perguntar no fechamento": quem fecha responde se o serviço foi executado.
     const sugestoes = dados.sugestoes || [];
     sug.innerHTML = sugestoes.length ? `<h5 class="mat-subtitulo">Confirme os serviços pelos materiais usados</h5>` + sugestoes.map((s) => `
       <div class="os-serv-sugestao">
-        <span>O serviço <strong>${s.codigo ? esc(s.codigo) + ' - ' : ''}${esc(s.nome)}</strong> foi executado? · ${fmt(s.quantidade)} ${esc(s.unidade || '')}<br><small>Usou: ${esc(s.materiais.join(', '))}</small></span>
+        <span>O serviço <strong>${s.codigo ? esc(s.codigo) + ' - ' : ''}${esc(s.nome)}</strong> foi executado? · ${H.texto(s.quantidade, s.unidade)} ${esc(s.unidade || '')}<br><small>Usou: ${esc(s.materiais.join(', '))}</small></span>
         ${editavel ? `<span class="os-serv-resposta">
           <button type="button" class="btn-primario" data-serv-confirmar="${s.servico_id}" data-qtd="${s.quantidade}" data-produto="${s.produto_id || ''}">Sim</button>
           <button type="button" class="btn-secundario" data-serv-negar="${s.servico_id}">Não</button></span>` : ''}
@@ -138,16 +139,25 @@
     `;
     document.head.appendChild(estilo);
 
+    const escolhido = () => {
+      const nome = ($('os-servicos-nome')?.value || '').trim().toLowerCase();
+      return (catalogo || []).find((x) => rotulo(x).trim().toLowerCase() === nome || String(x.nome).trim().toLowerCase() === nome
+        || (x.codigo && String(x.codigo).toLowerCase() === nome));
+    };
+    ['input', 'change'].forEach((ev) => $('os-servicos-nome')?.addEventListener(ev, () => {
+      const s = escolhido();
+      if (s) H.aplicar($('os-servicos-qtd'), s.unidade);
+    }));
     $('os-servicos-add')?.addEventListener('click', async () => {
       await carregarCatalogo();
-      const nome = ($('os-servicos-nome')?.value || '').trim().toLowerCase();
-      const s = (catalogo || []).find((x) => rotulo(x).trim().toLowerCase() === nome || String(x.nome).trim().toLowerCase() === nome
-        || (x.codigo && String(x.codigo).toLowerCase() === nome));
+      const s = escolhido();
       if (!s) { aviso('Escolha um serviço da tabela de serviços.', 'erro'); return; }
-      const qtd = Number($('os-servicos-qtd')?.value) || 0;
-      if (qtd <= 0) { aviso('Informe uma quantidade válida.', 'erro'); return; }
+      H.aplicar($('os-servicos-qtd'), s.unidade);
+      const qtd = H.ler($('os-servicos-qtd')) || 0;
+      if (qtd <= 0) { aviso(H.ehHora(s.unidade) ? 'Informe as horas em HH:MM (ex.: 02:30).' : 'Informe uma quantidade válida.', 'erro'); return; }
       await adicionar(s.id, qtd, 'manual');
       $('os-servicos-nome').value = '';
+      H.aplicar($('os-servicos-qtd'), '');
       $('os-servicos-qtd').value = '1';
     });
     secao.addEventListener('click', async (e) => {
@@ -166,7 +176,9 @@
     secao.addEventListener('change', async (e) => {
       const q = e.target.closest('[data-serv-qtd]');
       if (!q) return;
-      try { await api('PUT', '/ordens/servicos/' + q.dataset.servQtd, { quantidade: Number(q.value) }); aviso('Quantidade salva.', 'ok'); } catch (err) { aviso(err.message, 'erro'); carregar(); }
+      const qtd = H.ler(q);
+      if (!(qtd > 0)) { aviso(H.ehHora(q.dataset.unidade) ? 'Informe as horas em HH:MM (ex.: 02:30).' : 'Informe uma quantidade válida.', 'erro'); carregar(); return; }
+      try { await api('PUT', '/ordens/servicos/' + q.dataset.servQtd, { quantidade: qtd }); aviso('Quantidade salva.', 'ok'); } catch (err) { aviso(err.message, 'erro'); carregar(); }
     });
     // Qualquer mudança nos materiais da O.S. refaz os automáticos e as sugestões.
     const materiais = $('os-op-materiais-secao');

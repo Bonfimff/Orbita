@@ -342,7 +342,7 @@
   }
 
   //------------------------------------------------------------- serviços
-  const qtdBr = (v) => Number(v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+  const H = window.QuantidadeHora;   // serviço em hora: HH:MM
 
   let catalogoServicos = [];
   const rotuloServico = (s) => [s.codigo, s.nome].filter(Boolean).join(' - ').replace(/\s+/g, ' ').trim();
@@ -359,6 +359,14 @@
     const form = q('.bf-serv-form');
     form.hidden = !edita;
     if (window.CampoItem) window.CampoItem.ligar(form.elements.servico);
+    if (!form._hora) {
+      form._hora = true;
+      form.elements.servico.addEventListener('change', () => {
+        const s = catalogoServicos.find((x) => rotuloServico(x) === form.elements.servico.value.trim());
+        if (s) H.aplicar(form.elements.quantidade, s.unidade);
+      });
+    }
+    H.aplicar(form.elements.quantidade, '');
     catalogoServicos = d.catalogo || [];
     q('#bf-serv-opcoes').innerHTML = catalogoServicos
       .map((s) => `<option value="${esc(rotuloServico(s))}" data-id="${s.id}">${esc(s.unidade)}</option>`).join('');
@@ -368,7 +376,7 @@
       : '<table class="bf-tabela"><thead><tr><th>Ponteiro</th><th>Serviço</th><th>Quantidade</th><th>Origem</th><th>Data</th>' + (edita ? '<th></th>' : '') + '</tr></thead><tbody>' +
         linhas.map((s) => `<tr><td><strong>${esc(s.codigo || '-')}</strong></td>
           <td>${esc(s.nome)}${s.observacao ? `<small>${esc(s.observacao)}</small>` : ''}</td>
-          <td>${qtdBr(s.quantidade)} ${esc(s.unidade || '')}</td>
+          <td>${H.texto(s.quantidade, s.unidade)} ${esc(s.unidade || '')}</td>
           <td>${origem(s)}</td>
           <td>${esc(dataBr(s.data)) || '-'}</td>
           ${edita ? `<td>${s.ordem_id ? '' : `<button type="button" class="bf-link" data-bf-serv-remover="${s.id}" aria-label="Remover ${esc(s.codigo || s.nome)}" title="Remover">&times;</button>`}</td>` : ''}</tr>`).join('') + '</tbody></table>';
@@ -397,11 +405,14 @@
     const form = e.target;
     const servico = catalogoServicos.find((s) => rotuloServico(s) === form.elements.servico.value.trim());
     if (!servico) return avisoServico('Escolha um serviço da lista.', 'erro');
+    H.aplicar(form.elements.quantidade, servico.unidade);
+    const quantidade = H.ler(form.elements.quantidade);
+    if (!(quantidade > 0)) return avisoServico(H.ehHora(servico.unidade) ? 'Informe as horas em HH:MM (ex.: 02:30).' : 'Informe uma quantidade válida.', 'erro');
     const botao = form.querySelector('[type="submit"]');
     botao.disabled = true;
     try {
       const r = await pedir('POST', caminhoServicos(), {
-        servico_id: servico.id, quantidade: form.elements.quantidade.value,
+        servico_id: servico.id, quantidade,
         data: form.elements.data.value, observacao: form.elements.observacao.value,
       });
       if (minha !== sequencia) return;
