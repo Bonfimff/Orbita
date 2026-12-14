@@ -79,7 +79,9 @@
 
   function dataCurta(valor) {
     if (!valor) return '-';
-    const data = new Date(String(valor).replace(' ', 'T'));
+    // Só a data (AAAA-MM-DD) seria lida em UTC e voltaria um dia no Brasil.
+    const iso = String(valor).replace(' ', 'T');
+    const data = new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso + 'T00:00' : iso);
     if (isNaN(data.getTime())) return '-';
     return data.toLocaleDateString('pt-BR');
   }
