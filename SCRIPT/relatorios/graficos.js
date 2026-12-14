@@ -270,6 +270,7 @@
     const salto = Math.max(1, Math.ceil(marcados.length / cabem));
     const comRotulo = new Set(marcados.filter((n, i) => i % salto === 0));
 
+    let comMaximo = false;
     itens.forEach((item, n) => {
       const valor = Number(item.valor) || 0;
       const centro = margem.esq + passo * (n + 0.5);
@@ -283,9 +284,12 @@
         titulo.textContent = (item.titulo || item.rotulo) + ' · ' + valor;
         coluna.appendChild(titulo);
         svg.appendChild(coluna);
-        if (passo >= 14) {
+        const escrito = window.RelatoriosApi.numero(valor);
+        // Coluna estreita demais para o número: só a maior mostra, para dar a escala.
+        if (passo >= 8 * escrito.length || (valor === maximo && !comMaximo)) {
+          comMaximo = comMaximo || valor === maximo;
           const numero = criar('text', { x: centro, y: base - altura - 6, class: 'rel-svg-valor', 'text-anchor': 'middle' });
-          numero.textContent = window.RelatoriosApi.numero(valor);
+          numero.textContent = escrito;
           svg.appendChild(numero);
         }
       }

@@ -92,8 +92,9 @@
 
   function tabela(t) {
     const cabecalho = Array.from(t.querySelectorAll('thead th')).map(texto);
-    const linhas = Array.from(t.querySelectorAll('tbody tr'))
-      .filter(visivel)
+    // Linha de outra página da paginação também vai; a escondida por filtro, não.
+    const linhas = Array.from(t.querySelectorAll('tbody tr, tfoot tr'))
+      .filter((tr) => visivel(tr) || (tr.classList.contains('pg-oculta') && visivel(t)))
       .map((tr) => Array.from(tr.children).map(texto));
     return { tipo: 'tabela', cabecalho, linhas };
   }

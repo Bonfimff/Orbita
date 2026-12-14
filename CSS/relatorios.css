@@ -380,8 +380,8 @@ body.rel-filtros-aberto .rel-filtros {
 /* Equipamento x tipo: nomes compridos quebram linha em vez de alargar a tabela. */
 .rel-tabela.rel-matriz th { white-space: normal; vertical-align: bottom; }
 .rel-tabela.rel-matriz th.rel-num { text-align: right; }
-.rel-linha-total td { font-weight: 700; border-top: 1px solid #cbd5e1; }
-.rel-tabela-area + .rel-grafico:not(:empty) { margin-top: 16px; }
+.rel-tabela .rel-linha-total td { font-weight: 700; border-top: 1px solid #cbd5e1; }
+.rel-tabela-area ~ .rel-grafico:not(:empty) { margin-top: 16px; }
 .painel-cards + .rel-grafico { margin-top: 14px; }
 .rel-num { text-align: right; font-variant-numeric: tabular-nums; }
 .rel-acoes { white-space: nowrap; display: flex; gap: 6px; }

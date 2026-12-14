@@ -18,14 +18,14 @@
   const alvo = (nome) => elemento('rel-atd-' + nome);
   const data = (iso) => iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4);
 
+  // `rodape` = linha de totais: fica no tfoot, fora da ordenação e da paginação.
   function tabela(area, colunas, linhas, rodape) {
-    area.innerHTML = '<table class="rel-tabela' + (rodape ? ' rel-matriz' : '') + '"><thead><tr>'
+    const celulas = (l) => colunas.map((c, i) => '<td' + (c.numerica ? ' class="rel-num"' : '') + '>' + escapar(l[i]) + '</td>').join('');
+    area.innerHTML = '<table class="rel-tabela' + (rodape ? ' rel-matriz" data-sem-paginacao' : '"') + '><thead><tr>'
       + colunas.map((c) => '<th' + (c.numerica ? ' class="rel-num"' : '') + '>' + escapar(c.titulo) + '</th>').join('')
       + '</tr></thead><tbody>'
-      + linhas.map((l, n) => '<tr' + (rodape && n === linhas.length - 1 ? ' class="rel-linha-total"' : '') + '>'
-        + colunas.map((c, i) => '<td' + (c.numerica ? ' class="rel-num"' : '') + '>' + escapar(l[i]) + '</td>').join('')
-        + '</tr>').join('')
-      + '</tbody></table>';
+      + linhas.map((l) => '<tr>' + celulas(l) + '</tr>').join('') + '</tbody>'
+      + (rodape ? '<tfoot><tr class="rel-linha-total">' + celulas(rodape) + '</tr></tfoot>' : '') + '</table>';
   }
 
   // Mensagem que também vai para o arquivo exportado (p.rel-resumo).
@@ -39,8 +39,8 @@
     const valor = (v) => (v ? api.numero(v) : '');
     tabela(area,
       [{ titulo: 'Equipamento' }, ...m.colunas.map((c) => ({ titulo: c, numerica: true })), { titulo: 'Total', numerica: true }],
-      [...m.linhas.map((l) => [l.rotulo, ...l.valores.map(valor), valor(l.total)]),
-        ['Total', ...m.totais.map(valor), valor(m.total)]], true);
+      m.linhas.map((l) => [l.rotulo, ...l.valores.map(valor), valor(l.total)]),
+      ['Total', ...m.totais.map(valor), valor(m.total)]);
   }
 
   // Rosca com no máximo 7 fatias: do 7º em diante vira "Outros".
