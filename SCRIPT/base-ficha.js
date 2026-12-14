@@ -1,7 +1,7 @@
 //======================================================================================================
 // FICHA DA BASE (compartilhada: Gestão › Consulta › Bases e O.S. › Consulta › Bases)
 //
-// Uma base tem três coisas diferentes, cada uma numa aba:
+// Uma base tem coisas diferentes, cada uma numa aba:
 //   Dados        - endereço, contratos, coordenadas, chamados.
 //   Equipamentos - os equipamentos ligados à base (equipamentos.base_id = código
 //                  da base). Mostrados no gerenciador de arquivos: na raiz cada
@@ -12,6 +12,8 @@
 //   Materiais    - a lista de materiais instalados na base, sem documentos:
 //                  os utilizados nas O.S. da base (com número e data) e os
 //                  lançados à mão no cadastro da base (sem O.S.).
+//   Serviços     - os serviços realizados na base: os das O.S. e os lançados
+//                  à mão nesta própria aba (quem edita bases inclui e remove).
 //
 // Uso: FichaBase.abrir(base, { acoes: [{ rotulo, href | aoClicar, perigo, permissao }] })
 //   base: { codigo, nome, endereco, complemento, contratos: [nomes], latitude,
@@ -64,6 +66,7 @@
           <button type="button" class="bf-aba" data-bf-aba="equipamentos" role="tab">Equipamentos <span class="bf-n" data-bf-n="equipamentos"></span></button>
           <button type="button" class="bf-aba" data-bf-aba="arquivos" role="tab">Arquivos <span class="bf-n" data-bf-n="arquivos"></span></button>
           <button type="button" class="bf-aba" data-bf-aba="materiais" role="tab">Materiais <span class="bf-n" data-bf-n="materiais"></span></button>
+          <button type="button" class="bf-aba" data-bf-aba="servicos" role="tab">Serviços <span class="bf-n" data-bf-n="servicos"></span></button>
         </div>
         <section class="bf-painel" data-bf-painel="dados"><dl class="bf-info"></dl></section>
         <section class="bf-painel" data-bf-painel="equipamentos">
@@ -78,6 +81,17 @@
         </section>
         <section class="bf-painel" data-bf-painel="arquivos"><div class="bf-arquivos"></div></section>
         <section class="bf-painel" data-bf-painel="materiais"><div class="bf-materiais"></div></section>
+        <section class="bf-painel" data-bf-painel="servicos">
+          <form class="bf-serv-form" hidden>
+            <select name="servico_id" required aria-label="Serviço"></select>
+            <input type="number" name="quantidade" min="0.01" step="any" required placeholder="Qtd." aria-label="Quantidade">
+            <input type="date" name="data" required aria-label="Data do serviço">
+            <input type="text" name="observacao" maxlength="500" placeholder="Observação" aria-label="Observação">
+            <button type="submit" class="bf-btn">Adicionar</button>
+          </form>
+          <small class="bf-msg bf-serv-msg" hidden></small>
+          <div class="bf-servicos"></div>
+        </section>
       </div>`;
     document.body.appendChild(janela);
 
@@ -88,6 +102,8 @@
       if (e.target.closest('[data-bf-associar]')) return associar();
       const equip = e.target.closest('[data-bf-equip]');
       if (equip) return abrirEquipamento(Number(equip.dataset.bfEquip));
+      const servico = e.target.closest('[data-bf-serv-remover]');
+      if (servico) return removerServico(servico);
       const os = e.target.closest('[data-bf-os]');
       if (os) { fechar(); return window.abrirFichaOS(Number(os.dataset.bfOs)); }
       const ficha = e.target.closest('[data-bf-ficha-equip]');
@@ -104,6 +120,7 @@
       }
       if (e.key === 'Enter' && e.target.classList.contains('bf-associar-campo')) { e.preventDefault(); associar(); }
     });
+    janela.querySelector('.bf-serv-form').addEventListener('submit', adicionarServico);
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && janela && !janela.hidden && !document.querySelector('.exp-menu')) fechar();
     });
@@ -164,6 +181,7 @@
       item('Observação', base.observacao);
 
     carregarMateriais();
+    carregarServicos();
     carregarArquivos();
 
     q('.bf-associar').hidden = !pode('analise_cadastros', 'criar');
@@ -190,15 +208,16 @@
   //------------------------------------------------------------ materiais
   const dataBr = (v) => (v ? String(v).slice(8, 10) + '/' + String(v).slice(5, 7) + '/' + String(v).slice(0, 4) : '');
 
+  // Número da O.S. abre a ficha dela (na tela de O.S. direto; nas outras, pelo link).
+  const nOS = (n) => (/^o\.?s/i.test(String(n || '')) ? esc(n) : 'O.S. ' + esc(n));
+  const origem = (m) => (m.ordem_id
+    ? (typeof window.abrirFichaOS === 'function'
+      ? `<button type="button" class="bf-link" data-bf-os="${m.ordem_id}">${nOS(m.numero_os)}</button>`
+      : `<a class="bf-link" href="ordens.html#os-${m.ordem_id}">${nOS(m.numero_os)}</a>`)
+    : '<span class="bf-manual">Adicionado manualmente, sem O.S.</span>');
+
   function tabelaMateriais(linhas) {
     if (!linhas.length) return '<p class="bf-vazio">Nenhum material registrado nesta base.</p>';
-    // Número da O.S. abre a ficha dela (na tela de O.S. direto; nas outras, pelo link).
-    const nOS = (n) => (/^o\.?s/i.test(String(n || '')) ? esc(n) : 'O.S. ' + esc(n));
-    const origem = (m) => (m.ordem_id
-      ? (typeof window.abrirFichaOS === 'function'
-        ? `<button type="button" class="bf-link" data-bf-os="${m.ordem_id}">${nOS(m.numero_os)}</button>`
-        : `<a class="bf-link" href="ordens.html#os-${m.ordem_id}">${nOS(m.numero_os)}</a>`)
-      : '<span class="bf-manual">Adicionado manualmente, sem O.S.</span>');
     return '<table class="bf-tabela"><thead><tr><th>Material</th><th>Quantidade</th><th>Origem</th><th>Data</th></tr></thead><tbody>' +
       linhas.map((m) => `<tr><td>${esc(m.nome)}${m.observacao ? `<small>${esc(m.observacao)}</small>` : ''}</td>
         <td>${esc(m.quantidade ?? '')} ${esc(m.unidade || '')}</td>
@@ -223,6 +242,83 @@
     }
     q('[data-bf-n="materiais"]').textContent = linhas.length || '';
     q('.bf-materiais').innerHTML = tabelaMateriais(linhas);
+  }
+
+  //------------------------------------------------------------- serviços
+  const qtdBr = (v) => Number(v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+
+  function avisoServico(texto, tipo) {
+    const el = q('.bf-serv-msg');
+    el.textContent = texto || '';
+    el.className = 'bf-msg bf-serv-msg ' + (tipo || '');
+    el.hidden = !texto;
+  }
+
+  function desenharServicos(d) {
+    const edita = pode('os_bases', 'editar');
+    const form = q('.bf-serv-form');
+    form.hidden = !edita;
+    form.elements.servico_id.innerHTML = '<option value="">Selecione o serviço</option>' +
+      (d.catalogo || []).map((s) => `<option value="${s.id}">${esc([s.codigo, s.nome].filter(Boolean).join(' - '))} (${esc(s.unidade)})</option>`).join('');
+    const linhas = (d.os || []).concat(d.manuais || []);
+    q('[data-bf-n="servicos"]').textContent = linhas.length || '';
+    q('.bf-servicos').innerHTML = !linhas.length ? '<p class="bf-vazio">Nenhum serviço registrado nesta base.</p>'
+      : '<table class="bf-tabela"><thead><tr><th>Ponteiro</th><th>Serviço</th><th>Quantidade</th><th>Origem</th><th>Data</th>' + (edita ? '<th></th>' : '') + '</tr></thead><tbody>' +
+        linhas.map((s) => `<tr><td><strong>${esc(s.codigo || '-')}</strong></td>
+          <td>${esc(s.nome)}${s.observacao ? `<small>${esc(s.observacao)}</small>` : ''}</td>
+          <td>${qtdBr(s.quantidade)} ${esc(s.unidade || '')}</td>
+          <td>${origem(s)}</td>
+          <td>${esc(dataBr(s.data)) || '-'}</td>
+          ${edita ? `<td>${s.ordem_id ? '' : `<button type="button" class="bf-link" data-bf-serv-remover="${s.id}" aria-label="Remover ${esc(s.codigo || s.nome)}" title="Remover">&times;</button>`}</td>` : ''}</tr>`).join('') + '</tbody></table>';
+  }
+
+  const caminhoServicos = () => '/bases/' + encodeURIComponent(base.codigo) + '/servicos';
+
+  async function carregarServicos() {
+    const minha = sequencia;
+    avisoServico('');
+    q('.bf-serv-form').reset();
+    q('.bf-serv-form').hidden = true;
+    q('[data-bf-n="servicos"]').textContent = '';
+    q('.bf-servicos').innerHTML = '<p class="bf-vazio">Carregando...</p>';
+    try {
+      const r = await pedir('GET', caminhoServicos());
+      if (minha === sequencia) desenharServicos(r.dados);
+    } catch (erro) {
+      if (minha === sequencia) q('.bf-servicos').innerHTML = `<p class="bf-vazio">${esc(erro.message)}</p>`;
+    }
+  }
+
+  async function adicionarServico(e) {
+    e.preventDefault();
+    const minha = sequencia;
+    const form = e.target;
+    const botao = form.querySelector('[type="submit"]');
+    botao.disabled = true;
+    try {
+      const r = await pedir('POST', caminhoServicos(), Object.fromEntries(new FormData(form)));
+      if (minha !== sequencia) return;
+      form.reset();
+      desenharServicos(r.dados);
+      avisoServico('Serviço adicionado.', 'ok');
+    } catch (erro) {
+      if (minha === sequencia) avisoServico(erro.message, 'erro');
+    } finally { botao.disabled = false; }
+  }
+
+  async function removerServico(botao) {
+    if (!window.confirm('Remover este serviço da base?')) return;
+    const minha = sequencia;
+    botao.disabled = true;
+    try {
+      const r = await pedir('DELETE', caminhoServicos() + '/' + botao.dataset.bfServRemover);
+      if (minha !== sequencia) return;
+      desenharServicos(r.dados);
+      avisoServico('Serviço removido.', 'ok');
+    } catch (erro) {
+      botao.disabled = false;
+      if (minha === sequencia) avisoServico(erro.message, 'erro');
+    }
   }
 
   //------------------------------------------------------------- arquivos
