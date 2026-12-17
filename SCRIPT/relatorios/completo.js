@@ -55,10 +55,12 @@
       dimensao('equipamento', 'Equipamentos'),
       dimensao('categoria', 'Categorias'),
     ] },
-    { aba: 'materiais', nome: 'Materiais', itens: [
+    { aba: 'materiais', nome: 'Materiais e Serviços', itens: [
       { id: 'mat-itens', nome: 'Materiais aplicados por item', alvos: ['#rel-mat-resumo', '#rel-mat-grafico', '#rel-mat-itens'], desmarcado: true },
       { id: 'mat-bases', nome: 'Materiais por base', alvos: ['#rel-mat-bases'], desmarcado: true },
       { id: 'mat-tipos', nome: 'Por tipo de serviço', alvos: ['#rel-mat-tipos'], desmarcado: true },
+      { id: 'serv-itens', nome: 'Serviços executados', alvos: ['#rel-serv-itens'], desmarcado: true },
+      { id: 'serv-bases', nome: 'Serviços por base', alvos: ['#rel-serv-bases'], desmarcado: true },
       { id: 'mat-estoque', nome: 'Estoque no período', alvos: ['#rel-mat-estoque'], desmarcado: true },
     ] },
   ];

@@ -29,7 +29,7 @@
       <button class="tab-btn" data-tab="atendimentos" data-nav-label="Atendimentos" data-nav-icone="relatorio">Atendimentos</button>
       <button class="tab-btn" data-tab="ranking" data-nav-label="Pontos" data-nav-icone="mapa">Pontos e Problemas</button>
       <button class="tab-btn" data-tab="dimensoes" data-nav-label="Dimensões" data-nav-icone="busca">Causas e Soluções</button>
-      <button class="tab-btn" data-tab="materiais" data-nav-label="Materiais" data-nav-icone="movimentacoes">Materiais</button>
+      <button class="tab-btn" data-tab="materiais" data-nav-label="Materiais" data-nav-icone="movimentacoes">Materiais e Serviços</button>
       <button class="tab-btn" data-tab="auditoria" data-nav-label="Auditoria" data-nav-icone="relatorio">Auditoria</button>
       <button class="tab-btn" data-tab="fotografico" data-nav-label="Fotográfico" data-nav-icone="relatorio">Relatório Fotográfico</button>
       <button class="tab-btn" data-tab="completo" data-nav-label="Completo" data-nav-icone="relatorio">Relatório Completo</button>
@@ -348,12 +348,20 @@
       <div class="rel-paginacao" id="rel-paginacao-dimensao"></div>
     </div>
 
-    <!-- ===== ABA: MATERIAIS (SCRIPT/relatorios/materiais.js) ===== -->
-    <div id="materiais" class="tab-content" data-secao="Materiais">
+    <!-- ===== ABA: MATERIAIS E SERVIÇOS (SCRIPT/relatorios/materiais.js) ===== -->
+    <div id="materiais" class="tab-content" data-secao="Materiais e Serviços">
       <div class="aba-legenda-linha">
-        <h2 class="aba-legenda">Materiais</h2>
+        <h2 class="aba-legenda">Materiais e Serviços <button type="button" class="ajuda-contextual" data-ajuda="relatorios-materiais" aria-label="Ver no manual" title="Ver no manual">i</button></h2>
       </div>
       <hr class="aba-linha">
+      <div class="cad-cabecalho rel-lista-acoes">
+        <select id="rel-lista-formato" class="cad-filtro" aria-label="Formato da lista">
+          <option value="pdf">PDF</option>
+          <option value="xlsx">Excel</option>
+          <option value="docx">Word</option>
+        </select>
+        <button type="button" class="rel-btn rel-btn-primario" id="rel-lista-exportar">Exportar lista de materiais e serviços</button>
+      </div>
       <p class="rel-ajuda rel-resumo" id="rel-mat-resumo"></p>
 
       <section class="rel-bloco">
@@ -370,6 +378,16 @@
       <section class="rel-bloco">
         <div class="rel-bloco-cabecalho"><h3>Por tipo de serviço</h3></div>
         <div class="rel-tabela-area" id="rel-mat-tipos"></div>
+      </section>
+
+      <section class="rel-bloco">
+        <div class="rel-bloco-cabecalho"><h3>Serviços executados</h3></div>
+        <div class="rel-tabela-area" id="rel-serv-itens"></div>
+      </section>
+
+      <section class="rel-bloco">
+        <div class="rel-bloco-cabecalho"><h3>Serviços por base</h3></div>
+        <div class="rel-tabela-area" id="rel-serv-bases"></div>
       </section>
 
       <section class="rel-bloco">
@@ -496,8 +514,9 @@
   <script src="../SCRIPT/clima-ferro.js?v=14"></script>
   <script src="../SCRIPT/localizacao.js?v=2"></script>
   <script src="../SCRIPT/clima-painel.js?v=11"></script>
-  <script src="../SCRIPT/ajuda/central.js?v=49"></script>
+  <script src="../SCRIPT/ajuda/central.js?v=50"></script>
   <script src="../SCRIPT/gestao-nav.js?v=15"></script>
+  <script src="../SCRIPT/exportar-tabela.js?v=4"></script>
   <script src="../SCRIPT/relatorios/api.js?v=3"></script>
   <script src="../SCRIPT/relatorios/graficos.js?v=8"></script>
   <script src="../SCRIPT/relatorios/filtros.js?v=10"></script>
@@ -505,8 +524,8 @@
   <script src="../SCRIPT/relatorios/extras.js?v=9"></script>
   <script src="../SCRIPT/relatorios/exportar.js?v=6"></script>
   <script src="../SCRIPT/relatorios/atendimentos.js?v=2"></script>
-  <script src="../SCRIPT/relatorios/materiais.js?v=1"></script>
-  <script src="../SCRIPT/relatorios/completo.js?v=8"></script>
+  <script src="../SCRIPT/relatorios/materiais.js?v=2"></script>
+  <script src="../SCRIPT/relatorios/completo.js?v=9"></script>
   <script src="../SCRIPT/relatorios/fotografico.js?v=2"></script>
   <script src="../SCRIPT/cadastros/auditoria.js?v=4"></script>
   <script src="../SCRIPT/contexto/painel.js?v=2"></script>

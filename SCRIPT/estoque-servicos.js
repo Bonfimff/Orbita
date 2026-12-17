@@ -515,6 +515,16 @@
     montarSubabas(aba);
   }
 
+  // Baixar planilha da tabela de serviços e da de ponteiros de material (SCRIPT/exportar-tabela.js).
+  if (window.ExportarTabela) {
+    const contrato = () => {
+      const f = $('serv-contrato-filtro');
+      return f && f.value ? 'Contrato ' + f.selectedOptions[0].textContent : '';
+    };
+    window.ExportarTabela.ligar('#serv-tabela', { titulo: 'Tabela de serviços', arquivo: 'tabela_servicos', subtitulo: contrato });
+    window.ExportarTabela.ligar('#serv-ponteiros-consulta', { titulo: 'Ponteiros de materiais', arquivo: 'ponteiros_materiais', subtitulo: contrato });
+  }
+
   // Serviços fica dentro de Estoque › Consulta, numa pílula ao lado da busca.
   function montarSubabas(aba) {
     const busca = $('busca');

@@ -702,6 +702,18 @@ window.OrbitaAjuda.registrarSecao({
       ],
     },
     {
+      id: 'relatorios-materiais',
+      grupo: 'Relatórios',
+      pagina: 'relatorios',
+      aba: 'materiais',
+      titulo: 'Materiais e serviços',
+      corpo: [
+        { tipo: 'paragrafo', texto: 'Mostra os materiais aplicados nas O.S. do período e os **serviços executados**: os lançados nas O.S. e os lançados direto na base, pela data do lançamento.' },
+        { tipo: 'paragrafo', texto: 'Serviço lançado direto na base não tem tipo de serviço nem status de O.S., então entra com qualquer escolha desses filtros. Em hora, a quantidade aparece em HH:MM.' },
+        { tipo: 'paragrafo', texto: '**Exportar lista de materiais e serviços** gera só as duas listas, sem gráficos, em PDF, Excel ou Word. O ícone de download no cabeçalho de cada tabela baixa aquela tabela em planilha.' },
+      ],
+    },
+    {
       id: 'relatorios-reincidencia',
       grupo: 'Relatórios',
       pagina: 'relatorios',

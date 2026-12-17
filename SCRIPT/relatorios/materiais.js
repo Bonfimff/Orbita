@@ -3,6 +3,9 @@
 // O que foi aplicado nas O.S. do período (por item, por base e por tipo de
 // serviço) e como o estoque se movimentou. Mesmo filtro e período das outras
 // abas. Tabela para valor exato; barras só para comparar os itens mais usados.
+// Também os serviços executados (nas O.S. e lançados direto na base) e o botão
+// que exporta só a lista de materiais e serviços. Cada tabela tem o ícone de
+// baixar planilha (SCRIPT/exportar-tabela.js).
 //======================================================================================================
 (function () {
   'use strict';
@@ -27,7 +30,8 @@
   const quantidade = (l) => api.numero(l.quantidade) + (l.unidade ? ' ' + escapar(l.unidade) : '');
 
   async function carregar() {
-    const ids = ['rel-mat-resumo', 'rel-mat-grafico', 'rel-mat-itens', 'rel-mat-bases', 'rel-mat-tipos', 'rel-mat-estoque'];
+    const ids = ['rel-mat-resumo', 'rel-mat-grafico', 'rel-mat-itens', 'rel-mat-bases', 'rel-mat-tipos', 'rel-mat-estoque',
+      'rel-serv-itens', 'rel-serv-bases'];
     ids.forEach((id) => api.estadoCarregando(elemento(id)));
     try {
       const d = await api.buscar('/analitico/materiais', filtros.parametros(), 'materiais');
@@ -77,6 +81,27 @@
         { titulo: 'Bases', valor: (l) => api.numero(l.bases), numerica: true },
       ], d.por_tipo || [], 'Nenhum material aplicado no período');
 
+      tabela(elemento('rel-serv-itens'), [
+        { titulo: 'Ponteiro', valor: (l) => escapar(l.codigo || '-') },
+        { titulo: 'Serviço', valor: (l) => escapar(l.servico) },
+        { titulo: 'Executado', valor: (l) => escapar(l.quantidade_texto), numerica: true },
+        { titulo: 'Contratado', valor: (l) => escapar(l.contratado_texto || '-'), numerica: true },
+        { titulo: 'Lançamentos', valor: (l) => api.numero(l.lancamentos), numerica: true },
+        { titulo: 'Bases', valor: (l) => api.numero(l.bases), numerica: true },
+      ], d.servicos || [], 'Nenhum serviço executado no período');
+
+      let baseServ = null;
+      tabela(elemento('rel-serv-bases'), [
+        { titulo: 'Base', valor: (l) => {
+          const nova = l.base !== baseServ; baseServ = l.base;
+          return nova ? '<strong>' + escapar(l.base) + '</strong>' + (l.base_nome ? ' · ' + escapar(l.base_nome) : '') : '';
+        } },
+        { titulo: 'Ponteiro', valor: (l) => escapar(l.codigo || '-') },
+        { titulo: 'Serviço', valor: (l) => escapar(l.servico) },
+        { titulo: 'Executado', valor: (l) => escapar(l.quantidade_texto), numerica: true },
+        { titulo: 'Lançamentos', valor: (l) => api.numero(l.lancamentos), numerica: true },
+      ], d.servicos_por_base || [], 'Nenhum serviço executado em base no período');
+
       tabela(elemento('rel-mat-estoque'), [
         { titulo: 'Material', valor: (l) => escapar(l.material) },
         { titulo: 'Entradas no período', valor: (l) => api.numero(l.entradas), numerica: true },
@@ -88,8 +113,49 @@
     }
   }
 
+  // Só a lista: materiais aplicados e serviços executados, sem gráficos.
+  async function exportarLista() {
+    const botao = elemento('rel-lista-exportar');
+    const exp = window.RelatoriosExportar;
+    const original = botao.textContent;
+    botao.disabled = true;
+    botao.textContent = 'Gerando...';
+    try {
+      const blocos = [];
+      for (const [titulo, id, vazio] of [
+        ['Materiais aplicados', 'rel-mat-itens', 'Não foram utilizados materiais nesse período.'],
+        ['Serviços executados', 'rel-serv-itens', 'Não foram executados serviços nesse período.']]) {
+        blocos.push({ tipo: 'titulo', texto: titulo });
+        const tabelas = await exp.coletar(elemento(id), false);
+        blocos.push(...(tabelas.length ? tabelas : [{ tipo: 'texto', texto: vazio }]));
+      }
+      const periodo = (elemento('rel-periodo-resumo')?.textContent || '').replace(/\s+/g, ' ').trim();
+      await exp.previa({ titulo: 'Lista de materiais e serviços', subtitulo: periodo, blocos }, elemento('rel-lista-formato').value);
+    } catch (erro) {
+      alert(erro.message || 'Não foi possível gerar a lista.');
+    } finally {
+      botao.disabled = false;
+      botao.textContent = original;
+    }
+  }
+
+  // Ícone de baixar planilha em cada tabela da aba.
+  function ligarDownloads() {
+    if (!window.ExportarTabela) return;
+    const periodo = () => (elemento('rel-periodo-resumo')?.textContent || '').replace(/\s+/g, ' ').trim();
+    [['#rel-mat-itens', 'Materiais aplicados', 'materiais_aplicados'],
+     ['#rel-mat-bases', 'Materiais por base', 'materiais_por_base'],
+     ['#rel-mat-tipos', 'Materiais por tipo de serviço', 'materiais_por_tipo'],
+     ['#rel-mat-estoque', 'Estoque no período', 'estoque_no_periodo'],
+     ['#rel-serv-itens', 'Serviços executados', 'servicos_executados'],
+     ['#rel-serv-bases', 'Serviços por base', 'servicos_por_base'],
+    ].forEach(([seletor, titulo, arquivo]) => window.ExportarTabela.ligar(seletor, { titulo, arquivo, subtitulo: periodo }));
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     if (!elemento('materiais')) return;
+    ligarDownloads();
+    elemento('rel-lista-exportar')?.addEventListener('click', exportarLista);
     let carregado = false;
     const ativa = () => document.querySelector('.tab-content.active')?.id === 'materiais';
     document.querySelectorAll('.tab-btn[data-tab]').forEach((b) => b.addEventListener('click', () => setTimeout(() => {
