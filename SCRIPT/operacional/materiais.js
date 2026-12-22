@@ -115,12 +115,19 @@
     const fechada = osFechada();
     naTela.clear();
     const linhasFora = fora.map((m) => linhaLancado(m, 'fora do despacho', fechada)).join('');
-    const situacaoDevolucao = (nome) => {
-      const d = devolucoes.find((x) => String(x.produto_nome).toLowerCase() === String(nome).toLowerCase());
-      if (!d) return '';
-      return d.status === 'recebida'
-        ? '<small class="mat-dev-ok">devolvido ao estoque</small>'
-        : '<small class="mat-dev-pend">devolução pendente</small>';
+    // O que aconteceu com a sobra deste item (despachado - usado). Sem sobra não
+    // há devolução: outra peça igual, lançada à parte e removida da O.S., também
+    // gera devolução com o mesmo nome e não pode aparecer aqui.
+    const situacaoSobra = (d) => {
+      const sobra = num(d.devolver);
+      if (sobra <= 0) return num(d.despachado) === 1 ? 'Utilizado' : 'Todos utilizados';
+      // A devolução da sobra só é criada ao finalizar (a última com essa quantidade).
+      const dev = fechada ? devolucoes.filter((x) => num(x.quantidade) === sobra
+        && String(x.produto_nome).trim().toLowerCase() === String(d.nome).trim().toLowerCase()).pop() : null;
+      if (!dev) return 'A devolver <b>' + fmt(sobra) + '</b>';
+      return dev.status === 'recebida'
+        ? '<span class="mat-dev-ok">Devolvido ' + fmt(sobra) + '</span>'
+        : '<span class="mat-dev-pend">Devolução pendente ' + fmt(sobra) + '</span>';
     };
     alvo.innerHTML = '<table class="mat-tabela' + (linhasFora && !fechada ? ' mat-com-remover' : '') + '" data-sem-paginacao><tbody>'
       + itens.map((d, i) => {
@@ -132,8 +139,7 @@
           + '<td class="mat-num mat-cel-usado"><input type="number" class="mat-usado" data-i="' + i + '" min="0" max="' + num(d.despachado)
           + '" step="any" value="' + num(d.usado) + '"' + (fechada || semCadastro ? ' disabled' : '')
           + ' aria-label="Quantidade usada de ' + escapar(d.nome) + '"></td>'
-          + '<td class="mat-num mat-cel-dev"><span class="mat-devolver" data-i="' + i + '">' + fmt(d.devolver) + '</span>'
-          + situacaoDevolucao(d.nome) + '</td></tr>';
+          + '<td class="mat-num mat-cel-dev"><span class="mat-devolver" data-i="' + i + '">' + situacaoSobra(d) + '</span></td></tr>';
       }).join('') + linhasFora + '</tbody></table>';
     ligarRemover(alvo);
 
@@ -146,7 +152,7 @@
         d.usado = usado;
         d.devolver = num(d.despachado - usado);
         const cel = alvo.querySelector('.mat-devolver[data-i="' + campo.dataset.i + '"]');
-        if (cel) cel.textContent = fmt(d.devolver);
+        if (cel) cel.innerHTML = situacaoSobra(d);
         agendarSalvarUso();
       });
     });
