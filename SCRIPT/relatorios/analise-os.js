@@ -113,7 +113,7 @@
   function atualizarStatus(ocorrencia) {
     const alvo = elemento('os-analise-status');
     if (!alvo) return;
-    if (!ocorrencia) { alvo.textContent = ''; return; }
+    if (!ocorrencia) { alvo.className = ''; alvo.textContent = ''; return; }
 
     const faltas = [];
     // Implantação/vistoria: problema, causa e solução não se aplicam.
@@ -126,8 +126,8 @@
     if (!ocorrencia.resultado_id && !ocorrencia.resultado) faltas.push('resultado');
 
     if (!faltas.length) {
-      alvo.className = 'os-analise-status os-analise-status-ok';
-      alvo.textContent = 'Classificação completa';
+      alvo.className = '';   // completa: nada a avisar
+      alvo.textContent = '';
     } else {
       alvo.className = 'os-analise-status os-analise-status-pendente';
       alvo.textContent = 'Pendente: ' + faltas.join(', ');
