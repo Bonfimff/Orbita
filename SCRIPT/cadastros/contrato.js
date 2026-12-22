@@ -99,8 +99,8 @@
   const MSG_LOGO = '';
   function mostrarLogo() {
     const valor = el('contrato-logo').value;
-    el('contrato-logo-previa').src = valor || '';
-    el('contrato-logo-previa').hidden = !valor;
+    // Sem logo: a imagem padrão do sistema (a mesma das fichas sem foto).
+    el('contrato-logo-previa').src = valor || '../IMG/Sem_imagem.png';
     el('contrato-logo-remover').hidden = !valor;
   }
 
