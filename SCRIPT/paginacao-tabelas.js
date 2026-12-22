@@ -21,6 +21,7 @@
   const IGNORAR = '#tabela-retiradas, #tabela-devolucoes, #tabela-transf-itens, #tabela-entrada-itens, '
     + '#tabela-kits-lista-cadastro, #aud-tabela table, .fr-janela table, .jor-cal table, [data-sem-paginacao]';
   const ESTADOS = new WeakMap();
+  const BARRAS = new Map();                 // barra -> tabela dona
 
   // Estilos próprios (não dependem de outro CSS).
   const estilo = document.createElement('style');
@@ -90,12 +91,23 @@
     barra.querySelector('.pg-ant').addEventListener('click', () => { est.pagina -= 1; aplicar(tabela, true); });
     barra.querySelector('.pg-prox').addEventListener('click', () => { est.pagina += 1; aplicar(tabela, true); });
     ancora(tabela).insertAdjacentElement('afterend', barra);
+    BARRAS.set(barra, tabela);
     return barra;
+  }
+
+  // A barra fica fora da área da tabela: quando a tela redesenha a lista (troca
+  // de catálogo, busca), a tabela antiga sai e a barra dela precisa sair junto.
+  function limparBarras() {
+    BARRAS.forEach((tabela, barra) => {
+      if (tabela.isConnected) return;
+      barra.remove();
+      BARRAS.delete(barra);
+    });
   }
 
   function aplicar(tabela, rolar) {
     const est = ESTADOS.get(tabela);
-    if (!est) return;
+    if (!est || !tabela.isConnected) return;
     est.aplicando = true;
     const lista = linhasDaLista(tabela);
     const total = lista.length;
@@ -124,6 +136,9 @@
   }
 
   function ligar(tabela) {
+    // Tabela que saiu da tela e voltou: refaz a barra.
+    const antes = ESTADOS.get(tabela);
+    if (antes && !(antes.barra && antes.barra.isConnected)) { aplicar(tabela); return; }
     if (ESTADOS.has(tabela) || tabela.matches(IGNORAR) || !tabela.tBodies.length || temPaginacaoPropria(tabela)) return;
     const est = { pagina: 1, porPagina: PADRAO, ultimoTotal: -1, barra: null, aplicando: false, chave: chave(tabela) };
     try {
@@ -159,6 +174,7 @@
   function iniciar() {
     varrer();
     new MutationObserver((muts) => {
+      if (muts.some((m) => m.removedNodes.length)) limparBarras();
       if (muts.some((m) => Array.from(m.addedNodes).some((n) => n.nodeType === 1 && (n.tagName === 'TABLE' || n.querySelector?.('table'))))) agendar();
     }).observe(document.body, { childList: true, subtree: true });
   }
