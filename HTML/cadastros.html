@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="../CSS/relatorios.css?v=17" />
   <link rel="stylesheet" href="../CSS/ficha.css?v=2" />
   <link rel="stylesheet" href="../CSS/explorador.css?v=2" />
-  <link rel="stylesheet" href="../CSS/cadastros.css?v=12" />
+  <link rel="stylesheet" href="../CSS/cadastros.css?v=13" />
   <link rel="stylesheet" href="../CSS/gestao-nav.css?v=4" />
   <link rel="stylesheet" href="../CSS/ajuda.css?v=7" />
   <link rel="icon" href="../IMG/Icone.png" type="image/png">
@@ -354,31 +354,35 @@
       </div>
       <hr class="aba-linha">
       <form id="form-contratos" autocomplete="off">
-        <div class="gestao-form-grid">
-          <div class="gestao-form-item">
-            <label for="contrato-nome">Nome do contrato *</label>
-            <input type="text" id="contrato-nome" placeholder="Nome do contrato/empresa" required>
-          </div>
-          <div class="gestao-form-item">
-            <label for="contrato-cnpj">CNPJ</label>
-            <input type="text" id="contrato-cnpj" placeholder="00.000.000/0000-00">
-          </div>
-          <div class="gestao-form-item gestao-form-full">
-            <label for="contrato-especificacoes">Especificações</label>
-            <textarea id="contrato-especificacoes" rows="3" placeholder="Descreva as especificações do contrato..."></textarea>
-          </div>
-          <div class="gestao-form-item gestao-form-full">
-            <label for="contrato-logo-arquivo">Logo do cliente</label>
-            <div class="usuario-foto-campo">
-              <img id="contrato-logo-previa" class="usuario-foto-previa contrato-logo-previa" alt="Logo do cliente" hidden>
-              <div class="usuario-foto-acoes">
-                <input type="file" id="contrato-logo-arquivo" accept="image/*">
-                <button type="button" id="contrato-logo-remover" class="usuario-foto-remover" hidden>Remover logo</button>
-                <small id="contrato-logo-msg" class="usuario-foto-msg">Vai no cabeçalho e no rodapé do relatório fotográfico. JPG, PNG ou WEBP.</small>
-              </div>
+        <!-- Mesmo arranjo do cadastro de usuário: logo numa coluna à esquerda,
+             nome, CNPJ e especificações ao lado. -->
+        <div class="usuario-identidade contrato-identidade">
+          <div class="usuario-foto-coluna">
+            <img id="contrato-logo-previa" class="usuario-foto-previa contrato-logo-previa" alt="Logo do cliente" hidden>
+            <label for="contrato-logo-arquivo" class="usuario-foto-rotulo">Logo do cliente</label>
+            <div class="usuario-foto-acoes">
+              <input type="file" id="contrato-logo-arquivo" accept="image/*">
+              <button type="button" id="contrato-logo-remover" class="usuario-foto-remover" hidden>Remover logo</button>
             </div>
+            <small id="contrato-logo-msg" class="usuario-foto-msg">Vai no cabeçalho e no rodapé do relatório fotográfico. JPG, PNG ou WEBP.</small>
             <input type="hidden" id="contrato-logo">
           </div>
+          <div class="gestao-form-grid usuario-dados-grid">
+            <div class="gestao-form-item">
+              <label for="contrato-nome">Nome do contrato *</label>
+              <input type="text" id="contrato-nome" placeholder="Nome do contrato/empresa" required>
+            </div>
+            <div class="gestao-form-item">
+              <label for="contrato-cnpj">CNPJ</label>
+              <input type="text" id="contrato-cnpj" placeholder="00.000.000/0000-00">
+            </div>
+            <div class="gestao-form-item gestao-form-full">
+              <label for="contrato-especificacoes">Especificações</label>
+              <textarea id="contrato-especificacoes" rows="4" placeholder="Descreva as especificações do contrato..."></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="gestao-form-grid contrato-arquivos-grid">
           <div class="gestao-form-item gestao-form-full">
             <label>Arquivos do contrato</label>
             <div id="contrato-arquivos-lista"></div>
