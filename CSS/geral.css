@@ -1539,11 +1539,11 @@ button[type="submit"]:hover, .btn-primario:hover {
 @media (max-width: 767px) {
   .painel-cabecalho {
     display: block;
-    margin-bottom: 16px;
+    margin-bottom: 12px;
   }
 
   .painel-titulo {
-    font-size: 27px;
+    font-size: 21px;
     font-weight: 800;
     letter-spacing: -0.02em;
     line-height: 1.15;
@@ -3768,9 +3768,78 @@ html.sem-clima .clima-palco .clima-face.logo { opacity: 1; transform: none; poin
 .blocos-lista .bloco-tag { font-size: 12px; padding: 2px 7px; }
 
 /* Seletor de contrato no painel lateral direito, abaixo da logo (geral.js ›
-   montarContratoPainel): rótulo igual aos títulos do resumo. No celular o
-   painel não aparece e as telas seguem a escolha já feita. */
-.sidebar-right .lateral-contrato { display: block; width: 95%; margin: 0 auto 4px; }
-.sidebar-right .lateral-contrato span { display: block; padding: 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #9ca3af; }
-.sidebar-right .lateral-contrato select { width: 100%; min-height: 38px; padding: 8px 10px; box-sizing: border-box; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; color: #111827; font-size: 14px; font-weight: 600; }
-.sidebar-right .lateral-contrato select:disabled { opacity: 1; background: #f3f4f6; cursor: default; }
+   montarContratoPainel): rótulo igual aos títulos do resumo. No celular fica
+   na gaveta do sino, que é o painel lateral de lá. */
+.lateral-contrato { display: block; width: 95%; margin: 0 auto 4px; }
+.lateral-contrato span { display: block; padding: 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #9ca3af; }
+.lateral-contrato select { width: 100%; min-height: 38px; padding: 8px 10px; box-sizing: border-box; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; color: #111827; font-size: 14px; font-weight: 600; }
+.lateral-contrato select:disabled { opacity: 1; background: #f3f4f6; cursor: default; }
+@media (max-width: 768px) {
+  .sino-painel .lateral-contrato { width: auto; margin: 10px 16px; }
+  .sino-painel .lateral-contrato select { min-height: 42px; font-size: 16px; }
+}
+
+/* Mais sub-abas ao lado (geral.js › iniciarSetasSubabas): ">>" na borda direita,
+   uma seta pisca depois da outra. */
+.abas-mais {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  flex: 0 0 44px;
+  margin-left: -48px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 4px 3px 0;
+  border: 0;
+  background: linear-gradient(to right, rgba(255, 255, 255, 0), #fff 45%);
+  color: var(--cor-primaria);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+.abas-mais[hidden] { display: none; }
+.abas-mais span { animation: abas-mais 1.2s ease-in-out infinite; }
+.abas-mais span + span { margin-left: -1px; animation-delay: .3s; }
+@keyframes abas-mais {
+  0%, 100% { opacity: .25; transform: translateX(-2px); }
+  50% { opacity: 1; transform: translateX(1px); }
+}
+@media (prefers-reduced-motion: reduce) { .abas-mais span { animation: none; } }
+
+/* Campos de busca levados para o painel Filtros: a caixa vazia não ocupa espaço. */
+:is(.busca-controles, .frota-gestao-filtros):not(:has(> *)) { display: none !important; }
+
+/* Botão que abre um cadastro (Nova O.S., Nova base, Novo usuário...): igual em
+   todas as abas, escuro e no canto direito, na linha do título. Fica dentro da
+   aba ou sub-aba dele e some junto com ela; a posição é contada a partir do
+   .content, então os elementos entre os dois não podem ter position. */
+.content { position: relative; }
+.content .btn-novo-topo {
+  position: absolute;
+  top: 22px;
+  right: 20px;
+  z-index: 2;
+  display: inline-block;
+  width: auto;
+  margin: 0;
+  padding: 11px 16px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 16px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.content .btn-novo-topo:is([hidden], .sem-permissao) { display: none; }
+@media (max-width: 768px) { .content .btn-novo-topo { top: 15px; right: 15px; } }
+@media (max-width: 767px) {
+  .content .btn-novo-topo { padding: 10px 12px; font-size: 13px; }
+  /* largura medida em geral.js: o título não passa por baixo do botão */
+  .painel-cabecalho { min-height: 38px; padding-right: var(--btn-topo, 0px); }
+  /* trilha numa linha só; o fim repete o título e pode ser cortado */
+  .painel-trilha { flex-wrap: nowrap; white-space: nowrap; }
+  .painel-trilha-atual { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (max-width: 480px) { .content .btn-novo-topo { top: 12px; right: 10px; } }

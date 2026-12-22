@@ -169,16 +169,18 @@
         + '-salvar" data-permissao="analise_cadastros:excluir">Salvar</button></div>'
         + '</form>';
     }
-    // Seletor e "+ Novo" na mesma linha (o botão Filtros entra nela também).
-    return '<div class="rel-feedback" id="' + p + '-feedback" role="status" hidden></div>'
+    // "Novo parâmetro" fica ao lado do título (.btn-novo-topo); o botão Filtros
+    // entra na linha do seletor.
+    return '<button type="button" class="btn-primario btn-novo-topo" id="' + p
+      + '-novo" data-permissao="analise_cadastros:excluir">Novo parâmetro</button>'
+      + '<div class="rel-feedback" id="' + p + '-feedback" role="status" hidden></div>'
       + '<div class="cad-cabecalho">'
       + '<div class="cad-busca"><input type="search" id="' + p + '-busca" placeholder="Pesquisar..." autocomplete="off"></div>'
       + '<label class="cad-check-inline"><input type="checkbox" id="' + p + '-incluir-inativos"> Mostrar inativos</label>'
       + '<select id="' + p + '-filtro-categoria" class="cad-filtro" hidden><option value="">Todas as categorias</option></select>'
       + '</div>'
       + '<div class="cad-linha">' + seletor
-      + '<button type="button" class="rel-btn rel-btn-primario" id="' + p
-      + '-novo" data-permissao="analise_cadastros:excluir">+ Novo parâmetro</button></div>'
+      + '</div>'
       + '<div class="rel-tabela-area" id="' + p + '-tabela"></div>';
   }
 

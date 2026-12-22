@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <script src="../SCRIPT/escala-tela.js?v=1"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link rel="stylesheet" href="../CSS/geral.css?v=116" />
+  <link rel="stylesheet" href="../CSS/geral.css?v=117" />
   <link rel="stylesheet" href="../CSS/relatorios.css?v=17" />
   <link rel="stylesheet" href="../CSS/gestao.css?v=19" />
   <link rel="stylesheet" href="../CSS/gestao-nav.css?v=4" />
@@ -131,10 +131,7 @@
       </div>
 
       <div id="usuarios-lista" class="usuarios-subaba ativa">
-        <div class="gestao-toolbar">
-          <button type="button" id="btn-novo-usuario" class="btn-primario">+ Novo Usuário</button>
-        </div>
-
+        <button type="button" id="btn-novo-usuario" class="btn-primario btn-novo-topo">Novo usuário</button>
         <div class="tabela-responsiva">
           <table class="estilo-tabela" id="tabela-usuarios">
             <thead>
@@ -152,10 +149,7 @@
       </div>
 
       <div id="perfis" class="usuarios-subaba" hidden>
-        <div class="gestao-toolbar">
-          <button type="button" id="btn-novo-perfil" class="btn-primario">+ Novo Perfil</button>
-        </div>
-
+        <button type="button" id="btn-novo-perfil" class="btn-primario btn-novo-topo">Novo perfil</button>
         <div class="gestao-perfis-grid" id="grid-perfis">
           <div class="carregando-inline" role="status"><span class="carregando-inline-logo"></span><span class="carregando-inline-texto">Carregando...</span></div>
         </div>
@@ -165,10 +159,7 @@
     <!-- ===== ABA: CONTRATOS ===== -->
     <div id="funcionarios" class="tab-content">
       <div id="func-sub-lista">
-      <div class="func-filtros">
-        <button type="button" class="btn-primario" id="btn-novo-funcionario">+ Novo funcionário</button>
-      </div>
-
+        <button type="button" class="btn-primario btn-novo-topo" id="btn-novo-funcionario">Novo funcionário</button>
       <div class="func-filtros">
         <input type="search" id="func-busca" placeholder="Buscar por nome, CPF ou matrícula">
         <label><input type="checkbox" id="func-mostrar-inativos"> Mostrar inativos</label>
@@ -184,10 +175,7 @@
     </div>
 
     <div id="contratos" class="tab-content">
-      <div class="func-filtros">
-        <button type="button" class="btn-primario" id="btn-novo-contrato" data-permissao="gestao_contratos:excluir">+ Novo contrato</button>
-      </div>
-
+        <button type="button" class="btn-primario btn-novo-topo" id="btn-novo-contrato" data-permissao="gestao_contratos:excluir">Novo contrato</button>
       <div class="tabela-responsiva" style="margin-top:1.5rem;">
         <table class="estilo-tabela" id="tabela-contratos">
           <thead>
@@ -207,12 +195,12 @@
     <!-- ===== CONSULTA: BASES DE ATENDIMENTO ===== -->
     <div id="bases" class="tab-content">
       <div id="bases-lista">
+        <a class="btn-primario btn-novo-topo" href="cadastros.html#locais" data-permissao="os_bases:excluir">Nova base</a>
       <!-- A busca vai para o painel Filtros (filtros-tabela.js) -->
       <div class="cad-cabecalho"><input type="search" id="bases-busca" placeholder="Buscar por código, nome ou endereço"><label class="cad-check-inline"><input type="checkbox" id="bases-mostrar-inativas"> Mostrar inativas</label></div>
       <div class="rel-feedback" id="bases-feedback" role="status" hidden></div>
       <div class="cad-linha">
         <select id="bases-contrato" class="cad-subabas-select" aria-label="Contrato" hidden></select>
-        <a class="rel-btn rel-btn-primario" href="cadastros.html#locais" data-permissao="os_bases:excluir">+ Nova base</a>
       </div>
       <div class="tabela-responsiva">
         <table class="estilo-tabela" id="tabela-bases">
@@ -225,10 +213,10 @@
 
     <!-- ===== CONSULTA: ESTOQUES (SCRIPT/cadastros/estoques.js) ===== -->
     <div id="estoques" class="tab-content" data-permissao="estoque_locais:editar estoque_locais:excluir">
+        <a class="btn-primario btn-novo-topo" href="cadastros.html#estoques" data-permissao="estoque_locais:excluir">Novo estoque</a>
       <div class="rel-feedback" id="est-feedback" role="status" hidden></div>
       <div class="cad-cabecalho"><div class="cad-busca"><input type="search" id="est-busca" placeholder="Pesquisar estoque..." autocomplete="off"></div></div>
       <div class="cad-linha">
-        <a class="rel-btn rel-btn-primario" href="cadastros.html#estoques" data-permissao="estoque_locais:excluir">+ Novo estoque</a>
       </div>
       <div class="rel-tabela-area" id="est-tabela"></div>
     </div>
@@ -246,6 +234,7 @@
 
       <!-- SCRIPT/parametros-estoque.js -->
       <div id="param-estoque" class="param-subaba" hidden>
+        <button type="button" class="btn-primario btn-novo-topo" id="param-est-novo" data-permissao="estoque_cadastros:excluir">Novo parâmetro</button>
         <div class="rel-feedback" id="parametros-feedback" role="status" hidden></div>
         <div class="cad-linha">
           <select class="cad-subabas-select" id="param-est-tipo" aria-label="Tipo de parâmetro">
@@ -254,7 +243,6 @@
           <option value="localEstoque">Local de estoque</option>
           <option value="finalidade">Finalidade</option>
           </select>
-          <button type="button" class="rel-btn rel-btn-primario" id="param-est-novo" data-permissao="estoque_cadastros:excluir">+ Novo parâmetro</button>
         </div>
         <div class="rel-tabela-area">
           <table id="tabela-parametros" class="rel-tabela">
@@ -288,6 +276,7 @@
 
       <!-- Folha de ponto -->
       <section class="ponto-secao" id="ponto-sec-folha" hidden>
+        <button type="button" class="btn-primario btn-novo-topo" id="ponto-lancar" data-permissao="jornada_admin:editar">Lançar jornada</button>
         <div class="jor-cartao ponto-barra">
           <label class="ponto-campo">
             <span>Funcionário</span>
@@ -299,7 +288,6 @@
           </label>
           <div class="ponto-barra-acoes">
             <button type="button" class="jor-btn jor-btn-secundario" id="ponto-imprimir">Imprimir</button>
-            <button type="button" class="jor-btn jor-btn-principal" id="ponto-lancar" data-permissao="jornada_admin:editar">+ Lançar jornada</button>
           </div>
         </div>
 
@@ -585,7 +573,7 @@
   <div id="modal-perfil" class="modal" style="display:none;">
     <div class="modal-content gestao-modal-content">
       <button type="button" class="gestao-modal-fechar" id="fechar-modal-perfil" aria-label="Fechar">×</button>
-      <h3 id="titulo-modal-perfil">Novo Perfil</h3>
+      <h3 id="titulo-modal-perfil">Novo perfil</h3>
 
       <form id="form-perfil" autocomplete="off">
         <input type="hidden" id="perfil-id">
@@ -620,7 +608,7 @@
   <script src="../SCRIPT/operacional/explorador.js?v=10"></script>
   <script src="../SCRIPT/gestao.js?v=32"></script>
   <script src="../SCRIPT/logo-liquido.js?v=2"></script>
-  <script src="../SCRIPT/geral.js?v=55"></script>
+  <script src="../SCRIPT/geral.js?v=56"></script>
   <script src="../SCRIPT/ficha-registro.js?v=8"></script>
   <script src="../SCRIPT/mapa-icones.js?v=27"></script>
   <script src="../SCRIPT/filtros-tabela.js?v=14"></script>
@@ -631,14 +619,14 @@
   <script src="../SCRIPT/clima-ferro.js?v=14"></script>
   <script src="../SCRIPT/localizacao.js?v=2"></script>
   <script src="../SCRIPT/clima-painel.js?v=11"></script>
-  <script src="../SCRIPT/ajuda/central.js?v=50"></script>
+  <script src="../SCRIPT/ajuda/central.js?v=51"></script>
   <script src="../SCRIPT/gestao-nav.js?v=16"></script>
   <script src="../SCRIPT/cadastros/ferias-ui.js?v=2"></script>
   <script src="../SCRIPT/gestao-funcionarios.js?v=11"></script>
   <script src="../SCRIPT/gestao-jornadas.js?v=8"></script>
   <script src="../SCRIPT/relatorios/api.js?v=3"></script>
   <script src="../SCRIPT/cadastros/formulario.js?v=11"></script>
-  <script src="../SCRIPT/cadastros/catalogos.js?v=6"></script>
+  <script src="../SCRIPT/cadastros/catalogos.js?v=7"></script>
   <script src="../SCRIPT/cadastros/estoques.js?v=3"></script>
   <script src="../SCRIPT/parametros-estoque.js?v=6"></script>
   <script src="../SCRIPT/campo-item.js?v=5"></script>

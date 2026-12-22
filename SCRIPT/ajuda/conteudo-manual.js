@@ -377,7 +377,7 @@ window.OrbitaAjuda.registrarSecao({
       corpo: [
         { tipo: 'paragrafo', texto: 'Uma base é um local atendido, com endereço, contratos e materiais instalados. Cadastre em **Cadastros › Base**. Na aba Bases, clicar numa linha abre os detalhes, com Editar e Excluir. Uma base com pontos de atendimento ligados não pode ser excluída.' },
         { tipo: 'paragrafo', texto: 'A **Situação** da base muda a cor do alfinete no mapa: **Não definida** (padrão), **Modernizada**, **Sem Modernização** e **Revitalização** ficam azuis; **Não Iniciada** fica cinza e **Suspensa**, laranja. **Oculta** não aparece no mapa. Escreva o motivo na **Observação**, que aparece ao clicar na base no mapa.' },
-        { tipo: 'paragrafo', texto: 'No Cronograma, o botão **+ Agendar** abre o formulário de agendamento. Um agendamento ligado a uma O.S. acompanha a situação dela.' },
+        { tipo: 'paragrafo', texto: 'No Cronograma, o botão **Agendar** abre o formulário de agendamento. Um agendamento ligado a uma O.S. acompanha a situação dela.' },
       ],
     },
 
@@ -400,7 +400,7 @@ window.OrbitaAjuda.registrarSecao({
       aba: 'usuarios',
       titulo: 'Usuários e perfis de acesso',
       corpo: [
-        { tipo: 'paragrafo', texto: 'A aba **Usuários** lista as contas. **+ Novo Usuário** e o lápis de editar abrem o formulário em **Cadastros › Usuários**; ao salvar, você volta para a lista. Cada conta usa um perfil de acesso ou permissões próprias.' },
+        { tipo: 'paragrafo', texto: 'A aba **Usuários** lista as contas. **Novo usuário** e o lápis de editar abrem o formulário em **Cadastros › Usuários**; ao salvar, você volta para a lista. Cada conta usa um perfil de acesso ou permissões próprias.' },
         { tipo: 'paragrafo', texto: 'Um perfil é um conjunto de permissões reaproveitável. A tela mostra uma lista por área (Minha conta, Início, Frota, Estoque, O.S., Análise, Ponto e Gestão), e cada linha tem as colunas Ver, Editar e Criar/Excluir. O botão "todos" marca a coluna inteira do grupo.' },
         { tipo: 'paragrafo', texto: 'Marcar Editar ou Criar/Excluir marca Ver junto. O servidor confere a permissão em toda ação, então esconder um botão não é a única proteção.' },
         { tipo: 'paragrafo', texto: 'Tipo sanguíneo, informações de emergência e certificados (NR-10, NR-35 e outros, com PDF) ficam no cadastro do funcionário. O formulário do usuário tem um atalho para abrir o funcionário ligado a ele.' },
@@ -629,7 +629,7 @@ window.OrbitaAjuda.registrarSecao({
       titulo: 'Contratos e funcionários',
       corpo: [
         { tipo: 'paragrafo', texto: 'O contrato separa os dados entre clientes. Para limitar uma pessoa, edite o usuário e marque os contratos que ela pode ver. Sem nenhum marcado, vale o que o perfil dela define; sem perfil, ela vê tudo.' },
-        { tipo: 'paragrafo', texto: 'A aba **Contratos** lista os contratos; um clique abre a ficha com as especificações, quem tem acesso e os arquivos (explorador com pastas, igual ao dos equipamentos). **+ Novo contrato** e **Editar** abrem o formulário em **Gestão › Cadastros › Contratos**.' },
+        { tipo: 'paragrafo', texto: 'A aba **Contratos** lista os contratos; um clique abre a ficha com as especificações, quem tem acesso e os arquivos (explorador com pastas, igual ao dos equipamentos). **Novo contrato** e **Editar** abrem o formulário em **Gestão › Cadastros › Contratos**.' },
         { tipo: 'paragrafo', texto: 'A aba **Funcionários** lista quem trabalha em campo. **+ Novo funcionário** e um clique na linha abrem o formulário em **Cadastros › Funcionários**, com tipo sanguíneo, informações de emergência e capacitações. O crachá do usuário ligado a ele mostra esses mesmos dados.' },
         { tipo: 'paragrafo', texto: 'A ficha do funcionário tem as abas **Dados**, **Admissão** (data de admissão, tipo de contrato, desligamento e tempo de casa), **Documentos** e **Férias**. Documentos e Férias aparecem depois que o cadastro é salvo.' },
         { tipo: 'paragrafo', texto: 'Em **Documentos** fica o explorador de arquivos, o mesmo dos equipamentos: crie as pastas que quiser (ex.: Admissão, Folhas de ponto, Contracheques), envie ou arraste arquivos e use o botão direito para renomear, copiar, mover, excluir ou proteger.' },
@@ -767,7 +767,7 @@ window.OrbitaAjuda.registrarSecao({
         { tipo: 'paragrafo', texto: 'No **Calendário da escala**, um clique num dia ajusta só aquela data: **Trabalho** (dia extra, outro horário, saída mais cedo ou feriado trabalhado), **Folga**, **Folga com banco de horas** (desconta as horas do dia) **Trabalho para banco de horas** (as horas viram crédito) ou **Justificado** (atestado, declaração, licença: o dia é abonado, sem falta nem desconto). Feriado não é trabalhado, a não ser que o dia seja marcado como Trabalho. **Seguir a escala** desfaz o ajuste. Nos calendários, trabalho tem fundo dourado, folga fica sem borda, feriado tem borda verde, banco de horas borda lilás, justificado borda âmbar e horário ajustado um pontinho no canto.' },
         { tipo: 'paragrafo', texto: 'Com horário definido, a **Folha de Ponto** mostra as horas previstas, o saldo de cada dia e o saldo do mês (banco de horas).' },
         { tipo: 'paragrafo', texto: 'Em **Gestão › Controle de Ponto**, quem tem a permissão "Ponto da equipe" vê a **Folha de Ponto** de cada funcionário por mês (entrada, intervalo, saída, horas, faltas e feriados), quem está em expediente agora e o histórico. Um clique numa linha abre a jornada com a linha do tempo, onde dá para corrigir a entrada ou a saída informando o motivo.' },
-        { tipo: 'paragrafo', texto: '**+ Lançar jornada** registra um dia que o funcionário não conseguiu marcar. O lançamento pede um motivo e aparece na folha com a marca "ajuste". A folha pode ser impressa com espaço para as assinaturas.' },
+        { tipo: 'paragrafo', texto: '**Lançar jornada** registra um dia que o funcionário não conseguiu marcar. O lançamento pede um motivo e aparece na folha com a marca "ajuste". A folha pode ser impressa com espaço para as assinaturas.' },
       ],
     },
     {

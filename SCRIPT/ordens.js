@@ -2087,6 +2087,7 @@ async function carregarDashboard() {
       `;
       tbody.appendChild(row);
     });
+    if (!recentes.length) tbody.innerHTML = linhaSemOrdens(7);
     adicionarListenersAcoesOS(tbody);
   } catch (e) {
     console.error('Erro ao carregar dashboard:', e);
@@ -2733,6 +2734,16 @@ async function buscarOrdens() {
   }
 }
 
+// Lista vazia diz de qual contrato é a consulta (seletor do painel lateral;
+// no celular ele fica na gaveta do sino).
+function linhaSemOrdens(colunas) {
+  const escolha = (window.ContratoPadrao && window.ContratoPadrao.lido()) || {};
+  const contrato = !escolha.todos && escolha.nome ? ' no contrato ' + escolha.nome : '';
+  const celular = window.matchMedia('(max-width: 768px)').matches;
+  const dica = contrato ? (celular ? ' Para trocar o contrato, toque no sino, no alto da tela.' : ' Para trocar o contrato, use o seletor do painel à direita.') : '';
+  return `<tr><td colspan="${colunas}">${escapeHtml('Nenhuma O.S. encontrada' + contrato + '.' + dica)}</td></tr>`;
+}
+
 function popularTabelaBusca(ordens) {
   const tbody = document.querySelector('#tabela-busca-os tbody');
   if (!tbody) return;
@@ -2756,6 +2767,7 @@ function popularTabelaBusca(ordens) {
     `;
     tbody.appendChild(row);
   });
+  if (!ordens.length) tbody.innerHTML = linhaSemOrdens(12);
   adicionarListenersAcoesOS(tbody);
   filtrarTabelaOS();
 }
@@ -2773,7 +2785,7 @@ function filtrarTabelaOS() {
   const tbody = document.querySelector('#tabela-busca-os tbody');
   if (!tbody) return;
 
-  tbody.querySelectorAll('tr').forEach(linha => {
+  tbody.querySelectorAll('tr[data-os-id]').forEach(linha => {
     const num = linha.querySelector('[data-coluna="numero_os"]')?.textContent.toLowerCase() || '';
     const sol = linha.querySelector('[data-coluna="solicitante"]')?.textContent.toLowerCase() || '';
     const tec = linha.querySelector('[data-coluna="tecnico_responsavel"]')?.textContent.toLowerCase() || '';

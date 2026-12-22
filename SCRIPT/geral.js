@@ -1610,6 +1610,11 @@ document.addEventListener('DOMContentLoaded', function () {
     function atualizar() {
       const aba = document.querySelector('.tab-content.active');
 
+      // Espaço para o botão de novo cadastro ao lado do título (geral.css › .btn-novo-topo).
+      const botaoTopo = Array.from(conteudo.querySelectorAll('.btn-novo-topo')).find((b) => b.offsetWidth);
+      const espaco = botaoTopo ? (botaoTopo.offsetWidth + 10) + 'px' : '0px';
+      if (conteudo.style.getPropertyValue('--btn-topo') !== espaco) conteudo.style.setProperty('--btn-topo', espaco);
+
       const legenda = (aba && aba.querySelector('.aba-legenda'))
         || document.getElementById('legenda-principal')
         || document.querySelector('.aba-legenda');
@@ -1711,7 +1716,7 @@ document.addEventListener('DOMContentLoaded', function () {
       childList: true,
       characterData: true,
       attributes: true,
-      attributeFilter: ['class', 'style']
+      attributeFilter: ['class', 'style', 'hidden']
     });
   }
 
@@ -1794,7 +1799,71 @@ document.addEventListener('DOMContentLoaded', function () {
     new MutationObserver(contarItens).observe(fonte, { childList: true, subtree: true });
   }
 
+  //====================================================================================================
+  // Fileira de sub-abas que não cabe na tela (celular): duas setas ">>"
+  // piscando na borda direita avisam que há mais para o lado. Somem no fim da
+  // fileira; tocar nelas rola. Vale para toda .opcoes-abas, inclusive as
+  // criadas depois por outros scripts.
+  //====================================================================================================
+  function iniciarSetasSubabas() {
+    if (!window.ResizeObserver) return;
+
+    function atualizar(nav) {
+      const seta = nav.querySelector(':scope > .abas-mais');
+      if (seta) seta.hidden = nav.scrollWidth - nav.clientWidth - nav.scrollLeft <= 8;
+    }
+
+    // Ao aparecer, a fileira já mostra a sub-aba escolhida.
+    function mostrarAtiva(nav) {
+      const ativa = nav.querySelector('.top-tab2.active, .top-tab2.ativo, .top-tab2.active-requisitantes');
+      if (!ativa || nav.scrollWidth <= nav.clientWidth) return;
+      const fim = ativa.offsetLeft - nav.offsetLeft + ativa.offsetWidth + 44;
+      if (fim > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = fim - nav.clientWidth;
+    }
+
+    const larguras = new WeakMap();
+    const tamanho = new ResizeObserver((itens) => itens.forEach(({ target: nav }) => {
+      const antes = larguras.get(nav) || 0;
+      larguras.set(nav, nav.clientWidth);
+      if (!antes && nav.clientWidth) mostrarAtiva(nav);
+      atualizar(nav);
+    }));
+
+    function preparar(nav) {
+      if (!nav.querySelector(':scope > .abas-mais')) {
+        const seta = document.createElement('button');
+        seta.type = 'button';
+        seta.className = 'abas-mais';
+        seta.tabIndex = -1;
+        seta.hidden = true;
+        seta.setAttribute('aria-label', 'Ver mais opções ao lado');
+        seta.innerHTML = '<span aria-hidden="true">&rsaquo;</span><span aria-hidden="true">&rsaquo;</span>';
+        seta.addEventListener('click', (e) => {
+          e.stopPropagation();
+          nav.scrollBy({ left: nav.clientWidth * 0.7, behavior: 'smooth' });
+        });
+        nav.appendChild(seta);
+      }
+      if (!nav.dataset.setas) {
+        nav.dataset.setas = '1';
+        nav.addEventListener('scroll', () => atualizar(nav), { passive: true });
+        tamanho.observe(nav);
+      }
+      atualizar(nav);
+    }
+
+    const varrer = () => document.querySelectorAll('.opcoes-abas').forEach(preparar);
+    varrer();
+    let agendado = false;
+    new MutationObserver(() => {
+      if (agendado) return;
+      agendado = true;
+      setTimeout(() => { agendado = false; varrer(); }, 100);
+    }).observe(document.querySelector('.content') || document.body, { childList: true, subtree: true });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
+    iniciarSetasSubabas();
     iniciarNavInferior();
     iniciarCabecalhoPainel();
     iniciarPainelDireitoTablet();
@@ -1927,7 +1996,7 @@ document.addEventListener('DOMContentLoaded', function () {
   window.ContratoPadrao = ContratoPadrao;
 
   // Seletor de contrato no painel lateral direito, logo abaixo da logo, em
-  // todas as páginas. A escolha vale para o
+  // todas as páginas (no celular, na gaveta do sino). A escolha vale para o
   // sistema inteiro: config.js manda o contrato em cada consulta e o servidor
   // mostra só os dados dele (e os sem contrato). Trocar recarrega a página
   // para todas as abas e seletores seguirem o mesmo contrato.
@@ -1955,7 +2024,15 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     // Outro seletor da página trocou o contrato: o do painel acompanha.
     document.addEventListener('kernel:contrato-padrao', () => ContratoPadrao.aplicar(select));
-    lugar.insertBefore(rotulo, lugar.querySelector('#sidebar-content'));
+    // Celular: o painel lateral vira a gaveta do sino, e o seletor vai junto.
+    const celular = window.matchMedia('(max-width: 768px)');
+    const posicionar = () => {
+      const corpo = celular.matches && document.querySelector('.sino-painel-corpo');
+      if (corpo) corpo.before(rotulo);
+      else lugar.insertBefore(rotulo, lugar.querySelector('#sidebar-content'));
+    };
+    posicionar();
+    celular.addEventListener?.('change', posicionar);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montarContratoPainel);
   else montarContratoPainel();
