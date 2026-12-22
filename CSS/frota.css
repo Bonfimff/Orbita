@@ -324,6 +324,12 @@
 	flex: none;
 }
 
+/* No checklist a foto acompanha a altura das 3 linhas de campos ao lado */
+.frota-checklist-grid .frota-checklist-imagem-card {
+	align-self: stretch;
+	height: auto;
+}
+
 .frota-checklist-grid .frota-checklist-imagem-box {
 	width: 100%;
 	height: 100%;
@@ -370,6 +376,33 @@
 	grid-row: auto;
 	cursor: pointer;
 	width: 100%;
+}
+
+/* Computador: os campos das 3 colunas seguem as mesmas linhas e a foto ocupa
+   exatamente 3 delas. */
+@media (min-width: 1025px) {
+	.frota-veiculo-grid {
+		grid-auto-flow: row dense;
+	}
+
+	.frota-veiculo-grid > .frota-veiculo-col {
+		display: contents;
+	}
+
+	.frota-veiculo-col:nth-child(1) > * { grid-column: 1; }
+	.frota-veiculo-col:nth-child(2) > * { grid-column: 2; }
+	.frota-veiculo-col:nth-child(3) > * { grid-column: 3; }
+
+	.frota-veiculo-grid .frota-veiculo-col > .frota-checklist-imagem-card {
+		grid-column: 3;
+		grid-row: 1 / span 3;
+		align-self: stretch;
+		height: auto;
+	}
+
+	.frota-veiculo-grid .frota-veiculo-col .frota-checklist-imagem-box {
+		height: 100%;
+	}
 }
 
 .frota-veiculo-grid .frota-checklist-imagem-box {
@@ -424,43 +457,18 @@
 	object-position: center;
 }
 
+/* Dentro da margem da caixa (a regra acima, por id, passava dela) */
+.frota-checklist-imagem-box > #frota-checklist-veiculo-imagem-preview,
+.frota-checklist-imagem-box > #frota-veiculo-imagem-preview {
+	width: calc(100% - 20px);
+	height: calc(100% - 20px);
+}
+
 .frota-checklist-imagem-box svg {
 	width: 100%;
 	height: auto;
 	max-width: 260px;
 	display: block;
-}
-
-.frota-checklist-veiculo-info {
-	border: 1px solid #e5e5e5;
-	border-radius: 8px;
-	background: #fcfcfc;
-	padding: 12px;
-}
-
-.frota-checklist-veiculo-info h4 {
-	margin: 0;
-	font-size: 14px;
-	color: #202020;
-}
-
-.frota-checklist-veiculo-grid {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(200px, 1fr));
-	gap: 10px;
-}
-
-.frota-checklist-veiculo-grid strong {
-	font-size: 12px;
-	color: #383838;
-	display: block;
-	margin-bottom: 6px;
-}
-
-.frota-checklist-lista-wrap {
-	margin-top: 10px;
-	padding-top: 10px;
-	border-top: 1px solid #ececec;
 }
 
 .frota-checklist-lista-head {
@@ -471,46 +479,6 @@
 	margin-bottom: 0;
 }
 
-.frota-checklist-lista-wrap strong {
-	font-size: 12px;
-	color: #383838;
-	display: block;
-	margin-bottom: 0;
-}
-
-.frota-icon-toggle {
-	width: 32px;
-	height: 32px;
-	border: 1px solid #d8d8d8;
-	border-radius: 8px;
-	background: #f8f8f8;
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	cursor: pointer;
-	transition: all 0.2s ease;
-}
-
-.frota-icon-toggle:hover {
-	border-color: var(--cor-destaque);
-	background: #f1f5f9;
-}
-
-.frota-icon-toggle svg {
-	width: 18px;
-	height: 18px;
-	fill: #4a4a4a;
-}
-
-.frota-icon-toggle.ativo {
-	border-color: var(--cor-destaque-escura);
-	background: var(--cor-destaque);
-}
-
-.frota-icon-toggle.ativo svg {
-	fill: #1f1f1f;
-}
-
 .frota-label-com-icone {
 	display: flex;
 	align-items: center;
@@ -518,18 +486,160 @@
 	gap: 8px;
 }
 
-.frota-checklist-lista {
-	margin: 0;
-	padding-left: 18px;
+/* Conferência item por item do checklist */
+#frota-checklist-conferencia:not([hidden]) {
 	display: grid;
-	grid-template-columns: repeat(2, minmax(180px, 1fr));
-	gap: 6px 14px;
-	font-size: 13px;
-	color: #2f2f2f;
+	gap: 10px;
 }
 
-.frota-checklist-lista li {
+.frota-conf {
+	border: 1px solid #e5e5e5;
+	border-radius: 8px;
+	background: #fcfcfc;
+	padding: 0 12px;
+}
+
+.frota-conf summary {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 12px 0;
+	font-size: 14px;
+	color: #202020;
+	cursor: pointer;
+	list-style: none;
+}
+
+.frota-conf summary::-webkit-details-marker {
+	display: none;
+}
+
+.frota-conf summary span {
+	margin-left: auto;
+	font-size: 13px;
+	color: #64748b;
+}
+
+/* Mesma seta do menu principal */
+.frota-conf summary::after {
+	content: "";
+	flex: none;
+	width: 8px;
+	height: 8px;
+	margin: 0 4px;
+	border-right: 2px solid currentColor;
+	border-bottom: 2px solid currentColor;
+	transform: rotate(-45deg);
+	transition: transform 0.2s ease;
+}
+
+.frota-conf[open] summary::after {
+	transform: rotate(45deg) translateY(-3px);
+}
+
+.frota-conf-item {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 8px 14px;
+	padding: 9px 0;
+	border-top: 1px solid #ececec;
+}
+
+.frota-conf-nome {
+	font-size: 14px;
+	color: #2f2f2f;
+	overflow-wrap: anywhere;
+}
+
+.frota-conf-opcoes {
+	display: flex;
+	gap: 6px;
+}
+
+.frota-conf-item input {
+	grid-column: 1 / -1;
+	width: 100%;
+	box-sizing: border-box;
+}
+
+.frota-conf-item input[hidden] {
+	display: none;
+}
+
+/* Cadastro do veículo: lista montada item a item */
+.frota-itens-editor-linha {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin-bottom: 8px;
+}
+
+.frota-itens-editor-linha input[type="text"] {
+	flex: 1;
+	min-width: 0;
+}
+
+.frota-form-item .frota-itens-editor-foto {
+	display: inline-flex;
+	align-items: center;
+	flex: none;
+	gap: 6px;
+	width: auto !important;
 	margin: 0;
+	font-weight: 400;
+	white-space: nowrap;
+}
+
+.frota-itens-editor-foto input {
+	width: auto;
+	margin: 0;
+}
+
+.frota-lista-tag button {
+	margin: 0 -4px 0 4px;
+	padding: 0 4px;
+	min-height: 0;
+	border: 0;
+	background: none;
+	color: #64748b;
+	font-size: 16px;
+	line-height: 1;
+	cursor: pointer;
+}
+
+@media (max-width: 768px) {
+	/* O total já aparece no título de cada lista */
+	.frota-checklist-top-itens,
+	.frota-checklist-top-equipamentos {
+		display: none;
+	}
+
+	.frota-conf-item {
+		grid-template-columns: 1fr;
+	}
+
+	.frota-conf-opcoes .rel-chip {
+		flex: 1;
+		padding: 9px 6px;
+		white-space: nowrap;
+	}
+
+	.frota-itens-editor-linha {
+		flex-wrap: wrap;
+	}
+
+	.frota-itens-editor-linha input[type="text"] {
+		flex: 1 0 100%;
+	}
+
+	.frota-form-item .frota-itens-editor-foto {
+		flex-direction: row-reverse;
+	}
+
+	.frota-itens-editor-linha button {
+		margin-left: auto;
+	}
 }
 
 .frota-checklist-preview-grid {
@@ -817,6 +927,10 @@ body.frota-checklist-modal-aberto {
 		grid-row: auto;
 	}
 
+	.frota-checklist-grid .frota-checklist-imagem-card {
+		height: 148px;
+	}
+
 	.frota-checklist-top-motorista,
 	.frota-checklist-top-placa,
 	.frota-checklist-top-km,
@@ -825,14 +939,6 @@ body.frota-checklist-modal-aberto {
 	.frota-checklist-top-equipamentos {
 		grid-column: auto;
 		grid-row: auto;
-	}
-
-	.frota-checklist-veiculo-grid {
-		grid-template-columns: 1fr;
-	}
-
-	.frota-checklist-lista {
-		grid-template-columns: 1fr;
 	}
 
 	.frota-mapa-head {
