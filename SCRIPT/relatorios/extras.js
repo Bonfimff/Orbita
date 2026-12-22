@@ -106,7 +106,6 @@
           valor: (i) => '<strong>' + escapar(i.codigo) + '</strong><br><small>'
             + escapar(i.ponto_nome || i.endereco || '') + '</small>' },
         { titulo: 'Problema', ocultarCard: true, valor: (i) => escapar(i.problema) },
-        { titulo: 'Região/Base', valor: (i) => escapar(i.regiao || i.base_id || '-') },
         { titulo: 'Chamados', numerica: true, valor: (i) => api.numero(i.ocorrencias) },
         { titulo: 'Reincidências', numerica: true,
           valor: (i) => api.numero(Math.max(0, (i.ocorrencias || 1) - 1)) },

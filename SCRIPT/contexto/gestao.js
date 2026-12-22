@@ -122,11 +122,6 @@
       if (d.bases_limite && d.bases_vinculadas >= d.bases_limite) {
         blocos.push({ tipo: 'alerta', texto: 'Limite de bases do contrato atingido' });
       }
-      if (d.bases_sem_regiao) {
-        blocos.push({ tipo: 'separador' });
-        blocos.push({ tipo: 'titulo', texto: 'Atenção' });
-        blocos.push({ tipo: 'alerta', texto: numero(d.bases_sem_regiao) + ' base(s) sem região' });
-      }
       CP.render({ titulo: 'Contexto Operacional', blocos });
     } catch (erro) {
       CP.erro('Contexto Operacional', 'Contexto ainda não disponível para o seu perfil.');

@@ -19,7 +19,7 @@
   const EXPLICACOES = {
     'analise-operacional': 'Estes catálogos definem o vocabulário usado para classificar os chamados.',
     ativos: 'Selecione um equipamento na lista para ver seu resumo operacional.',
-    locais: null, // tratado por sub-aba (pontos/regioes)
+    locais: null, // tratado pela própria aba (base selecionada)
     estoques: 'Cada estoque guarda o próprio saldo de cada item e pertence a um ou mais contratos. Toda entrada, saída e transferência fica registrada no histórico do item.',
   };
 
@@ -35,7 +35,6 @@
       const blocos = [
         { tipo: 'titulo', texto: (d.codigo || '') + (d.nome ? ' · ' + d.nome : '') || 'Base de Atendimento' },
       ];
-      if (d.regiao) blocos.push({ tipo: 'kpi', rotulo: 'Região', valor: d.regiao });
       if (d.equipamentos_total !== null && d.equipamentos_total !== undefined) {
         blocos.push({ tipo: 'kpi', rotulo: 'Equipamentos', valor: numero(d.equipamentos_total) });
       }
@@ -52,41 +51,6 @@
         if (normais) blocos.push({ tipo: 'status', cor: 'verde', texto: numero(normais) + ' normal(is)' });
         if (atencao) blocos.push({ tipo: 'status', cor: 'amarelo', texto: numero(atencao) + ' em atenção' });
         if (indisponiveis) blocos.push({ tipo: 'status', cor: 'vermelho', texto: numero(indisponiveis) + ' indisponível/is' });
-      }
-
-      CP.render({ titulo: 'Contexto Operacional', blocos });
-    } catch (erro) {
-      CP.erro('Contexto Operacional', 'Contexto ainda não disponível para o seu perfil.');
-    }
-  }
-
-  async function contextoRegiao(id) {
-    if (!id) {
-      CP.render({ titulo: 'Contexto Operacional',
-        blocos: [{ tipo: 'texto', texto: 'Selecione uma região para ver seu resumo operacional.' }] });
-      return;
-    }
-    CP.carregando('Contexto Operacional');
-    try {
-      const d = await CP.buscar('/contexto/regiao/' + id);
-      const blocos = [{ tipo: 'titulo', texto: d.nome || 'Região' }];
-      blocos.push({ tipo: 'kpi', rotulo: 'Bases', valor: numero(d.bases) });
-      if (d.equipamentos !== null && d.equipamentos !== undefined) blocos.push({ tipo: 'kpi', rotulo: 'Equipamentos', valor: numero(d.equipamentos) });
-      blocos.push({ tipo: 'kpi', rotulo: 'O.S. abertas', valor: numero(d.os_abertas) });
-      blocos.push({ tipo: 'kpi', rotulo: 'Ocorrências recentes (7d)', valor: numero(d.ocorrencias_recentes_7d) });
-
-      if (d.status_bases) {
-        blocos.push({ tipo: 'separador' });
-        blocos.push({ tipo: 'titulo', texto: 'Status das bases' });
-        if (d.status_bases.normais) blocos.push({ tipo: 'status', cor: 'verde', texto: numero(d.status_bases.normais) + ' normal(is)' });
-        if (d.status_bases.atencao) blocos.push({ tipo: 'status', cor: 'amarelo', texto: numero(d.status_bases.atencao) + ' em atenção' });
-        if (d.status_bases.criticas) blocos.push({ tipo: 'status', cor: 'vermelho', texto: numero(d.status_bases.criticas) + ' crítica(s)' });
-      }
-
-      if (d.maior_recorrencia) {
-        blocos.push({ tipo: 'separador' });
-        blocos.push({ tipo: 'titulo', texto: 'Maior recorrência' });
-        blocos.push({ tipo: 'kpi', rotulo: d.maior_recorrencia.nome, valor: numero(d.maior_recorrencia.total) + ' ocorrência(s)' });
       }
 
       CP.render({ titulo: 'Contexto Operacional', blocos });
@@ -140,14 +104,12 @@
         else if (tabId === 'ativos') contextoEquipamento(null);
         else if (tabId === 'estoques') contextoExplicativo(EXPLICACOES.estoques);
         else if (tabId === 'locais') contextoBase(null);
-        else if (tabId === 'regioes') contextoRegiao(null);
       });
     });
 
     document.addEventListener('kernel:registro-selecionado', (evento) => {
       const detalhe = evento.detail || {};
       if (detalhe.tipo === 'base') contextoBase(detalhe.id);
-      else if (detalhe.tipo === 'regiao') contextoRegiao(detalhe.id);
       else if (detalhe.tipo === 'equipamento') contextoEquipamento(detalhe.id);
     });
   }

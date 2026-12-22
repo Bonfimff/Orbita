@@ -323,8 +323,6 @@
         { titulo: '#', valor: (i) => i.posicao, numerica: true, ocultarCard: true },
         { titulo: 'Ponto', valor: (i) => '<strong>' + escapar(i.codigo) + '</strong><br>'
             + '<small>' + escapar(i.nome || i.endereco || '') + '</small>', ocultarCard: true },
-        { titulo: 'Base / Região',
-          valor: (i) => escapar(i.regiao || i.base_id || '-') },
         { titulo: 'Contrato', valor: (i) => escapar(i.contrato || '-') },
         { titulo: 'Chamados', valor: (i) => api.numero(i.ocorrencias), numerica: true },
         { titulo: 'Problema mais frequente',

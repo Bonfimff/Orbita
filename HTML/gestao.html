@@ -206,11 +206,6 @@
 
     <!-- ===== CONSULTA: BASES DE ATENDIMENTO ===== -->
     <div id="bases" class="tab-content">
-      <div class="opcoes-abas cad-subabas" id="bases-subabas">
-        <button type="button" class="top-tab2 ativo" data-bases="bases">Bases</button>
-        <button type="button" class="top-tab2" data-bases="regioes" data-permissao="analise_cadastros:ver">Regiões</button>
-      </div>
-
       <div id="bases-lista">
       <!-- A busca vai para o painel Filtros (filtros-tabela.js) -->
       <div class="cad-cabecalho"><input type="search" id="bases-busca" placeholder="Buscar por código, nome ou endereço"><label class="cad-check-inline"><input type="checkbox" id="bases-mostrar-inativas"> Mostrar inativas</label></div>
@@ -220,20 +215,10 @@
       </div>
       <div class="tabela-responsiva">
         <table class="estilo-tabela" id="tabela-bases">
-          <thead><tr><th>Código</th><th>Endereço</th><th>Região</th><th>Contratos</th><th>Agrupamentos</th><th>Localização</th><th>Chamados</th><th>Situação</th></tr></thead>
+          <thead><tr><th>Código</th><th>Endereço</th><th>Contratos</th><th>Agrupamentos</th><th>Localização</th><th>Chamados</th><th>Situação</th></tr></thead>
           <tbody><tr><td colspan="7"><div class="carregando-inline" role="status"><span class="carregando-inline-logo"></span><span class="carregando-inline-texto">Carregando...</span></div></td></tr></tbody>
         </table>
       </div>
-      </div>
-
-      <!-- Regiões: SCRIPT/cadastros/regioes.js -->
-      <div id="bases-regioes" hidden>
-        <div class="rel-feedback" id="reg-feedback" role="status" hidden></div>
-        <div class="cad-cabecalho"><div class="cad-busca"><input type="search" id="reg-busca" placeholder="Pesquisar região..." autocomplete="off"></div></div>
-        <div class="cad-linha">
-          <a class="rel-btn rel-btn-primario" href="cadastros.html#regioes" data-permissao="analise_cadastros:excluir">+ Nova região</a>
-        </div>
-        <div class="rel-tabela-area" id="reg-tabela"></div>
       </div>
     </div>
 
@@ -634,7 +619,7 @@
   <script src="../SCRIPT/geral.js?v=51"></script>
   <script src="../SCRIPT/ficha-registro.js?v=6"></script>
   <script src="../SCRIPT/mapa-icones.js?v=27"></script>
-  <script src="../SCRIPT/filtros-tabela.js?v=12"></script>
+  <script src="../SCRIPT/filtros-tabela.js?v=13"></script>
   <script src="../SCRIPT/paginacao-tabelas.js?v=3"></script>
   <script src="../SCRIPT/navegacao-subabas.js?v=9"></script>
   <script src="../SCRIPT/configuracoes.js?v=11"></script>
@@ -651,12 +636,11 @@
   <script src="../SCRIPT/cadastros/formulario.js?v=11"></script>
   <script src="../SCRIPT/cadastros/catalogos.js?v=6"></script>
   <script src="../SCRIPT/cadastros/estoques.js?v=3"></script>
-  <script src="../SCRIPT/cadastros/regioes.js?v=1"></script>
   <script src="../SCRIPT/parametros-estoque.js?v=6"></script>
   <script src="../SCRIPT/campo-item.js?v=5"></script>
   <script src="../SCRIPT/quantidade-hora.js?v=1"></script>
-  <script src="../SCRIPT/base-ficha.js?v=10"></script>
-  <script src="../SCRIPT/gestao-bases.js?v=6"></script>
+  <script src="../SCRIPT/base-ficha.js?v=11"></script>
+  <script src="../SCRIPT/gestao-bases.js?v=7"></script>
   <script src="../SCRIPT/relatorios/graficos.js?v=5"></script>
   <script src="../SCRIPT/contexto/painel.js?v=2"></script>
   <script src="../SCRIPT/gestao-painel.js?v=2"></script>
@@ -664,7 +648,7 @@
   <script src="../SCRIPT/mapa-extras.js?v=9"></script>
   <script src="../SCRIPT/operacional/base-equipamentos.js?v=2"></script>
   <script src="../SCRIPT/gestao-mapa.js?v=18"></script>
-  <script src="../SCRIPT/contexto/gestao.js?v=3"></script>
+  <script src="../SCRIPT/contexto/gestao.js?v=4"></script>
 
   <!-- Painel notificação -->
   <div id="info-modal" class="modal" style="display: none;">

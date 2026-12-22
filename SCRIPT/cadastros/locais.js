@@ -1,9 +1,9 @@
 //======================================================================================================
-// CADASTROS - Pontos de atendimento e Regioes
+// CADASTROS - Pontos de atendimento (bases)
 // O ponto e a entidade que torna possivel perguntar "quantas vezes ESTE lugar
-// deu problema". A regiao e o agrupador geografico usado nos relatorios.
-// Aqui fica só o formulário; as listas estão em Gestão › Consulta › Bases de
-// Atendimento (gestao-bases.js e cadastros/regioes.js).
+// deu problema". O agrupamento das bases e feito pelo campo Agrupamento(s).
+// Aqui fica só o formulário; a lista está em Gestão › Consulta › Bases de
+// Atendimento (gestao-bases.js).
 //======================================================================================================
 (function () {
   'use strict';
@@ -13,8 +13,6 @@
   const escapar = api.escaparHtml;
   const elemento = (id) => document.getElementById(id);
 
-  let telaAtual = 'pontos';   // ou 'regioes': cada uma é uma aba de Cadastros
-  let regioes = [];
   let contratos = [];
   let carregado = false;
 
@@ -37,9 +35,6 @@
     return [
       { nome: 'codigo', rotulo: 'Código', max: 50,
         ajuda: 'Deixe em branco para gerar automaticamente (P-0001).' },
-      { nome: 'regiao_id', rotulo: 'Região', tipo: 'select',
-        opcoes: regioes.map((r) => ({ valor: r.id, texto: r.nome })),
-        vazio: regioes.length ? 'Sem região' : 'Cadastre uma região primeiro' },
       // Duas colunas: só o que é longo (contratos, observação) ocupa a linha toda.
       // A base é identificada só pelo código (sem nome).
       { nome: 'endereco', rotulo: 'Endereço', obrigatorio: true, max: 255 },
@@ -48,7 +43,7 @@
         opcoes: Object.keys(SITUACOES).map((v) => ({ valor: v, texto: SITUACOES[v] })),
         ajuda: 'A situação define a cor da base no mapa. "Oculta" não aparece no mapa. Escreva o motivo na observação.' },
       // Latitude e longitude se preenchem ao colar o link (geral.js › CoordenadasDoLink).
-      { nome: 'link_localizacao', rotulo: 'Link do mapa', obrigatorio: true, max: 512,
+      { nome: 'link_localizacao', rotulo: 'Link do mapa', obrigatorio: true, max: 512, largo: true,
         placeholder: 'https://maps.app.goo.gl/...' },
       { nome: 'latitude', rotulo: 'Latitude', tipo: 'number', obrigatorio: true },
       { nome: 'longitude', rotulo: 'Longitude', tipo: 'number', obrigatorio: true },
@@ -64,12 +59,6 @@
     ];
   }
 
-  const CAMPOS_REGIAO = [
-    { nome: 'nome', rotulo: 'Nome da região', obrigatorio: true, max: 120, largo: true },
-    { nome: 'descricao', rotulo: 'Descrição', tipo: 'textarea', largo: true },
-    { nome: 'ativo', rotulo: 'Ativo', tipo: 'checkbox', padrao: 1 },
-  ];
-
   //---------------------------------------------------------------- acoes
   async function salvarPonto(dados, registro) {
     if (registro) {
@@ -83,41 +72,22 @@
     // O formulário embutido volta sozinho para "nova base" (aoFechar).
   }
 
-  async function salvarRegiao(dados) {
-    // Regiao usa a rota generica de cadastros: e um catalogo simples.
-    await api.enviar('/cadastros/regioes', 'POST', dados);
-    form.feedback('reg-feedback', 'Região cadastrada.', 'ok');
-    await carregarApoio();
-  }
-
   function abrirFormulario(registro) {
-    if (telaAtual === 'pontos') {
-      form.abrir({
-        campos: camposPonto, aoSalvar: salvarPonto, feedback: 'loc-feedback',
-        tituloNovo: 'Nova base de atendimento',
-        tituloEdicao: 'Editar base ' + ((registro && registro.codigo) || ''),
-        tipoContexto: 'base',
-        // Formulário dentro da própria aba, não em painel lateral.
-        embutido: 'loc-form-base',
-        aoFechar: novaBase,
-      }, registro);
-    } else {
-      form.abrir({
-        campos: CAMPOS_REGIAO, aoSalvar: salvarRegiao, feedback: 'reg-feedback',
-        tituloNovo: 'Nova região',
-        tipoContexto: 'regiao',
-        embutido: 'reg-form',
-        aoFechar: () => { if (telaAtual === 'regioes') abrirFormulario(null); },
-      }, null);
-    }
+    form.abrir({
+      campos: camposPonto, aoSalvar: salvarPonto, feedback: 'loc-feedback',
+      tituloNovo: 'Nova base de atendimento',
+      tituloEdicao: 'Editar base ' + ((registro && registro.codigo) || ''),
+      tipoContexto: 'base',
+      // Formulário dentro da própria aba, não em painel lateral.
+      embutido: 'loc-form-base',
+      aoFechar: novaBase,
+    }, registro);
   }
 
   //---------------------------------------------------------------- carga
+  const abaAtiva = () => !!document.querySelector('.tab-btn[data-tab="locais"].active');
+
   async function carregarApoio() {
-    try {
-      const dados = await api.buscar('/cadastros/regioes', {}, 'loc-regioes');
-      regioes = dados.itens || [];
-    } catch (erro) { regioes = []; }
     try {
       const resposta = await fetch(api.urlApi('/contratos'), {
         headers: { Authorization: 'Bearer ' + localStorage.getItem('token') } });
@@ -130,26 +100,23 @@
   // formulário, aberto direto na aba (nova base, ou a base vinda de #base-<id>).
   function novaBase() {
     if (/^#base-\d+$/.test(location.hash)) history.replaceState(null, '', '#locais');
-    if (telaAtual !== 'pontos') return;
+    if (!abaAtiva()) return;
     abrirFormulario(null);
   }
 
   function mostrar() {
-    if (telaAtual === 'regioes' || !/^#base-\d+$/.test(location.hash)) abrirFormulario(null);
+    if (!/^#base-\d+$/.test(location.hash)) abrirFormulario(null);
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    [['locais', 'pontos', 'loc-form-base'], ['regioes', 'regioes', 'reg-form']].forEach(([aba, tela, area]) => {
-      document.querySelector('.tab-btn[data-tab="' + aba + '"]')?.addEventListener('click', () => {
-        telaAtual = tela;
-        if (!carregado) {
-          carregado = true;
-          carregarApoio().then(mostrar);
-          return;
-        }
-        // O formulário é compartilhado entre as abas: ao voltar, é montado aqui de novo.
-        if (!document.querySelector('#' + area + ' #cad-form')) mostrar();
-      });
+    document.querySelector('.tab-btn[data-tab="locais"]')?.addEventListener('click', () => {
+      if (!carregado) {
+        carregado = true;
+        carregarApoio().then(mostrar);
+        return;
+      }
+      // O formulário é compartilhado entre as abas: ao voltar, é montado aqui de novo.
+      if (!document.querySelector('#loc-form-base #cad-form')) mostrar();
     });
 
     window.addEventListener('hashchange', abrirPeloEndereco);
@@ -165,7 +132,6 @@
     try {
       if (!contratos.length) await carregarApoio();
       const base = await api.buscar('/pontos-atendimento/' + achado[1], {}, 'loc-base');
-      telaAtual = 'pontos';
       abrirFormulario(base);
     } catch (erro) {
       form.feedback('loc-feedback', erro.message || 'Base não encontrada.', 'erro');

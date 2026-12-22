@@ -42,7 +42,7 @@
   }
 
   function linhaCarregando(texto) {
-    return '<tr><td colspan="8" style="padding:0.75rem;">' + escapar(texto) + '</td></tr>';
+    return '<tr><td colspan="7" style="padding:0.75rem;">' + escapar(texto) + '</td></tr>';
   }
 
   // Seletor de contrato (regra do geral.js: começa num contrato; "Todos os
@@ -88,7 +88,6 @@
         <tr data-base-id="${b.id}" class="linha-clicavel" tabindex="0" title="Ver base">
           <td><strong>${escapar(b.codigo)}</strong>${b.nome ? '<br><small>' + escapar(b.nome) + '</small>' : ''}</td>
           <td>${escapar(b.endereco || '-')}</td>
-          <td>${escapar(b.regiao || '-')}</td>
           <td>${escapar(nomesContratos(b))}</td>
           <td>${(window.CampoBlocos && window.CampoBlocos.exibir(b.agrupamentos)) || '-'}</td>
           <td>${mapaDe(b) ? `<a class="link-mapa" href="${escapar(mapaDe(b))}" target="_blank" rel="noopener">Abrir mapa</a>` : '-'}</td>
@@ -106,7 +105,7 @@
     if (!b || !window.FichaBase) return;
     window.FichaBase.abrir({
       codigo: b.codigo, nome: b.nome, endereco: b.endereco, complemento: b.complemento,
-      regiao: b.regiao, contratos: nomesContratos(b) === '-' ? [] : nomesContratos(b).split(', '),
+      contratos: nomesContratos(b) === '-' ? [] : nomesContratos(b).split(', '),
       latitude: b.latitude, longitude: b.longitude, link: b.link_localizacao,
       observacao: b.observacao, materiais: b.materiais, ativo: !!b.ativo,
       agrupamentos: b.agrupamentos || [],

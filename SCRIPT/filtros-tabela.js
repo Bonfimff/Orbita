@@ -26,7 +26,6 @@
     // Parâmetros repetidos em O.S. (Cadastros/Consulta) e Gestão › Consulta (catalogos.js)
     ...['oscons', 'gcons'].map((p) => ({ alvo: '#' + p + '-tabela',
       filtros: ['[data-catalogos="' + p + '"] .cad-busca', '[data-catalogos="' + p + '"] .cad-check-inline', '#' + p + '-filtro-categoria'], busca: false })),
-    { alvo: '#reg-tabela', filtros: ['#bases-regioes .cad-busca'], busca: false },
     { alvo: '#est-tabela', filtros: ['#estoques .cad-busca'], busca: false },
     // Estoque (Busca): cada bloco com seus filtros; período e Buscar acompanham o painel aberto
     { alvo: '#Lista-dos-produtos', filtros: ['#busca-bloco-produtos .busca-filtros', '#busca-bloco-produtos .busca-colunas-controle'], compartilhados: 'estoque-busca', busca: false },

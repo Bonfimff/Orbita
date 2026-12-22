@@ -31,7 +31,6 @@
       <button class="tab-btn" data-tab="funcionario" data-permissao="gestao_funcionarios:editar gestao_funcionarios:excluir" data-nav-label="Funcionários" data-nav-icone="usuarios">Funcionários</button>
       <button class="tab-btn" data-tab="contrato" data-nav-label="Contratos" data-nav-icone="agenda" data-permissao="gestao_contratos:editar gestao_contratos:excluir">Contratos</button>
       <button class="tab-btn" data-tab="locais" data-permissao="os_bases:editar os_bases:excluir" data-nav-label="Bases" data-nav-icone="mapa">Bases de Atendimento</button>
-      <button class="tab-btn" data-tab="regioes" data-permissao="analise_cadastros:excluir" data-nav-label="Regiões" data-nav-icone="mapa">Regiões</button>
       <button class="tab-btn" data-tab="estoques" data-nav-label="Estoques" data-nav-icone="cadastros" data-permissao="estoque_locais:editar estoque_locais:excluir">Estoques</button>
       <button class="tab-btn" data-tab="analise-operacional" data-permissao="analise_cadastros:ver estoque_cadastros:excluir" data-nav-label="Parâmetros" data-nav-icone="cadastros">Parâmetros</button>
     </div>
@@ -397,16 +396,6 @@
       </div>
     </div>
 
-    <!-- ===== ABA: REGIÕES (SCRIPT/cadastros/locais.js) ===== -->
-    <div id="regioes" class="tab-content" data-secao="Regiões">
-      <h2 class="aba-legenda">Regiões</h2>
-      <hr class="aba-linha">
-      <div class="rel-feedback" id="reg-feedback" hidden></div>
-      <div class="cad-form-embutido" id="reg-form" hidden>
-        <h3 class="cad-form-embutido-titulo" data-form-titulo></h3>
-      </div>
-    </div>
-
     <!-- ===== ABA: ESTOQUES ===== -->
     <div id="estoques" class="tab-content" data-secao="Estoques">
       <h2 class="aba-legenda">Estoques</h2>
@@ -452,7 +441,7 @@
   <script src="../SCRIPT/logo-liquido.js?v=2"></script>
   <script src="../SCRIPT/geral.js?v=51"></script>
   <script src="../SCRIPT/ficha-registro.js?v=6"></script>
-  <script src="../SCRIPT/filtros-tabela.js?v=12"></script>
+  <script src="../SCRIPT/filtros-tabela.js?v=13"></script>
   <script src="../SCRIPT/paginacao-tabelas.js?v=3"></script>
   <script src="../SCRIPT/navegacao-subabas.js?v=9"></script>
   <script src="../SCRIPT/configuracoes.js?v=11"></script>
@@ -466,7 +455,7 @@
   <script src="../SCRIPT/cadastros/formulario.js?v=11"></script>
   <script src="../SCRIPT/cadastros/catalogos.js?v=6"></script>
   <script src="../SCRIPT/parametros-estoque.js?v=6"></script>
-  <script src="../SCRIPT/cadastros/locais.js?v=13"></script>
+  <script src="../SCRIPT/cadastros/locais.js?v=14"></script>
   <script src="../SCRIPT/cadastros/estoques.js?v=3"></script>
   <script src="../SCRIPT/permissoes-matriz.js?v=3"></script>
   <script src="../SCRIPT/cadastros/capacitacoes-ui.js?v=3"></script>
@@ -477,7 +466,7 @@
   <script src="../SCRIPT/cadastros/funcionario-ficha.js?v=5"></script>
   <script src="../SCRIPT/cadastros/contrato.js?v=5"></script>
   <script src="../SCRIPT/contexto/painel.js?v=2"></script>
-  <script src="../SCRIPT/contexto/cadastros.js?v=6"></script>
+  <script src="../SCRIPT/contexto/cadastros.js?v=7"></script>
 
   <div id="info-modal" class="modal" style="display: none;">
     <div class="modal-content">

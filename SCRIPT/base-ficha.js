@@ -189,7 +189,6 @@
     q('.bf-info').innerHTML =
       item('Endereço', [base.endereco, base.complemento].filter(Boolean).join(' - ')) +
       (mapa ? `<div><dt>Localização</dt><dd><a class="link-mapa" href="${esc(mapa)}" target="_blank" rel="noopener">Abrir mapa</a></dd></div>` : '') +
-      item('Região', base.regiao) +
       item('Contratos', (base.contratos || []).join(', ')) +
       ((base.agrupamentos || []).length && window.CampoBlocos
         ? `<div><dt>Agrupamentos</dt><dd>${window.CampoBlocos.exibir(base.agrupamentos)}</dd></div>` : '') +
