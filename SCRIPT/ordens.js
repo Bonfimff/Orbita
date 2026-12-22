@@ -2701,21 +2701,32 @@ async function abrirOrdem(e) {
 //  BUSCA DE ORDENS
 // ============================================================
 
+// Só a busca mais recente preenche a tabela (a aba abre com uma busca e o
+// filtro vindo do painel lateral dispara outra logo depois).
+let buscaOrdensSeq = 0;
 async function buscarOrdens() {
+  const minhaBusca = ++buscaOrdensSeq;
   const status  = document.getElementById('busca-os-status')?.value || '';
   const inicio  = document.getElementById('busca-os-inicio')?.value || '';
   const fim     = document.getElementById('busca-os-fim')?.value || '';
 
   const params = new URLSearchParams();
-  if (status) params.set('status', status);
+  // "grupo:..." junta várias situações: busca todas e filtra aqui.
+  const GRUPOS = {
+    'grupo:execucao': ['Em Andamento', 'Em Deslocamento', 'Chegada no Local'],
+    'grupo:pendentes': ['Aberta', 'Em Andamento', 'Em Deslocamento', 'Chegada no Local', 'Aguardando Despacho de Equipamentos'],
+  };
+  const grupo = GRUPOS[status];
+  if (status && !grupo) params.set('status', status);
   if (inicio) params.set('inicio', inicio);
   if (fim)    params.set('fim', fim);
 
   try {
     const resp = await fetch(`${osApiUrl('ordens')}?${params.toString()}`, { headers: authHeaders() });
     const data = await resp.json();
-    if (!resp.ok || data.status !== 'ok') return;
-    popularTabelaBusca(data.ordens || []);
+    if (!resp.ok || data.status !== 'ok' || minhaBusca !== buscaOrdensSeq) return;
+    const ordens = data.ordens || [];
+    popularTabelaBusca(grupo ? ordens.filter((o) => grupo.includes(o.status)) : ordens);
   } catch (e) {
     console.error('Erro ao buscar ordens:', e);
   }

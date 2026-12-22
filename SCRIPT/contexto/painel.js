@@ -94,27 +94,76 @@
   function comLink(bloco) {
     const linha = linhaBloco(bloco);
     if (!bloco.href || !linha || !/^[\w.-]+\.html(#[\w-]*)?$|^#[\w-]+$/.test(bloco.href)) return linha;
-    return linha.replace(/^<li class="([^"]*)"/, '<li class="$1 ctx-link" role="link" tabindex="0" data-href="' + escapar(bloco.href) + '"');
+    const filtro = bloco.filtro ? ' data-filtro="' + encodeURIComponent(JSON.stringify(bloco.filtro)) + '"' : '';
+    return linha.replace(/^<li class="([^"]*)"/, '<li class="$1 ctx-link" role="link" tabindex="0" data-href="' + escapar(bloco.href) + '"' + filtro);
   }
 
-  function irPara(href) {
+  // Filtro levado pelo clique: {campos: {id: valor}, acionar: id do botão de buscar}.
+  // Outra página: guardado na sessão e aplicado quando ela abrir.
+  const CHAVE_FILTRO = 'kernel:filtro-painel';
+
+  function aplicarFiltro(filtro) {
+    const campos = (filtro && filtro.campos) || {};
+    const definir = () => Object.keys(campos).forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (el.type === 'checkbox') el.checked = !!campos[id];
+      else el.value = campos[id];
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    definir();
+    if (filtro.acionar) document.getElementById(filtro.acionar)?.click();
+    // Listas que carregam depois (ex.: troca do "Buscar em"): aplica a busca de texto de novo.
+    setTimeout(() => Object.keys(campos).forEach((id) => {
+      const el = document.getElementById(id);
+      if (el && el.type === 'search' && el.value === String(campos[id])) el.dispatchEvent(new Event('input', { bubbles: true }));
+    }), 1500);
+  }
+
+  function irPara(href, filtro) {
     const [pagina, hash] = href.split('#');
     const atual = (location.pathname.split('/').pop() || '').toLowerCase();
-    if (pagina && pagina.toLowerCase() !== atual) { location.href = href; return; }
+    if (pagina && pagina.toLowerCase() !== atual) {
+      if (filtro) sessionStorage.setItem(CHAVE_FILTRO, JSON.stringify({ pagina: pagina.toLowerCase(), filtro: filtro, quando: Date.now() }));
+      location.href = href;
+      return;
+    }
     // Mesma página: troca a aba pelo endereço; já nela, clica no botão da aba.
-    if (hash && location.hash !== '#' + hash) { location.hash = hash; return; }
-    const botao = hash && document.querySelector('.tab-btn[data-tab="' + hash + '"]');
-    if (botao) botao.click();
+    if (hash && location.hash !== '#' + hash) location.hash = hash;
+    else {
+      const botao = hash && document.querySelector('.tab-btn[data-tab="' + hash + '"]');
+      if (botao) botao.click();
+    }
+    if (filtro) setTimeout(() => aplicarFiltro(filtro), 400);
   }
 
+  function filtroDo(item) {
+    try { return item.dataset.filtro ? JSON.parse(decodeURIComponent(item.dataset.filtro)) : null; } catch (e) { return null; }
+  }
+
+  const SELETOR_ITEM = '#sidebar-content li.ctx-link[data-href], .sino-painel-corpo li.ctx-link[data-href]';
   document.addEventListener('click', (e) => {
-    const item = e.target.closest && e.target.closest('#sidebar-content li.ctx-link[data-href], .sino-painel-corpo li.ctx-link[data-href]');
-    if (item) irPara(item.dataset.href);
+    const item = e.target.closest && e.target.closest(SELETOR_ITEM);
+    if (item) irPara(item.dataset.href, filtroDo(item));
   });
   document.addEventListener('keydown', (e) => {
-    const item = e.key === 'Enter' && e.target.closest && e.target.closest('#sidebar-content li.ctx-link[data-href], .sino-painel-corpo li.ctx-link[data-href]');
-    if (item) irPara(item.dataset.href);
+    const item = e.key === 'Enter' && e.target.closest && e.target.closest(SELETOR_ITEM);
+    if (item) irPara(item.dataset.href, filtroDo(item));
   });
+
+  // Chegou de outra página com filtro: aplica depois que a aba abriu.
+  (function filtroPendente() {
+    let pendente = null;
+    try { pendente = JSON.parse(sessionStorage.getItem(CHAVE_FILTRO) || 'null'); } catch (e) { /* segue */ }
+    if (!pendente) return;
+    const atual = (location.pathname.split('/').pop() || '').toLowerCase();
+    if (pendente.pagina !== atual || Date.now() - pendente.quando > 30000) return;
+    sessionStorage.removeItem(CHAVE_FILTRO);
+    const aplicar = () => setTimeout(() => aplicarFiltro(pendente.filtro), 1200);
+    if (document.readyState === 'complete') aplicar();
+    else window.addEventListener('load', aplicar);
+  })();
 
   /**
    * spec = {
