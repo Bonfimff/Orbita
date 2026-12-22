@@ -1330,7 +1330,33 @@ function coletarDadosFechamento() {
     procedimento_executado: document.getElementById('fech-procedimento')?.value.trim() || '',
     situacao_final: document.getElementById('fech-situacao')?.value || '',
     itens_utilizados: materiaisAdicionados.length > 0 ? JSON.stringify(materiaisAdicionados) : '',
+    descricoes_pontos: Array.from(document.querySelectorAll('#fech-pontos-descricoes .fech-ponto-texto'))
+      .map(el => ({ id: Number(el.dataset.pontoId), texto: el.value.trim() })),
   };
+}
+
+// Vistoria com mais de um ponto: cada ponto tem a sua descrição e o seu PDF
+// (mesmo número de O.S.). O fechamento continua um só.
+function pontosComPdfProprio(os) {
+  if (!/^vistoria/i.test(String(os.tipo_servico || '').trim())) return [];
+  const pontos = (os.pontos || []).map((p, i) => ({
+    ...p, rotulo: ['Ponto ' + (i + 1), p.base_codigo || p.id_cliente || p.endereco].filter(Boolean).join(' · '),
+  }));
+  return pontos.length > 1 ? pontos.filter(p => p.status !== 'Cancelado') : [];
+}
+
+function renderizarDescricoesPontos(os) {
+  const alvo = document.getElementById('fech-pontos-descricoes');
+  if (!alvo) return;
+  const pontos = pontosComPdfProprio(os);
+  alvo.hidden = !pontos.length;
+  alvo.innerHTML = pontos.map(p => `
+    <div>
+      <label for="fech-ponto-${p.id}">${escapeHtml(p.rotulo)}</label>
+      <textarea id="fech-ponto-${p.id}" class="fech-ponto-texto" data-ponto-id="${p.id}" rows="3" placeholder="O que foi encontrado neste ponto...">${escapeHtml(p.descricao_atendimento || '')}</textarea>
+    </div>`).join('');
+  const rotulo = document.getElementById('fech-procedimento-rotulo');
+  if (rotulo) rotulo.textContent = pontos.length ? 'Descrição geral (sai no PDF de todos os pontos)' : 'Descrição do atendimento';
 }
 
 function todosPontosFinalizadosOuCancelados() {
@@ -1362,9 +1388,10 @@ function pendenciasFechamento() {
 
 // Janela flutuante de aviso ou pergunta da O.S. (mesma da confirmação de foto).
 // Resolve true (sim), false (não) ou null (fechou sem responder).
+// `opcoes`: [[valor, rótulo]] vira uma lista de botões e resolve com o valor.
 // Sem `nao`, é só aviso, com um botão; com `sim: ''`, só o X no canto (consulta). `linhas`: [[rótulo, valor]];
 // `foto`: promessa com o endereço da imagem (ou null, quando não há).
-function perguntarOS({ titulo, texto = '', itens = [], linhas = [], foto = null, sim = 'Entendi', nao = '' }) {
+function perguntarOS({ titulo, texto = '', itens = [], linhas = [], opcoes = [], foto = null, sim = 'Entendi', nao = '' }) {
   return new Promise(resolve => {
     const focoAntes = document.activeElement;
     const fundo = document.createElement('div');
@@ -1377,6 +1404,7 @@ function perguntarOS({ titulo, texto = '', itens = [], linhas = [], foto = null,
         ${texto ? `<p class="foto-confirma-texto">${escapeHtml(texto)}</p>` : ''}
         ${itens.length ? `<ul class="foto-confirma-itens">${itens.map(i => `<li>${escapeHtml(i)}</li>`).join('')}</ul>` : ''}
         ${linhas.length ? `<dl class="os-item-linhas">${linhas.map(([r, v]) => `<div><dt>${escapeHtml(r)}</dt><dd>${escapeHtml(String(v))}</dd></div>`).join('')}</dl>` : ''}
+        ${opcoes.length ? `<div class="foto-confirma-opcoes">${opcoes.map(([, r], i) => `<button type="button" class="foto-confirma-cancelar" data-opcao="${i}">${escapeHtml(r)}</button>`).join('')}</div>` : ''}
         ${sim ? `<div class="foto-confirma-acoes">
           ${nao ? `<button type="button" class="foto-confirma-cancelar">${escapeHtml(nao)}</button>` : ''}
           <button type="button" class="foto-confirma-enviar">${escapeHtml(sim)}</button>
@@ -1410,7 +1438,8 @@ function perguntarOS({ titulo, texto = '', itens = [], linhas = [], foto = null,
     }
     document.addEventListener('keydown', teclas, true);
     botaoSim.addEventListener('click', () => fechar(true));
-    fundo.querySelector('.foto-confirma-cancelar')?.addEventListener('click', () => fechar(false));
+    fundo.querySelector('.foto-confirma-acoes .foto-confirma-cancelar')?.addEventListener('click', () => fechar(false));
+    fundo.querySelectorAll('[data-opcao]').forEach(b => b.addEventListener('click', () => fechar(opcoes[Number(b.dataset.opcao)][0])));
     fundo.addEventListener('click', e => { if (e.target === fundo) fechar(null); });
   });
 }
@@ -2602,6 +2631,7 @@ function aplicarModoVisualizacaoOS(ativo) {
     '#novo-ponto-complemento',
     '#fech-diagnostico',
     '#fech-procedimento',
+    '.fech-ponto-texto',
     '#fech-situacao',
     '#fech-material-nome',
     '#fech-material-qtd',
@@ -2910,11 +2940,23 @@ function adicionarListenersAcoesOS(container) {
 window.abrirFichaOS = (id) => abrirFichaOS(id);
 
 // Relatório em PDF numa nova guia, no leitor do próprio navegador.
-async function abrirRelatorioOS(id) {
+// Vistoria com mais de um ponto: escolhe qual ponto abrir.
+async function verRelatorioOS(os) {
+  const pontos = pontosComPdfProprio(os);
+  if (!pontos.length) return abrirRelatorioOS(os.id);
+  const escolha = await perguntarOS({
+    titulo: 'Relatório de qual ponto?',
+    opcoes: pontos.map(p => [p.id, p.rotulo]).concat([['todos', 'Todos os pontos em um PDF']]),
+    sim: '',
+  });
+  if (escolha) return abrirRelatorioOS(os.id, escolha === 'todos' ? '' : escolha);
+}
+
+async function abrirRelatorioOS(id, pontoId = '') {
   const aba = window.open('', '_blank');
   if (aba) aba.document.write('<p style="font-family:sans-serif;padding:24px">Gerando o relatório...</p>');
   try {
-    const resp = await fetch(osApiUrl(`ordens/${id}/relatorio`), { headers: authHeaders() });
+    const resp = await fetch(osApiUrl(`ordens/${id}/relatorio${pontoId ? '?ponto=' + pontoId : ''}`), { headers: authHeaders() });
     if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(d.mensagem || 'Não foi possível gerar o relatório.'); }
     const link = URL.createObjectURL(new Blob([await resp.blob()], { type: 'application/pdf' }));
     if (aba) aba.location.href = link; else window.location.href = link;
@@ -3030,11 +3072,13 @@ async function abrirFichaOS(id) {
       ['Pontos de atendimento', pontos.join('<br>'), { html: true, largo: true }],
       ['Diagnóstico', os.diagnostico_equipamento, { largo: true }],
       ['Procedimento executado', os.procedimento_executado, { largo: true }],
+      ['Descrição por ponto', pontosComPdfProprio(os).filter((p) => p.descricao_atendimento)
+        .map((p) => '<b>' + escapeHtml(p.rotulo) + ':</b> ' + escapeHtml(p.descricao_atendimento)).join('<br>'), { html: true, largo: true }],
       ['Situação final', os.situacao_final, { largo: true }],
       ['Registro manual', os.registro_manual_em ? `Lançada em ${os.registro_manual_em}${os.criado_por_nome ? ' por ' + os.criado_por_nome : ''}` : '', { largo: true }],
     ],
     corpo: galeriaFotosOS(os),
-    acoes: [{ rotulo: 'Ver relatório (PDF)', mostrar: finalizada, fn: () => abrirRelatorioOS(os.id) }],
+    acoes: [{ rotulo: 'Ver relatório (PDF)', mostrar: finalizada, fn: () => verRelatorioOS(os) }],
     editar: () => abrirModalEdicao(os.id),
     compartilhar: () => compartilharLinkOS(os.id, os.numero_os),
     rotuloEditar: status === 'Finalizada' || status === 'Cancelada' ? 'Ver atendimento' : 'Abrir atendimento',
@@ -3145,6 +3189,7 @@ async function abrirModalEdicaoInterno(id) {
     const sitElA = document.getElementById('fech-situacao');
     if (diagElA) diagElA.value = os.diagnostico_equipamento || '';
     if (procElA) procElA.value = os.procedimento_executado || '';
+    renderizarDescricoesPontos(os);
     setTimeout(() => window.ajustarAlturaTextosOS && window.ajustarAlturaTextosOS(), 0);
     if (sitElA) sitElA.value = os.situacao_final || '';
     atualizarEstadoBotaoSalvarFechamento();
@@ -3377,6 +3422,7 @@ async function recarregarDadosOrdemModal(id) {
     const sitElB = document.getElementById('fech-situacao');
     if (diagElB) diagElB.value = os.diagnostico_equipamento || '';
     if (procElB) procElB.value = os.procedimento_executado || '';
+    renderizarDescricoesPontos(os);
     setTimeout(() => window.ajustarAlturaTextosOS && window.ajustarAlturaTextosOS(), 0);
     if (sitElB) sitElB.value = os.situacao_final || '';
     atualizarEstadoBotaoSalvarFechamento();
@@ -4705,6 +4751,8 @@ function textoResumoOS() {
          ['Causa', opcao('an-causa')],
          ['Solução', opcao('an-solucao')],
          ['Situação final', valor('fech-situacao')]]);
+  bloco(Array.from(document.querySelectorAll('#fech-pontos-descricoes .fech-ponto-texto'))
+    .map((el) => [el.previousElementSibling.textContent, el.value.trim()]));
   bloco([['Descrição do atendimento', valor('fech-procedimento')]]);
   linhas.push('', 'Detalhes da O.S.: ' + linkDaOS(id));
   return linhas.join('\n');
@@ -4777,7 +4825,7 @@ window.definirResponsavelEquipeOS = function (nomes) {
 // Altura automática das caixas de texto do atendimento: mínimo de 3 linhas,
 // cresce conforme o texto para não precisar rolar dentro da caixa.
 (function () {
-  const SELETOR = '#fech-procedimento, #fech-diagnostico, #edit-os-descricao';
+  const SELETOR = '#fech-procedimento, .fech-ponto-texto, #fech-diagnostico, #edit-os-descricao';
 
   function ajustar(el) {
     if (!el || !el.offsetParent) return;

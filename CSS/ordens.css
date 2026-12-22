@@ -2933,6 +2933,14 @@ button.ponto-foto-modal-tags {
 .foto-confirma-texto { margin: 0; white-space: pre-line; font-size: 14px; line-height: 1.45; color: #475569; }
 .foto-confirma-itens { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.5; color: #475569; }
 
+/* Vistoria com mais de um ponto: descrição de cada um e escolha do PDF */
+#fech-pontos-descricoes { display: grid; gap: 10px; }
+#fech-pontos-descricoes[hidden] { display: none; }
+#fech-pontos-descricoes label { display: block; margin-bottom: 4px; text-align: left; }
+#fech-pontos-descricoes textarea { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; resize: vertical; font-size: 14px; box-sizing: border-box; }
+.foto-confirma-opcoes { display: grid; gap: 8px; }
+.foto-confirma-opcoes button { min-height: 42px; padding: 8px 14px; border-radius: 8px; font: inherit; font-size: 14px; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+
 /* Conferência do item: foto, nome completo e quantidades */
 .foto-confirma:has(> .foto-confirma-fechar) { position: relative; }
 .foto-confirma-fechar { position: absolute; top: 12px; right: 12px; }
