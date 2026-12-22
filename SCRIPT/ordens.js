@@ -4075,8 +4075,24 @@ function linhaDetalheOS(rotulo, valor) {
 async function carregarTabelaBases() {
   const tbody = document.querySelector('#tabela-bases tbody');
   if (tbody && window.htmlCarregandoLogo) tbody.innerHTML = `<tr><td colspan="5">${window.htmlCarregandoLogo('Carregando bases...')}</td></tr>`;
+  await montarSeletorContratoBases();
   basesTabelaCache = await listarBases();
   renderTabelaBases();
+}
+
+// Seletor de contrato da lista de bases (regra do geral.js: começa num
+// contrato; "Todos os contratos" só para quem tem mais de um).
+async function montarSeletorContratoBases() {
+  const sel = document.getElementById('bases-contrato');
+  if (!sel || sel.dataset.pronto || !window.ContratoPadrao) return;
+  sel.dataset.pronto = '1';
+  const contratos = await window.ContratoPadrao.listar();
+  sel.innerHTML = window.ContratoPadrao.opcoes(contratos, c => c.nome, c => c.nome);
+  window.ContratoPadrao.aplicar(sel);
+  window.ContratoPadrao.lembrar(sel);
+  sel.disabled = contratos.length <= 1;
+  sel.hidden = !contratos.length;
+  sel.addEventListener('change', renderTabelaBases);
 }
 
 // Link do Google Maps da base: coordenadas quando houver, senão o link cadastrado.
@@ -4097,8 +4113,11 @@ function renderTabelaBases() {
   const tbody = document.querySelector('#tabela-bases tbody');
   if (!tbody) return;
   const busca = (document.getElementById('bases-busca')?.value || '').trim().toLowerCase();
-  const lista = basesTabelaCache.filter(b => !busca || [b.id, b.endereco, b.complemento, (b.contratos || []).join(' ')]
-    .some(c => String(c || '').toLowerCase().includes(busca)));
+  // Base sem contrato (Geral) aparece em qualquer contrato.
+  const contrato = document.getElementById('bases-contrato')?.value || '';
+  const lista = basesTabelaCache.filter(b => (!contrato || !(b.contratos || []).length || b.contratos.includes(contrato))
+    && (!busca || [b.id, b.endereco, b.complemento, (b.contratos || []).join(' ')]
+    .some(c => String(c || '').toLowerCase().includes(busca))));
   if (!lista.length) {
     tbody.innerHTML = `<tr><td colspan="5" class="cronograma-vazio">${basesTabelaCache.length ? 'Nenhuma base com essa busca.' : 'Nenhuma base cadastrada. Use "Cadastrar base".'}</td></tr>`;
     return;

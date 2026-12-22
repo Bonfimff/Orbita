@@ -30,9 +30,9 @@
       const resposta = await fetch(api.urlApi('/contratos'), { headers: auth() });
       const corpo = await resposta.json();
       const lista = corpo.contratos || [];
-      campo.innerHTML = '<option value="">Selecione o contrato</option>' + lista.map((c) =>
-        '<option value="' + c.id + '">' + esc(c.nome) + '</option>').join('');
-      if (lista.length === 1) campo.value = lista[0].id;
+      // O relatório é de um contrato: começa no contrato padrão (geral.js).
+      campo.innerHTML = lista.map((c) => '<option value="' + c.id + '">' + esc(c.nome) + '</option>').join('');
+      if (window.ContratoPadrao) { window.ContratoPadrao.aplicar(campo); window.ContratoPadrao.lembrar(campo); }
     } catch (erro) {
       campo.innerHTML = '<option value="">Não foi possível carregar os contratos</option>';
     }

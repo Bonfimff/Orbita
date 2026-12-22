@@ -35,6 +35,8 @@
       if (url.get(campo)) estado[campo] = url.get(campo);
     });
     if (url.get('periodo') && ['hoje', '7d', '30d', '90d', '12m'].includes(url.get('periodo'))) estado.periodo = url.get('periodo');
+    // Sem contrato no endereço: já começa no contrato padrão (evita carregar "Todos" antes).
+    if (!estado.contrato_id && window.ContratoPadrao) estado.contrato_id = window.ContratoPadrao.lido().id || '';
   })();
 
   const elemento = (id) => document.getElementById(id);
@@ -55,7 +57,8 @@
   }
 
   function contarAtivos() {
-    return ['contrato_id', 'base_id', 'ponto_id', 'categoria_id', 'problema_id',
+    // O contrato sempre vem escolhido: não conta como filtro a mais.
+    return ['base_id', 'ponto_id', 'categoria_id', 'problema_id',
             'causa_id', 'equipamento_id', 'status', 'tipos_servico']
       .filter((campo) => !!estado[campo]).length;
   }
@@ -153,10 +156,26 @@
   async function carregarListas() {
     // Falha em uma lista nao pode derrubar as outras: cada uma resolve
     // isoladamente e o filtro correspondente simplesmente fica so com "Todos".
-    const tarefas = [
-      ['/contratos', 'rel-contrato', (c) => ({ valor: c.id, texto: c.nome }),
-       'Todos', (dados) => dados.contratos || dados || []],
-    ];
+    // Contrato: começa num contrato (regra do geral.js); "Todos os contratos"
+    // só para quem tem mais de um. Sem contrato vindo do endereço, aplica o
+    // padrão e recarrega.
+    try {
+      const sel = elemento('rel-contrato');
+      if (sel && window.ContratoPadrao) {
+        const contratos = await window.ContratoPadrao.listar();
+        sel.innerHTML = window.ContratoPadrao.opcoes(contratos, (c) => c.id, (c) => c.nome);
+        window.ContratoPadrao.lembrar(sel);
+        if (estado.contrato_id && [...sel.options].some((o) => o.value === String(estado.contrato_id))) {
+          sel.value = String(estado.contrato_id);
+        } else {
+          const valor = window.ContratoPadrao.aplicar(sel);
+          if (valor !== estado.contrato_id) { estado.contrato_id = valor; notificar(); }
+        }
+      }
+    } catch (erro) {
+      console.warn('[relatorios] contratos indisponiveis:', erro.message);
+    }
+    const tarefas = [];
 
     for (const [caminho, campo, mapear, vazio, extrair] of tarefas) {
       try {
@@ -306,12 +325,15 @@
     const limpar = elemento('rel-limpar');
     if (limpar) {
       limpar.addEventListener('click', () => {
-        ['contrato_id', 'base_id', 'ponto_id', 'categoria_id', 'problema_id',
+        ['base_id', 'ponto_id', 'categoria_id', 'problema_id',
          'causa_id', 'equipamento_id', 'status', 'tipos_servico'].forEach((campo) => {
           estado[campo] = '';
         });
+        // Limpar volta ao contrato padrão, não para "Todos".
+        const selContrato = elemento('rel-contrato');
+        estado.contrato_id = window.ContratoPadrao && selContrato ? window.ContratoPadrao.aplicar(selContrato) : '';
         marcarTiposServico();
-        ['rel-contrato', 'rel-ponto', 'rel-categoria', 'rel-problema',
+        ['rel-ponto', 'rel-categoria', 'rel-problema',
          'rel-causa', 'rel-equipamento', 'rel-status'].forEach((id) => {
           const entrada = elemento(id);
           if (entrada) entrada.value = '';

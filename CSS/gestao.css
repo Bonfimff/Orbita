@@ -518,6 +518,7 @@
   font-size: 14px;
 }
 .func-filtros label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #555; }
+.func-filtros select { height: 38px; padding: 0 10px; border: 1px solid #ddd8cf; border-radius: 8px; font: inherit; font-size: 14px; background: #fff; }
 
 /* ===== Mapa da operação (Painel Geral) ===== */
 .pg-mapa-cabecalho { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }

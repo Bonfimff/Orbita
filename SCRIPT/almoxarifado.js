@@ -598,12 +598,12 @@ document.addEventListener('DOMContentLoaded', function () {
       const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
       const html = (lista.length === 1 ? '' : '<option value="">Todos os contratos</option>')
         + lista.map((c) => `<option value="${c.id}">${esc(c.nome)}</option>`).join('');
-      const salvo = localStorage.getItem('kernel_estoque_contrato') || '';
-      selects.forEach((sel) => {
-        sel.innerHTML = html;
-        if ([...sel.options].some((o) => o.value === salvo)) sel.value = salvo;
-        sel.disabled = lista.length <= 1;
-      });
+      // Começa num contrato (regra do geral.js: o último escolhido em
+      // qualquer tela, ou o primeiro); Painel e Consulta ficam iguais.
+      selects.forEach((sel) => { sel.innerHTML = html; sel.disabled = lista.length <= 1; });
+      const inicial = window.ContratoPadrao ? window.ContratoPadrao.aplicar(selects[0])
+        : (lista[0] ? String(lista[0].id) : '');
+      selects.forEach((sel) => { sel.value = inicial; });
       window.EstoqueContrato._pronto = true;
       if (window.EstoqueContrato.valor() !== '') window.EstoqueContrato.recarregar();
     } catch (e) {
@@ -657,7 +657,7 @@ document.addEventListener('DOMContentLoaded', function () {
   document.addEventListener('change', (e) => {
     const sel = e.target.closest && e.target.closest('.estoque-contrato-seletor');
     if (!sel) return;
-    localStorage.setItem('kernel_estoque_contrato', sel.value);
+    if (sel.value && window.ContratoPadrao) window.ContratoPadrao.guardar(sel.value, sel.selectedOptions[0].textContent);
     document.querySelectorAll('.estoque-contrato-seletor').forEach((s) => { s.value = sel.value; });
     window.EstoqueContrato.recarregar();
   });

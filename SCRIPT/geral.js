@@ -1875,6 +1875,49 @@ document.addEventListener('DOMContentLoaded', function () {
 
   window.popularChecklistContratos = popularChecklistContratos;
   window.coletarContratosSelecionados = coletarContratosSelecionados;
+
+  //---------------------------------------------------- seletor de contrato
+  // Regra única dos seletores de contrato do sistema: sempre começam com um
+  // contrato escolhido - o último que a pessoa escolheu em qualquer tela, ou o
+  // primeiro da lista. "Todos os contratos" é opção só para quem tem mais de
+  // um, e não fica guardado (a próxima tela volta a abrir num contrato).
+  const CHAVE_CONTRATO = 'kernel_contrato_atual';
+  const ContratoPadrao = {
+    listar: obterContratosCache,
+    lido() {
+      try { return JSON.parse(localStorage.getItem(CHAVE_CONTRATO)) || {}; } catch (e) { return {}; }
+    },
+    guardar(id, nome) {
+      if (id || nome) localStorage.setItem(CHAVE_CONTRATO, JSON.stringify({ id: String(id || ''), nome: String(nome || '').trim() }));
+    },
+    // Marca no <select> o contrato guardado (pelo valor ou pelo nome) ou o
+    // primeiro contrato. Devolve o valor marcado.
+    aplicar(select) {
+      if (!select) return '';
+      const opcoes = Array.from(select.options).filter(o => o.value !== '');
+      if (!opcoes.length) return select.value;
+      const s = ContratoPadrao.lido();
+      const achada = opcoes.find(o => (s.id && o.value === s.id) || (s.nome && o.textContent.trim() === s.nome)) || opcoes[0];
+      select.value = achada.value;
+      return achada.value;
+    },
+    // Guarda a escolha quando a pessoa troca de contrato.
+    lembrar(select) {
+      if (!select || select.dataset.contratoLembrar) return;
+      select.dataset.contratoLembrar = '1';
+      select.addEventListener('change', () => {
+        const o = select.selectedOptions[0];
+        if (o && o.value !== '') ContratoPadrao.guardar(o.value, o.textContent);
+      });
+    },
+    // Opções de um seletor de filtro: "Todos os contratos" (só com mais de um) e os contratos.
+    opcoes(contratos, valorDe, nomeDe) {
+      const lista = contratos || [];
+      return (lista.length > 1 ? '<option value="">Todos os contratos</option>' : '')
+        + lista.map(c => '<option value="' + escaparHtmlContratos(valorDe(c)) + '">' + escaparHtmlContratos(nomeDe(c)) + '</option>').join('');
+    },
+  };
+  window.ContratoPadrao = ContratoPadrao;
 })();
 
 

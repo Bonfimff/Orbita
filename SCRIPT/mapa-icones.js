@@ -421,7 +421,8 @@
   function filtrado(mapa, m) {
     if ((mapa._miOcultos || {})[m._miTipo]) return true;
     const c = mapa._miContrato;
-    return !!c && !(m._miContratos || []).includes(c);
+    // Sem contrato (geral) aparece em qualquer contrato.
+    return !!c && (m._miContratos || []).length > 0 && !m._miContratos.includes(c);
   }
 
   // Centraliza mostrando todas as bases visíveis; sem bases, tudo o que estiver visível.
@@ -595,7 +596,15 @@
           const esc = (n) => String(n).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
           // Um contrato só: sem "Todos os contratos", mostra o nome dele (sem filtrar nada).
           if (nomes.length === 1) { selContrato.innerHTML = `<option value="">${esc(nomes[0])}</option>`; selContrato.disabled = true; }
-          else selContrato.insertAdjacentHTML('beforeend', nomes.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join(''));
+          else {
+            selContrato.insertAdjacentHTML('beforeend', nomes.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join(''));
+            // Começa num contrato (regra do geral.js); "Todos" continua como opção.
+            if (window.ContratoPadrao) {
+              window.ContratoPadrao.aplicar(selContrato);
+              window.ContratoPadrao.lembrar(selContrato);
+              selContrato.dispatchEvent(new Event('change'));
+            }
+          }
           selContrato.hidden = !nomes.length;
         });
         selContrato.addEventListener('change', () => {

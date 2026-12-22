@@ -15,6 +15,7 @@
   const el = (id) => document.getElementById(id);
   const estado = { periodo: '30d', inicio: '', fim: '', placa: '', contrato: '', tipo: '' };
   let ultimo = null;
+  let contratosFrota = null;   // lista da primeira carga (sem filtro de contrato)
   let carregado = false;
 
   const moeda = (v) => 'R$ ' + (Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -94,7 +95,17 @@
     ultimo = dados;
 
     preencherSelect('frota-rel-placa', dados.filtros.placas, (v) => ({ valor: v.placa, texto: v.placa + ' · ' + v.modelo }));
-    preencherSelect('frota-rel-contrato', dados.filtros.contratos, (c) => ({ valor: c, texto: c }));
+    // Contrato: começa num contrato (regra do geral.js); "Todos" só com mais de um.
+    if (!contratosFrota) {
+      contratosFrota = dados.filtros.contratos || [];
+      const sel = el('frota-rel-contrato');
+      if (sel && window.ContratoPadrao) {
+        sel.innerHTML = window.ContratoPadrao.opcoes(contratosFrota, (c) => c, (c) => c);
+        window.ContratoPadrao.aplicar(sel);
+        window.ContratoPadrao.lembrar(sel);
+        if (sel.value !== estado.contrato) { estado.contrato = sel.value; carregar(); return; }
+      }
+    }
     preencherSelect('frota-rel-tipo', dados.filtros.tipos, (t) => ({ valor: t, texto: t }));
 
     el('frota-rel-periodo').textContent = api.dataCurta(dados.periodo.inicio) + ' a ' + api.dataCurta(dados.periodo.fim);
@@ -170,7 +181,10 @@
       el(id).addEventListener('change', () => { estado[campo] = el(id).value; carregar(); });
     });
     el('frota-rel-limpar').addEventListener('click', () => {
-      ['placa', 'contrato', 'tipo'].forEach((c) => { estado[c] = ''; el('frota-rel-' + c).value = ''; });
+      ['placa', 'tipo'].forEach((c) => { estado[c] = ''; el('frota-rel-' + c).value = ''; });
+      // Limpar volta ao contrato padrão, não para "Todos".
+      const sel = el('frota-rel-contrato');
+      if (window.ContratoPadrao && sel) estado.contrato = window.ContratoPadrao.aplicar(sel);
       carregar();
     });
     if (window.ExportarTabela) window.ExportarTabela.ligar('#frota-rel-tabela', {

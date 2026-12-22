@@ -45,6 +45,26 @@
     return '<tr><td colspan="7" style="padding:0.75rem;">' + escapar(texto) + '</td></tr>';
   }
 
+  // Seletor de contrato (regra do geral.js: começa num contrato; "Todos os
+  // contratos" só para quem tem mais de um).
+  function montarSeletorContrato() {
+    const sel = el('bases-contrato');
+    if (!sel || sel.dataset.pronto || !window.ContratoPadrao) return;
+    sel.dataset.pronto = '1';
+    sel.innerHTML = window.ContratoPadrao.opcoes(contratos, (c) => c.id, (c) => c.nome);
+    window.ContratoPadrao.aplicar(sel);
+    window.ContratoPadrao.lembrar(sel);
+    sel.disabled = contratos.length <= 1;
+    sel.hidden = !contratos.length;
+  }
+
+  // Base sem contrato (geral) aparece em qualquer contrato.
+  function doContrato(b) {
+    const id = el('bases-contrato') ? el('bases-contrato').value : '';
+    const ids = b.contratos_ids || [];
+    return !id || !ids.length || ids.some((x) => String(x) === id);
+  }
+
   async function carregar() {
     const tbody = document.querySelector('#tabela-bases tbody');
     if (!tbody) return;
@@ -52,17 +72,19 @@
       if (!contratos.length) {
         contratos = (await buscarJson('/contratos')).contratos || [];
       }
+      montarSeletorContrato();
       const parametros = new URLSearchParams({ limite: 500 });
       const busca = (el('bases-busca').value || '').trim();
       if (busca) parametros.set('busca', busca);
       if (el('bases-mostrar-inativas').checked) parametros.set('incluir_inativos', 1);
       const dados = await buscarJson('/pontos-atendimento?' + parametros.toString());
       bases = dados.dados || dados.itens || (Array.isArray(dados) ? dados : []);
-      if (!bases.length) {
-        tbody.innerHTML = linhaCarregando(busca ? 'Nenhuma base encontrada.' : 'Nenhuma base cadastrada.');
+      const lista = bases.filter(doContrato);
+      if (!lista.length) {
+        tbody.innerHTML = linhaCarregando(busca || bases.length ? 'Nenhuma base encontrada.' : 'Nenhuma base cadastrada.');
         return;
       }
-      tbody.innerHTML = bases.map((b) => `
+      tbody.innerHTML = lista.map((b) => `
         <tr data-base-id="${b.id}" class="linha-clicavel" tabindex="0" title="Ver base">
           <td><strong>${escapar(b.codigo)}</strong>${b.nome ? '<br><small>' + escapar(b.nome) + '</small>' : ''}</td>
           <td>${escapar(b.endereco || '-')}</td>
@@ -108,6 +130,7 @@
       temporizador = setTimeout(carregar, 350);
     });
     el('bases-mostrar-inativas').addEventListener('change', carregar);
+    if (el('bases-contrato')) el('bases-contrato').addEventListener('change', carregar);
 
     const tbody = document.querySelector('#tabela-bases tbody');
     tbody.addEventListener('click', (e) => {

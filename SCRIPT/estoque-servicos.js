@@ -60,6 +60,8 @@
     if (filtro) {
       filtro.innerHTML = (contratos.length > 1 ? '<option value="">Todos os contratos</option>' : '') + opcoes;
       filtro.disabled = contratos.length <= 1;
+      // Começa num contrato (regra do geral.js).
+      if (window.ContratoPadrao) { window.ContratoPadrao.aplicar(filtro); window.ContratoPadrao.lembrar(filtro); }
     }
     const form = $('serv-contrato');
     if (form) form.innerHTML = '<option value="">Geral (qualquer contrato)</option>' + opcoes;
