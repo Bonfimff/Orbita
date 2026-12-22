@@ -112,8 +112,29 @@
       chamados: Number(b.total_ocorrencias || 0), ultimaOcorrencia: b.ultima_ocorrencia,
     }, {
       contexto: { tipo: 'base', id: b.id },
-      acoes: [{ rotulo: 'Editar', href: 'cadastros.html#base-' + b.id }],
+      acoes: [
+        { rotulo: 'Editar', href: 'cadastros.html#base-' + b.id },
+        { rotulo: 'Excluir', perigo: true, permissao: 'os_bases:excluir', aoClicar: () => excluir(b) },
+      ],
     });
+  }
+
+  // Apaga de vez. Base com O.S. ou equipamento o servidor só desativa (a
+  // mensagem que volta diz qual dos dois aconteceu).
+  async function excluir(b) {
+    if (!confirm('Excluir a base ' + b.codigo + '? Esta ação não pode ser desfeita.')) return;
+    const avisar = (texto, tipo) => window.CadastrosForm && window.CadastrosForm.feedback('bases-feedback', texto, tipo);
+    try {
+      const resposta = await fetch(window.apiUrl('/bases/' + encodeURIComponent(b.codigo)), { method: 'DELETE', headers: cabecalhos() });
+      const dados = await resposta.json().catch(() => ({}));
+      if (!resposta.ok || dados.status !== 'ok') throw new Error(dados.mensagem || 'Falha ao excluir a base.');
+      window.FichaBase.fechar();
+      avisar(b.codigo + ': ' + (dados.mensagem || 'Base excluída.'), 'ok');
+      await carregar();
+    } catch (erro) {
+      window.FichaBase.fechar();
+      avisar(erro.message || 'Falha ao excluir a base.', 'erro');
+    }
   }
 
   function carregarUmaVez() {
