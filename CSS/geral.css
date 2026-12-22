@@ -792,6 +792,23 @@ button[type="submit"]:hover, .btn-primario:hover {
   border-radius: 4px;
 }
 
+/* Conteúdo do painel (resumo da tela) ocupa a largura toda do painel. */
+.sidebar-right #sidebar-content {
+  align-self: stretch;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.sidebar-right #sidebar-content > ul,
+.sidebar-right #sidebar-contexto > ul {
+  width: 100%;
+}
+
+.sidebar-right #sidebar-content > h4,
+.sidebar-right #sidebar-contexto > h4 {
+  text-align: center;
+}
+
 /* Lista de mensagens no painel lateral */
 .sidebar-right ul {
   list-style-type: none;
