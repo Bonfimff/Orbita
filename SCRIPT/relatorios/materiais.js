@@ -139,6 +139,52 @@
     }
   }
 
+  // Cadastro completo: todos os materiais (produtos do estoque) e todos os
+  // serviços ativos do contrato escolhido, usados ou não no período.
+  async function exportarCadastro() {
+    const botao = elemento('rel-cadastro-exportar');
+    const exp = window.RelatoriosExportar;
+    const original = botao.textContent;
+    botao.disabled = true;
+    botao.textContent = 'Gerando...';
+    try {
+      const contrato = (filtros.parametros() || {}).contrato_id;
+      const [respProdutos, servicos] = await Promise.all([
+        api.enviar('produtos/consultar', 'POST', {}),
+        api.buscar('/servicos', contrato ? { contrato_id: contrato } : {}, 'cadastro-servicos'),
+      ]);
+      const produtos = ((respProdutos && respProdutos.produtos) || [])
+        .slice().sort((a, b) => String(a.nome_produto || '').localeCompare(String(b.nome_produto || ''), 'pt-BR'));
+      const texto = (v) => (v == null || v === '' ? '-' : String(v));
+      const blocos = [{ tipo: 'titulo', texto: 'Materiais cadastrados' }];
+      blocos.push(produtos.length ? {
+        tipo: 'tabela',
+        cabecalho: ['Código', 'Material', 'Categoria', 'Unidade', 'Saldo'],
+        linhas: produtos.map((p) => [texto(p.codigo), texto(p.nome_produto), texto(p.categoria),
+          texto(p.unidade_medida), api.numero(p.quantidade || 0)]),
+      } : { tipo: 'texto', texto: 'Nenhum material cadastrado.' });
+      blocos.push({ tipo: 'titulo', texto: 'Serviços cadastrados' });
+      blocos.push((servicos || []).length ? {
+        tipo: 'tabela',
+        cabecalho: ['Código', 'Serviço', 'Unidade', 'Contrato', 'Materiais do serviço'],
+        linhas: servicos.map((s) => [texto(s.codigo), texto(s.nome), texto(s.unidade), s.contrato || 'Todos',
+          (s.materiais || []).map((m) => m.produto).join(', ') || '-']),
+      } : { tipo: 'texto', texto: 'Nenhum serviço cadastrado.' });
+      const nomeContrato = contrato ? (elemento('rel-contrato')?.selectedOptions[0]?.textContent || '').trim() : '';
+      await exp.previa({
+        titulo: 'Cadastro de materiais e serviços',
+        subtitulo: qtd(produtos.length, 'material', 'materiais') + ' e ' + qtd((servicos || []).length, 'serviço', 'serviços')
+          + (nomeContrato ? ' · ' + nomeContrato : ''),
+        blocos,
+      }, elemento('rel-lista-formato').value);
+    } catch (erro) {
+      alert(erro.message || 'Não foi possível gerar o cadastro.');
+    } finally {
+      botao.disabled = false;
+      botao.textContent = original;
+    }
+  }
+
   // Ícone de baixar planilha em cada tabela da aba.
   function ligarDownloads() {
     if (!window.ExportarTabela) return;
@@ -156,6 +202,7 @@
     if (!elemento('materiais')) return;
     ligarDownloads();
     elemento('rel-lista-exportar')?.addEventListener('click', exportarLista);
+    elemento('rel-cadastro-exportar')?.addEventListener('click', exportarCadastro);
     let carregado = false;
     const ativa = () => document.querySelector('.tab-content.active')?.id === 'materiais';
     document.querySelectorAll('.tab-btn[data-tab]').forEach((b) => b.addEventListener('click', () => setTimeout(() => {
