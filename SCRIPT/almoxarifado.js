@@ -415,17 +415,21 @@ document.addEventListener('DOMContentLoaded', function () {
   async function renderSidebar() {
     if (!sidebarContent) return;
     const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    // Item clicável (contexto/painel.js): abre a Consulta de produtos já filtrada.
+    const consulta = (texto, campos) => ({ texto, filtro: { campos: Object.assign({ 'tipo-busca': 'produtos', 'busca-texto-produto': '', 'situacao-produto-consulta': '' }, campos) } });
+    const li = (item) => typeof item === 'string' ? `<li>${item}</li>`
+      : `<li class="ctx-link" role="link" tabindex="0" data-href="almoxarifado.html#busca" data-filtro="${encodeURIComponent(JSON.stringify(item.filtro))}">${item.texto}</li>`;
     const montar = (alertas, resumo, final) => {
       // Se a lateral passou a mostrar outra coisa (ex.: prévia da retirada), não sobrescreve.
       if (final && !sidebarContent.querySelector('[data-resumo-estoque]')) return;
       sidebarContent.innerHTML = `
         <div class="sidebar-section" data-resumo-estoque>
           <h3>Status do Sistema</h3>
-          <ul>${alertas.length ? alertas.map((t) => `<li>${t}</li>`).join('') : '<li>Nenhum alerta no momento.</li>'}</ul>
+          <ul>${alertas.length ? alertas.map(li).join('') : '<li>Nenhum alerta no momento.</li>'}</ul>
         </div>
         <div class="sidebar-section">
           <h3>Resumo</h3>
-          <ul>${resumo.map((t) => `<li>${t}</li>`).join('')}</ul>
+          <ul>${resumo.map(li).join('')}</ul>
         </div>
       `;
     };
@@ -454,20 +458,20 @@ document.addEventListener('DOMContentLoaded', function () {
       const vencendo = itens.filter((p) => { const d = dataValida(p.data_validade); return d && d >= hoje && d <= limite; });
       const vencidos = itens.filter((p) => { const d = dataValida(p.data_validade); return d && d < hoje && num(p.quantidade) > 0; });
       const unidades = itens.reduce((t, p) => t + num(p.quantidade), 0);
-      const alertas = criticos.slice(0, 3).map((p) => `Estoque crítico: ${esc(p.nome_produto)} - Qtde: ${num(p.quantidade)}`);
-      if (criticos.length > 3) alertas.push(`+ ${criticos.length - 3} item(ns) no estoque mínimo`);
-      if (vencidos.length) alertas.push(`${vencidos.length} item(ns) vencido(s) com saldo`);
+      const alertas = criticos.slice(0, 3).map((p) => consulta(`Estoque crítico: ${esc(p.nome_produto)} - Qtde: ${num(p.quantidade)}`, { 'busca-texto-produto': p.nome_produto || '' }));
+      if (criticos.length > 3) alertas.push(consulta(`+ ${criticos.length - 3} item(ns) no estoque mínimo`, { 'situacao-produto-consulta': 'minimo' }));
+      if (vencidos.length) alertas.push(consulta(`${vencidos.length} item(ns) vencido(s) com saldo`, { 'situacao-produto-consulta': 'vencidos' }));
       const resumo = [
-        `Itens cadastrados: ${itens.length}`,
-        `Unidades em estoque: ${unidades.toLocaleString('pt-BR')}`,
-        `Sem saldo: ${zerados.length}`,
-        `Vencendo em 30 dias: ${vencendo.length}`,
+        consulta(`Itens cadastrados: ${itens.length}`, {}),
+        consulta(`Unidades em estoque: ${unidades.toLocaleString('pt-BR')}`, { 'situacao-produto-consulta': 'com-saldo' }),
+        consulta(`Sem saldo: ${zerados.length}`, { 'situacao-produto-consulta': 'sem-saldo' }),
+        consulta(`Vencendo em 30 dias: ${vencendo.length}`, { 'situacao-produto-consulta': 'vencendo' }),
       ];
       renderSidebar.cache = { em: Date.now(), alertas, resumo };
       montar(alertas, resumo, true);
       // Card "Alertas" do Painel: os mesmos alertas, do contrato escolhido.
       const cardAlertas = document.querySelector('#alertas-info ul');
-      if (cardAlertas) cardAlertas.innerHTML = alertas.length ? alertas.map((t) => `<li>${t}</li>`).join('') : '<li>Nenhum alerta no momento.</li>';
+      if (cardAlertas) cardAlertas.innerHTML = alertas.length ? alertas.map((a) => `<li>${a.texto || a}</li>`).join('') : '<li>Nenhum alerta no momento.</li>';
     } catch (e) {
       console.error('Resumo do estoque:', e);
       montar([], ['Não foi possível carregar o resumo.'], true);
@@ -711,6 +715,9 @@ document.addEventListener('DOMContentLoaded', function () {
         tabelaProdutos.innerHTML = '';
         data.produtos.forEach(produto => {
           const row = document.createElement('tr');
+          row.dataset.qtd = String(Number(produto.quantidade) || 0);
+          row.dataset.minimo = String(Number(produto.estoque_minimo) || 0);
+          row.dataset.validade = (String(produto.data_validade || '').match(/\d{4}-\d{2}-\d{2}/) || [''])[0];
           // Todas as células são desenhadas; atualizarColunas esconde as desmarcadas
           // (desenhar só algumas desalinhava as colunas com o cabeçalho).
           const colunaVisivel = () => true;
@@ -791,6 +798,21 @@ document.addEventListener('DOMContentLoaded', function () {
     const nomeFiltro = document.getElementById('nome-produto-consulta')?.value.trim().toLowerCase() || '';
     const codigoFiltro = document.getElementById('codigo-produto-consulta')?.value.trim().toLowerCase() || '';
     const categoriaFiltro = document.getElementById('categoria-produto-consulta')?.value.toLowerCase() || '';
+    const situacaoFiltro = document.getElementById('situacao-produto-consulta')?.value || '';
+    const hojeIso = new Date().toISOString().slice(0, 10);
+    const em30Iso = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+    const passaSituacao = (linha) => {
+      const qtd = Number(linha.dataset.qtd || 0), minimo = Number(linha.dataset.minimo || 0), val = linha.dataset.validade || '';
+      const validaReal = val && val > '1900-01-01';
+      switch (situacaoFiltro) {
+        case 'minimo': return minimo > 0 && qtd <= minimo;
+        case 'sem-saldo': return qtd <= 0;
+        case 'com-saldo': return qtd > 0;
+        case 'vencendo': return validaReal && val >= hojeIso && val <= em30Iso;
+        case 'vencidos': return validaReal && val < hojeIso && qtd > 0;
+        default: return true;
+      }
+    };
     
     const tabelaProdutos = document.querySelector('#Lista-dos-produtos tbody');
     if (!tabelaProdutos) return;
@@ -809,7 +831,7 @@ document.addEventListener('DOMContentLoaded', function () {
       const passaCodigo = !codigoFiltro || codigo.includes(codigoFiltro);
       const passaCategoria = !categoriaFiltro || categoria === categoriaFiltro || categoriaFiltro === '';
       
-      const correspondente = passaNome && passaCodigo && passaCategoria;
+      const correspondente = passaNome && passaCodigo && passaCategoria && passaSituacao(linha);
       
       if (correspondente) {
         linha.style.display = '';
@@ -820,7 +842,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     
     // Se nenhuma linha corresponder, mostra mensagem
-    if (totalVisivel === 0 && (nomeFiltro || codigoFiltro || categoriaFiltro)) {
+    if (totalVisivel === 0 && (nomeFiltro || codigoFiltro || categoriaFiltro || situacaoFiltro)) {
       const mensagem = document.getElementById('mensagem-filtro-vazio') || document.createElement('div');
       if (!document.getElementById('mensagem-filtro-vazio')) {
         mensagem.id = 'mensagem-filtro-vazio';
@@ -844,6 +866,7 @@ document.addEventListener('DOMContentLoaded', function () {
   document.getElementById('nome-produto-consulta')?.addEventListener('input', filtrarTabelaProdutos);
   document.getElementById('codigo-produto-consulta')?.addEventListener('input', filtrarTabelaProdutos);
   document.getElementById('categoria-produto-consulta')?.addEventListener('change', filtrarTabelaProdutos);
+  document.getElementById('situacao-produto-consulta')?.addEventListener('change', filtrarTabelaProdutos);
 
   // Lógica unificada de busca para o formulário principal
   const formBusca = document.getElementById('form-busca') || document.getElementById('form-produtos-consulta');

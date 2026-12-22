@@ -14,6 +14,15 @@
     return api.numero(valor || 0);
   }
 
+  // Destinos do clique (painel.js): consulta de O.S. filtrada e lista de usuários filtrada.
+  const osStatus = (status) => ({ href: 'ordens.html#busca', filtro: { campos: { 'busca-os-status': status }, acionar: 'btn-buscar-os' } });
+  const usuarios = (texto) => ({ href: 'gestao.html#usuarios', filtro: { clicar: '#usuarios-subabas [data-usu="usuarios"]', tabela: { alvo: '#tabela-usuarios', texto: texto } } });
+  const DESTINOS_PAINEL = {
+    abertas: osStatus('Aberta'), em_execucao: osStatus('grupo:execucao'),
+    pendentes: osStatus('Aguardando Despacho de Equipamentos'), encerradas_30d: osStatus('grupo:encerradas'),
+    problemas_recorrentes: { href: 'relatorios.html#ranking' },
+  };
+
   async function contextoPainelGeral() {
     CP.carregando('Contexto Operacional');
     try {
@@ -29,7 +38,7 @@
       rotulos.forEach(([campo, rotulo]) => {
         if (kpis[campo] === undefined || kpis[campo] === null) return;
         algumIndicador = true;
-        blocos.push({ tipo: 'kpi', rotulo: rotulo, valor: numero(kpis[campo]) });
+        blocos.push(Object.assign({ tipo: 'kpi', rotulo: rotulo, valor: numero(kpis[campo]) }, DESTINOS_PAINEL[campo] || {}));
       });
 
       if (dados.alertas && dados.alertas.length) {
@@ -37,9 +46,9 @@
         blocos.push({ tipo: 'titulo', texto: 'Atenção' });
         dados.alertas.forEach((a) => {
           if (a.tipo === 'bases_com_alerta') {
-            blocos.push({ tipo: 'alerta', texto: numero(a.total) + ' base(s) com equipamento em atenção' });
+            blocos.push({ tipo: 'alerta', texto: numero(a.total) + ' base(s) com equipamento em atenção', href: 'ordens.html#bases' });
           } else if (a.tipo === 'os_atrasada') {
-            blocos.push({ tipo: 'alerta', texto: numero(a.total) + ' O.S. aberta(s) há mais de 24h' });
+            blocos.push(Object.assign({ tipo: 'alerta', texto: numero(a.total) + ' O.S. aberta(s) há mais de 24h' }, osStatus('Aberta')));
           }
         });
       }
@@ -62,17 +71,18 @@
       const d = await CP.buscar('/contexto/usuarios');
       const blocos = [
         { tipo: 'titulo', texto: 'Usuários' },
-        { tipo: 'kpi', rotulo: 'Cadastrados', valor: numero(d.total) },
-        { tipo: 'kpi', rotulo: 'Administradores', valor: numero(d.administradores) },
-        { tipo: 'kpi', rotulo: 'Demais usuários', valor: numero(d.demais) },
+        Object.assign({ tipo: 'kpi', rotulo: 'Cadastrados', valor: numero(d.total) }, usuarios('')),
+        Object.assign({ tipo: 'kpi', rotulo: 'Administradores', valor: numero(d.administradores) },
+          (d.perfis_admin || []).length ? usuarios(d.perfis_admin.join(' | ')) : usuarios('')),
+        Object.assign({ tipo: 'kpi', rotulo: 'Demais usuários', valor: numero(d.demais) }, usuarios('')),
       ];
       const alertas = [];
-      if (d.sem_perfil) alertas.push(numero(d.sem_perfil) + ' usuário(s) sem perfil');
-      if (d.sem_contrato) alertas.push(numero(d.sem_contrato) + ' usuário(s) sem contrato vinculado');
+      if (d.sem_perfil) alertas.push([numero(d.sem_perfil) + ' usuário(s) sem perfil', 'Sem perfil vinculado']);
+      if (d.sem_contrato) alertas.push([numero(d.sem_contrato) + ' usuário(s) sem contrato vinculado', '']);
       if (alertas.length) {
         blocos.push({ tipo: 'separador' });
         blocos.push({ tipo: 'titulo', texto: 'Atenção' });
-        alertas.forEach((texto) => blocos.push({ tipo: 'alerta', texto }));
+        alertas.forEach(([texto, busca]) => blocos.push(Object.assign({ tipo: 'alerta', texto }, usuarios(busca))));
       }
       CP.render({ titulo: 'Contexto Operacional', blocos });
     } catch (erro) {
@@ -89,7 +99,7 @@
         { tipo: 'kpi', rotulo: 'Perfis cadastrados', valor: numero((d.perfis || []).length) },
       ];
       (d.perfis || []).forEach((p) => {
-        blocos.push({ tipo: 'kpi', rotulo: p.nome, valor: numero(p.total_usuarios) + ' usuário(s)' });
+        blocos.push(Object.assign({ tipo: 'kpi', rotulo: p.nome, valor: numero(p.total_usuarios) + ' usuário(s)' }, usuarios(p.nome)));
       });
       if (d.sem_perfil) {
         blocos.push({ tipo: 'separador' });

@@ -93,6 +93,11 @@
   // Item com destino (bloco.href): a linha toda leva à tela ligada a ele.
   function comLink(bloco) {
     const linha = linhaBloco(bloco);
+    // Item que abre outro resumo no próprio painel (ex.: as O.S. de uma base).
+    if (linha && bloco.registro && bloco.registro.tipo) {
+      return linha.replace(/^<li class="([^"]*)"/, '<li class="$1 ctx-link" role="link" tabindex="0" data-registro="'
+        + encodeURIComponent(JSON.stringify(bloco.registro)) + '"');
+    }
     if (!bloco.href || !linha || !/^[\w.-]+\.html(#[\w-]*)?$|^#[\w-]+$/.test(bloco.href)) return linha;
     const filtro = bloco.filtro ? ' data-filtro="' + encodeURIComponent(JSON.stringify(bloco.filtro)) + '"' : '';
     return linha.replace(/^<li class="([^"]*)"/, '<li class="$1 ctx-link" role="link" tabindex="0" data-href="' + escapar(bloco.href) + '"' + filtro);
@@ -104,6 +109,8 @@
 
   function aplicarFiltro(filtro) {
     const campos = (filtro && filtro.campos) || {};
+    // Sub-aba onde fica a lista (ex.: Usuários dentro de Gestão › Usuários).
+    if (filtro && filtro.clicar) document.querySelector(filtro.clicar)?.click();
     const definir = () => Object.keys(campos).forEach((id) => {
       const el = document.getElementById(id);
       if (!el) return;
@@ -114,6 +121,15 @@
     });
     definir();
     if (filtro.acionar) document.getElementById(filtro.acionar)?.click();
+    // Tabela sem campo próprio: usa a busca do painel Filtros dela (filtros-tabela.js).
+    if (filtro.tabela && window.FiltrosTabela && window.FiltrosTabela.buscar) {
+      let tentativas = 0;
+      const tentar = () => {
+        if (window.FiltrosTabela.buscar(filtro.tabela.alvo, filtro.tabela.texto || '') || ++tentativas > 20) return;
+        setTimeout(tentar, 300);
+      };
+      tentar();
+    }
     // Listas que carregam depois (ex.: troca do "Buscar em"): aplica a busca de texto de novo.
     setTimeout(() => Object.keys(campos).forEach((id) => {
       const el = document.getElementById(id);
@@ -142,14 +158,23 @@
     try { return item.dataset.filtro ? JSON.parse(decodeURIComponent(item.dataset.filtro)) : null; } catch (e) { return null; }
   }
 
-  const SELETOR_ITEM = '#sidebar-content li.ctx-link[data-href], .sino-painel-corpo li.ctx-link[data-href]';
+  const SELETOR_ITEM = '#sidebar-content li.ctx-link, .sino-painel-corpo li.ctx-link';
+  function acionarItem(item) {
+    if (item.dataset.registro) {
+      let registro = null;
+      try { registro = JSON.parse(decodeURIComponent(item.dataset.registro)); } catch (e) { return; }
+      document.dispatchEvent(new CustomEvent('kernel:registro-contexto', { detail: registro }));
+      return;
+    }
+    if (item.dataset.href) irPara(item.dataset.href, filtroDo(item));
+  }
   document.addEventListener('click', (e) => {
     const item = e.target.closest && e.target.closest(SELETOR_ITEM);
-    if (item) irPara(item.dataset.href, filtroDo(item));
+    if (item) acionarItem(item);
   });
   document.addEventListener('keydown', (e) => {
     const item = e.key === 'Enter' && e.target.closest && e.target.closest(SELETOR_ITEM);
-    if (item) irPara(item.dataset.href, filtroDo(item));
+    if (item) acionarItem(item);
   });
 
   // Chegou de outra página com filtro: aplica depois que a aba abriu.

@@ -2714,6 +2714,7 @@ async function buscarOrdens() {
   // "grupo:..." junta várias situações: busca todas e filtra aqui.
   const GRUPOS = {
     'grupo:execucao': ['Em Andamento', 'Em Deslocamento', 'Chegada no Local'],
+    'grupo:encerradas': ['Finalizada', 'Cancelada'],
     'grupo:pendentes': ['Aberta', 'Em Andamento', 'Em Deslocamento', 'Chegada no Local', 'Aguardando Despacho de Equipamentos'],
   };
   const grupo = GRUPOS[status];

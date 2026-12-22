@@ -167,7 +167,11 @@
     const termo = campo ? campo.value.trim().toLowerCase() : '';
     const raiz = grupo.alvoEl.tagName === 'TABLE' ? grupo.alvoEl : grupo.alvoEl;
     const linhas = grupo.itens ? qq(grupo.itens, raiz) : qq('tbody > tr, .rel-cards > li', raiz.tagName === 'TABLE' ? raiz.parentNode : raiz);
-    linhas.forEach((l) => l.classList.toggle('tf-oculta', Boolean(termo) && !l.textContent.toLowerCase().includes(termo)));
+    const termos = termo.split('|').map((t) => t.trim()).filter(Boolean);
+    linhas.forEach((l) => {
+      const texto = l.textContent.toLowerCase();
+      l.classList.toggle('tf-oculta', termos.length > 0 && !termos.some((t) => texto.includes(t)));
+    });
   }
 
   function temValor(grupo) {
@@ -223,5 +227,16 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(iniciar, 0));
   else setTimeout(iniciar, 0);
-  window.FiltrosTabela = { varrer, abrir: (sel) => { const g = grupos.find((x) => x.alvoEl.matches(sel)); if (g) alternar(g, true); } };
+  // buscar(sel, texto): preenche a busca rápida da tabela (painel lateral). false = tabela ainda não montada.
+  function buscar(sel, texto) {
+    varrer();
+    const g = grupos.find((x) => x.alvoEl.matches(sel));
+    const campo = g && g.painel.querySelector('.tf-busca input');
+    if (!campo || !g.alvoEl.querySelector('tbody tr[data-usuario-id], tbody tr[data-id], tbody tr td + td')) return false;
+    campo.value = texto;
+    aplicarBusca(g);
+    marcarAtivo(g);
+    return true;
+  }
+  window.FiltrosTabela = { varrer, buscar, abrir: (sel) => { const g = grupos.find((x) => x.alvoEl.matches(sel)); if (g) alternar(g, true); } };
 })();

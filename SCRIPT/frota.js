@@ -2496,7 +2496,9 @@
     const filtroStatus = document.getElementById('frota-gestao-status')?.value || '';
 
     const lista = (frotaVeiculosCache || []).filter(v => {
-      if (filtroStatus && situacaoOperacional(v) !== filtroStatus) return false;
+      if (filtroStatus === 'grupo:ativos') { if (situacaoOperacional(v) === 'Inativo') return false; }
+      else if (filtroStatus === 'grupo:mapa') { if (situacaoOperacional(v) === 'Inativo' || v.exibir_mapa === false || v.exibir_mapa === 0) return false; }
+      else if (filtroStatus && situacaoOperacional(v) !== filtroStatus) return false;
       if (!busca) return true;
       return [v.placa, v.modelo, v.marca].some(c => String(c || '').toLowerCase().includes(busca));
     });
