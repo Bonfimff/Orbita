@@ -373,7 +373,7 @@
       if (!caixa) {
         caixa = document.createElement('div');
         caixa.className = 'jor-cal-lateral';
-        lateral.appendChild(caixa);
+        (lateral.querySelector('.lateral-rolagem') || lateral).appendChild(caixa);
       }
       fecharCalendario();
       if (painel.parentNode !== caixa) caixa.appendChild(painel);

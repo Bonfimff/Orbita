@@ -749,7 +749,7 @@ button[type="submit"]:hover, .btn-primario:hover {
   height: calc(calc(100vh / var(--zv, 1)) - 60px); 
   background-color: #f9f9f9; 
   border-left: 2px solid var(--cor-destaque); 
-  overflow-y: auto; 
+  overflow: hidden; 
   z-index: var(--z-sidebar);
   padding: 10px; 
   display: flex;
@@ -779,6 +779,18 @@ button[type="submit"]:hover, .btn-primario:hover {
   width: 90%;
   border-top: 2px solid #ccc;
   margin: 10px auto;
+}
+
+/* Logo, previsão do tempo e linha ficam sempre à vista; só o que está abaixo
+   da linha (contrato e resumo) rola. */
+.sidebar-right > * { flex-shrink: 0; }
+.sidebar-right > .lateral-rolagem {
+  flex: 1 1 auto;
+  min-height: 0;
+  align-self: stretch;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 /* Títulos no painel lateral */

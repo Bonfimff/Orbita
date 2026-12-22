@@ -1932,7 +1932,7 @@ document.addEventListener('DOMContentLoaded', function () {
   // mostra só os dados dele (e os sem contrato). Trocar recarrega a página
   // para todas as abas e seletores seguirem o mesmo contrato.
   async function montarContratoPainel() {
-    const lugar = document.querySelector('.sidebar-right');
+    const lugar = document.querySelector('.sidebar-right .lateral-rolagem');
     if (!lugar || lugar.querySelector('.lateral-contrato') || !localStorage.getItem('token')) return;
     const contratos = await obterContratosCache();
     if (!contratos.length) return;
