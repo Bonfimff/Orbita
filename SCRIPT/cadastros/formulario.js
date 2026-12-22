@@ -22,7 +22,10 @@
     // de Atendimento), sem painel lateral sobreposto.
     if (contextoAtual && contextoAtual.embutido) {
       const alvo = elemento(contextoAtual.embutido);
-      alvo.querySelector('[data-form-titulo]').textContent = titulo;
+      // Cadastro novo: a aba já diz o que é; o título só aparece na edição.
+      const rotulo = alvo.querySelector('[data-form-titulo]');
+      rotulo.textContent = titulo;
+      rotulo.hidden = !registroAtual;
       alvo.appendChild(formulario);
       alvo.hidden = false;
       return;

@@ -31,6 +31,7 @@
       <button class="tab-btn" data-tab="funcionario" data-permissao="gestao_funcionarios:editar gestao_funcionarios:excluir" data-nav-label="Funcionários" data-nav-icone="usuarios">Funcionários</button>
       <button class="tab-btn" data-tab="contrato" data-nav-label="Contratos" data-nav-icone="agenda" data-permissao="gestao_contratos:editar gestao_contratos:excluir">Contratos</button>
       <button class="tab-btn" data-tab="locais" data-permissao="os_bases:editar os_bases:excluir" data-nav-label="Bases" data-nav-icone="mapa">Bases de Atendimento</button>
+      <button class="tab-btn" data-tab="regioes" data-permissao="analise_cadastros:excluir" data-nav-label="Regiões" data-nav-icone="mapa">Regiões</button>
       <button class="tab-btn" data-tab="estoques" data-nav-label="Estoques" data-nav-icone="cadastros" data-permissao="estoque_locais:editar estoque_locais:excluir">Estoques</button>
       <button class="tab-btn" data-tab="analise-operacional" data-permissao="analise_cadastros:ver estoque_cadastros:excluir" data-nav-label="Parâmetros" data-nav-icone="cadastros">Parâmetros</button>
     </div>
@@ -79,9 +80,6 @@
         <button type="button" class="top-tab2 ativo" data-param="param-os" data-permissao="analise_cadastros:excluir">Parâmetros de O.S.</button>
         <button type="button" class="top-tab2" data-param="param-estoque" data-permissao="estoque_cadastros:excluir">Parâmetros de Estoque</button>
       </div>
-
-      <p class="cad-form-embutido-dica">Para consultar, editar ou excluir os parâmetros existentes, abra
-        <a href="gestao.html#parametros">Gestão › Consulta › Parâmetros</a>.</p>
 
       <div id="param-os" class="param-subaba">
         <!-- Montado por cadastros/catalogos.js (mesma tela em O.S. e Gestão › Consulta) -->
@@ -392,16 +390,19 @@
       <h2 class="aba-legenda">Bases de Atendimento</h2>
       <hr class="aba-linha">
 
-      <div class="opcoes-abas cad-subabas" id="loc-subabas">
-        <button type="button" class="top-tab2 ativo" data-loc="pontos">Bases de Atendimento</button>
-        <button type="button" class="top-tab2" data-loc="regioes">Regiões</button>
-      </div>
-
-      <p class="cad-form-embutido-dica">Para consultar, editar ou excluir <span id="loc-dica-tipo">as bases</span> existentes, abra
-        <a id="loc-dica-link" href="gestao.html#bases">Gestão › Consulta › Bases de Atendimento</a>.</p>
       <div class="rel-feedback" id="loc-feedback" hidden></div>
-      <!-- Formulário de base/região, montado aqui pelo CadastrosForm (modo embutido). -->
+      <!-- Formulário de base, montado aqui pelo CadastrosForm (modo embutido). -->
       <div class="cad-form-embutido" id="loc-form-base" hidden>
+        <h3 class="cad-form-embutido-titulo" data-form-titulo></h3>
+      </div>
+    </div>
+
+    <!-- ===== ABA: REGIÕES (SCRIPT/cadastros/locais.js) ===== -->
+    <div id="regioes" class="tab-content" data-secao="Regiões">
+      <h2 class="aba-legenda">Regiões</h2>
+      <hr class="aba-linha">
+      <div class="rel-feedback" id="reg-feedback" hidden></div>
+      <div class="cad-form-embutido" id="reg-form" hidden>
         <h3 class="cad-form-embutido-titulo" data-form-titulo></h3>
       </div>
     </div>
@@ -411,8 +412,6 @@
       <h2 class="aba-legenda">Estoques</h2>
       <hr class="aba-linha">
 
-      <p class="cad-form-embutido-dica">Para consultar, editar ou desativar os estoques existentes, abra
-        <a href="gestao.html#estoques">Gestão › Consulta › Estoques</a>.</p>
       <div class="rel-feedback" id="est-feedback" hidden></div>
       <!-- Formulário do estoque, montado aqui pelo CadastrosForm (modo embutido). -->
       <div class="cad-form-embutido" id="est-form" hidden>
@@ -464,7 +463,7 @@
   <script src="../SCRIPT/ajuda/central.js?v=50"></script>
   <script src="../SCRIPT/gestao-nav.js?v=16"></script>
   <script src="../SCRIPT/relatorios/api.js?v=3"></script>
-  <script src="../SCRIPT/cadastros/formulario.js?v=9"></script>
+  <script src="../SCRIPT/cadastros/formulario.js?v=10"></script>
   <script src="../SCRIPT/cadastros/catalogos.js?v=6"></script>
   <script src="../SCRIPT/parametros-estoque.js?v=6"></script>
   <script src="../SCRIPT/cadastros/locais.js?v=12"></script>
@@ -478,7 +477,7 @@
   <script src="../SCRIPT/cadastros/funcionario-ficha.js?v=4"></script>
   <script src="../SCRIPT/cadastros/contrato.js?v=5"></script>
   <script src="../SCRIPT/contexto/painel.js?v=2"></script>
-  <script src="../SCRIPT/contexto/cadastros.js?v=5"></script>
+  <script src="../SCRIPT/contexto/cadastros.js?v=6"></script>
 
   <div id="info-modal" class="modal" style="display: none;">
     <div class="modal-content">

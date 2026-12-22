@@ -1,7 +1,7 @@
 //======================================================================================================
 // GESTÃO › CONSULTA › BASES DE ATENDIMENTO › REGIÕES
 // Lista das regiões; o clique abre a ficha, com Editar, Desativar e Excluir.
-// O cadastro fica em Cadastros › Bases de Atendimento › Regiões (#regiao).
+// O cadastro fica em Cadastros › Regiões (cadastros/locais.js).
 //======================================================================================================
 (function () {
   'use strict';

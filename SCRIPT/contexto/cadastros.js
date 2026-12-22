@@ -139,19 +139,9 @@
         if (tabId === 'analise-operacional') contextoExplicativo(EXPLICACOES['analise-operacional']);
         else if (tabId === 'ativos') contextoEquipamento(null);
         else if (tabId === 'estoques') contextoExplicativo(EXPLICACOES.estoques);
-        else if (tabId === 'locais') {
-          const subAtivo = document.querySelector('#loc-subabas .top-tab2.ativo');
-          if (subAtivo && subAtivo.dataset.loc === 'regioes') contextoRegiao(null);
-          else contextoBase(null);
-        }
+        else if (tabId === 'locais') contextoBase(null);
+        else if (tabId === 'regioes') contextoRegiao(null);
       });
-    });
-
-    document.getElementById('loc-subabas')?.addEventListener('click', (evento) => {
-      const botao = evento.target.closest('[data-loc]');
-      if (!botao) return;
-      if (botao.dataset.loc === 'regioes') contextoRegiao(null);
-      else contextoBase(null);
     });
 
     document.addEventListener('kernel:registro-selecionado', (evento) => {

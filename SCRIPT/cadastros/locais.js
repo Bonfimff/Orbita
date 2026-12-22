@@ -13,7 +13,7 @@
   const escapar = api.escaparHtml;
   const elemento = (id) => document.getElementById(id);
 
-  let telaAtual = 'pontos';
+  let telaAtual = 'pontos';   // ou 'regioes': cada uma é uma aba de Cadastros
   let regioes = [];
   let contratos = [];
   let carregado = false;
@@ -84,7 +84,7 @@
   async function salvarRegiao(dados) {
     // Regiao usa a rota generica de cadastros: e um catalogo simples.
     await api.enviar('/cadastros/regioes', 'POST', dados);
-    form.feedback('loc-feedback', 'Região cadastrada.', 'ok');
+    form.feedback('reg-feedback', 'Região cadastrada.', 'ok');
     await carregarApoio();
   }
 
@@ -101,10 +101,10 @@
       }, registro);
     } else {
       form.abrir({
-        campos: CAMPOS_REGIAO, aoSalvar: salvarRegiao, feedback: 'loc-feedback',
+        campos: CAMPOS_REGIAO, aoSalvar: salvarRegiao, feedback: 'reg-feedback',
         tituloNovo: 'Nova região',
         tipoContexto: 'regiao',
-        embutido: 'loc-form-base',
+        embutido: 'reg-form',
         aoFechar: () => { if (telaAtual === 'regioes') abrirFormulario(null); },
       }, null);
     }
@@ -133,57 +133,33 @@
   }
 
   function mostrar() {
-    const regioesAtiva = telaAtual === 'regioes';
-    const link = elemento('loc-dica-link');
-    link.href = regioesAtiva ? 'gestao.html#regioes' : 'gestao.html#bases';
-    link.textContent = 'Gestão › Consulta › Bases de Atendimento' + (regioesAtiva ? ' › Regiões' : '');
-    elemento('loc-dica-tipo').textContent = regioesAtiva ? 'as regiões' : 'as bases';
-    if (regioesAtiva || !/^#base-\d+$/.test(location.hash)) abrirFormulario(null);
+    if (telaAtual === 'regioes' || !/^#base-\d+$/.test(location.hash)) abrirFormulario(null);
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    const subabas = elemento('loc-subabas');
-    if (subabas) {
-      subabas.addEventListener('click', (evento) => {
-        const botao = evento.target.closest('[data-loc]');
-        if (!botao) return;
-        subabas.querySelectorAll('.top-tab2').forEach((b) => b.classList.remove('ativo'));
-        botao.classList.add('ativo');
-        telaAtual = botao.dataset.loc;
-        mostrar();
+    [['locais', 'pontos', 'loc-form-base'], ['regioes', 'regioes', 'reg-form']].forEach(([aba, tela, area]) => {
+      document.querySelector('.tab-btn[data-tab="' + aba + '"]')?.addEventListener('click', () => {
+        telaAtual = tela;
+        if (!carregado) {
+          carregado = true;
+          carregarApoio().then(mostrar);
+          return;
+        }
+        // O formulário é compartilhado entre as abas: ao voltar, é montado aqui de novo.
+        if (!document.querySelector('#' + area + ' #cad-form')) mostrar();
       });
-    }
-
-    document.querySelector('.tab-btn[data-tab="locais"]')?.addEventListener('click', () => {
-      // O formulário é compartilhado com o painel lateral de Parâmetros: ao
-      // voltar para esta aba, ele é montado aqui de novo.
-      if (carregado) {
-        if (!document.querySelector('#loc-form-base #cad-form')) mostrar();
-        return;
-      }
-      carregado = true;
-      carregarApoio().then(mostrar);
     });
 
     window.addEventListener('hashchange', abrirPeloEndereco);
     setTimeout(abrirPeloEndereco, 300);
   });
 
-  // #base-<id> (vindo da ficha em Gestão › Consulta) abre o formulário de edição;
-  // #regiao (botão "+ Nova região" da Consulta) abre em Regiões.
+  // #base-<id> (vindo da ficha em Gestão › Consulta) abre o formulário de edição.
   async function abrirPeloEndereco() {
-    if (location.hash === '#regiao') {
-      const aba = document.querySelector('.tab-btn[data-tab="locais"]');
-      if (aba && !aba.classList.contains('active')) aba.click();
-      document.querySelector('#loc-subabas [data-loc="regioes"]')?.click();
-      return;
-    }
     const achado = (location.hash || '').match(/^#base-(\d+)$/);
     if (!achado) return;
     const botaoAba = document.querySelector('.tab-btn[data-tab="locais"]');
     if (botaoAba && !botaoAba.classList.contains('active')) botaoAba.click();
-    const pontos = document.querySelector('#loc-subabas [data-loc="pontos"]');
-    if (pontos && !pontos.classList.contains('ativo')) pontos.click();
     try {
       if (!contratos.length) await carregarApoio();
       const base = await api.buscar('/pontos-atendimento/' + achado[1], {}, 'loc-base');
