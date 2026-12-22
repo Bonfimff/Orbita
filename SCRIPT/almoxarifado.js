@@ -345,8 +345,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
       // Exibe o preview da nota com a linha de assinatura
       sidebarContent.innerHTML = gerarHtmlPreviewCupom(campos, itensHtml);
-    } else {
+    } else if (document.getElementById('gerenciamento')?.classList.contains('active') || !window.ContextoAbas) {
       renderSidebar();
+    } else {
+      // Demais telas: resumo da própria tela (SCRIPT/contexto/abas.js).
+      window.ContextoAbas.atualizar();
     }
   }
 
@@ -574,6 +577,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // Atualiza o preview ao carregar a página
   atualizarPreviewCupom();
+  // Painel e Retirada têm painel lateral próprio: contexto/abas.js chama aqui ao abrir.
+  window.PainelLateralProprio = () => atualizarPreviewCupom();
 
   // Saldo do item em cada estoque (coluna "Estoque" da consulta).
   function textoEstoquesProduto(produto) {
@@ -648,7 +653,8 @@ document.addEventListener('DOMContentLoaded', function () {
     },
     recarregar() {
       renderSidebar.cache = null;
-      renderSidebar();
+      if (document.getElementById('gerenciamento')?.classList.contains('active') || !window.ContextoAbas) renderSidebar();
+      else window.ContextoAbas.atualizar(true);
       const tipo = document.getElementById('tipo-busca');
       if (tipo && document.getElementById('busca')?.classList.contains('active')) tipo.dispatchEvent(new Event('change'));
       document.dispatchEvent(new CustomEvent('estoque-contrato'));

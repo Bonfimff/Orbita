@@ -1888,7 +1888,11 @@ document.addEventListener('DOMContentLoaded', function () {
       try { return JSON.parse(localStorage.getItem(CHAVE_CONTRATO)) || {}; } catch (e) { return {}; }
     },
     guardar(id, nome) {
-      if (id || nome) localStorage.setItem(CHAVE_CONTRATO, JSON.stringify({ id: String(id || ''), nome: String(nome || '').trim() }));
+      if (!id && !nome) return;
+      const antes = localStorage.getItem(CHAVE_CONTRATO);
+      localStorage.setItem(CHAVE_CONTRATO, JSON.stringify({ id: String(id || ''), nome: String(nome || '').trim() }));
+      // Painel lateral (contexto/abas.js) refaz o resumo com o contrato novo.
+      if (antes !== localStorage.getItem(CHAVE_CONTRATO)) document.dispatchEvent(new CustomEvent('kernel:contrato-padrao'));
     },
     // Marca no <select> o contrato guardado (pelo valor ou pelo nome) ou o
     // primeiro contrato. Devolve o valor marcado.

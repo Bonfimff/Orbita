@@ -95,21 +95,20 @@
   }
 
   function iniciar() {
-    contextoExplicativo(EXPLICACOES['analise-operacional']);
 
     document.querySelectorAll('.menu .tab-btn[data-tab]').forEach((botao) => {
       botao.addEventListener('click', () => {
         const tabId = botao.dataset.tab;
-        if (tabId === 'analise-operacional') contextoExplicativo(EXPLICACOES['analise-operacional']);
-        else if (tabId === 'ativos') contextoEquipamento(null);
-        else if (tabId === 'estoques') contextoExplicativo(EXPLICACOES.estoques);
-        else if (tabId === 'locais') contextoBase(null);
+        // Bases, Estoques, Parâmetros e demais abas: resumo da tela (contexto/abas.js).
+        if (tabId === 'ativos') contextoEquipamento(null);
       });
     });
 
     document.addEventListener('kernel:registro-selecionado', (evento) => {
       const detalhe = evento.detail || {};
-      if (detalhe.tipo === 'base') contextoBase(detalhe.id);
+      // Sem registro (formulário novo ou fechado): volta ao resumo da tela.
+      if (!detalhe.id && window.ContextoAbas) window.ContextoAbas.atualizar(true);
+      else if (detalhe.tipo === 'base') contextoBase(detalhe.id);
       else if (detalhe.tipo === 'equipamento') contextoEquipamento(detalhe.id);
     });
   }

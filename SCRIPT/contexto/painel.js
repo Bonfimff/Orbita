@@ -19,8 +19,10 @@
     return div.innerHTML;
   }
 
+  // #sidebar-contexto: área do resumo quando a página guarda outros blocos fixos
+  // no painel (ex.: Classificação pendente nas O.S.).
   function alvo() {
-    return document.getElementById('sidebar-content');
+    return document.getElementById('sidebar-contexto') || document.getElementById('sidebar-content');
   }
 
   // ---- cache leve por URL, para nao repetir a mesma consulta ao trocar de

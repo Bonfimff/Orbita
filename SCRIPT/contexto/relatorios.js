@@ -50,8 +50,8 @@
     document.querySelectorAll('.menu .tab-btn[data-tab]').forEach((botao) => {
       botao.addEventListener('click', () => {
         const tabId = botao.dataset.tab;
+        // Demais abas: resumo da própria aba (contexto/abas.js).
         if (tabId === 'analise' && ultimoResumo) contextoPeriodo(ultimoResumo);
-        else if (tabId !== 'analise') contextoOutraAba(tabId);
       });
     });
 
