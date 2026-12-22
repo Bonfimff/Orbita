@@ -88,13 +88,9 @@
     const m = item.lancado || item;
     const un = m.unidade || m.unidade_medida || '';
     const qtd = (v) => fmt(v) + (un ? ' ' + un : '');
+    // Só o essencial: ponteiro, despachado e devolver já estão na linha.
     const oficial = m.nome_contrato || m.nome_produto || m.nome;
-    const estoque = m.nome_produto || m.nome;
-    const linhas = [];
-    if (m.ponteiro) linhas.push(['Ponteiro', m.ponteiro]);
-    if (estoque && estoque !== oficial) linhas.push(['Nome no estoque', estoque]);
-    if (item.lancado) linhas.push(['Quantidade usada', qtd(m.quantidade)], ['Origem', item.origem]);
-    else linhas.push(['Quantidade usada', qtd(m.usado)], ['Despachado', qtd(m.despachado)], ['A devolver', qtd(m.devolver)]);
+    const linhas = [['Quantidade usada', qtd(item.lancado ? m.quantidade : m.usado)]];
     window.perguntarOS({ titulo: oficial, linhas, foto: window.fotoItemOS(m.produto_id), sim: '' });
   }
 
