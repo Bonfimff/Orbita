@@ -1106,11 +1106,9 @@ async function editarProdutoComBusca(produtoId) {
     if (response.ok && data.status === 'ok') {
       const produto = data.produto;
       
-      // Preenche os campos do formulário com os dados do backend
-      preencherFormularioEdicao(produto);
-      
-      // Muda para a aba de cadastro
-      mudarParaAbaCadastro();
+      // A edição usa o formulário da Entrada (não há mais cadastro separado).
+      mudarParaAbaEntrada();
+      if (window.EntradaEdicao) window.EntradaEdicao.abrir(produto, { aoSair: voltarDaEdicaoProduto });
       
      // criarModalSucesso(`Produto "${produto.nome_produto}" carregado para edição!`);
       
@@ -1126,133 +1124,13 @@ async function editarProdutoComBusca(produtoId) {
 }
 
 //======================================================================================================
-// FUNÇÃO PRINCIPAL: Preenchimento do Formulário de Edição
-// Preenche o formulário de edição de produto com os dados fornecidos.
-//======================================================================================================
-function preencherFormularioEdicao(produto) {
-  try {
-    // Limpa o formulário de cadastro antes de preencher
-    const form = document.getElementById('form-cadastro-produto');
-    if (form) {
-      form.reset();
-    }
-
-    // Preenche os campos com os dados do backend
-    const campos = [
-      { id: 'nome-produto', valor: produto.nome_produto },
-      { id: 'codigo', valor: produto.codigo },
-      { id: 'marca-cadastro', valor: produto.marca },
-      { id: 'categoria', valor: produto.categoria },
-      { id: 'quantidade', valor: produto.quantidade },
-      { id: 'numero-serie', valor: produto.numero_serie },
-      { id: 'unid-medida', valor: produto.unidade_medida },
-      { id: 'estoque-minimo', valor: produto.estoque_minimo },
-      { id: 'numero-nota', valor: produto.numero_nota },
-      { id: 'fornecedor', valor: produto.fornecedor },
-      { id: 'local-estoque-cadastro', valor: produto.local },
-      { id: 'custo', valor: produto.custo },
-      { id: 'observacoes-cadastro', valor: produto.outras_informacoes }
-    ];
-
-    campos.forEach(campo => {
-      const elemento = document.getElementById(campo.id);
-      if (elemento) {
-        const valor = campo.valor != null ? String(campo.valor) : '';
-        elemento.value = valor;
-      }
-    });
-
-    // Unidade: o banco guarda "UN" e a lista usa value "unidade" com texto "UN".
-    const unid = document.getElementById('unid-medida');
-    const unidValor = String(produto.unidade_medida || '').trim().toUpperCase();
-    if (unid && unidValor) {
-      const op = Array.from(unid.options).find((o) => o.value.toUpperCase() === unidValor || o.text.trim().toUpperCase() === unidValor);
-      if (op) unid.value = op.value; else { unid.add(new Option(produto.unidade_medida, produto.unidade_medida)); unid.value = produto.unidade_medida; }
-    }
-
-    // Local do estoque: o gravado no item; sem ele, o estoque onde o item tem saldo.
-    // A lista pode ainda estar carregando: parametros-estoque.js aplica quando chegar.
-    const localItem = (produto.local && produto.local !== 'N/A') ? produto.local
-      : ((Array.isArray(produto.estoques) && produto.estoques[0] && produto.estoques[0].estoque) || '');
-    if (window.ParametrosEstoque) window.ParametrosEstoque.escolherLocal('local-estoque-cadastro', localItem);
-
-// Preencher os campos de data corretamente usando a função formatarDataParaInput
-const camposDataEspecificos = [
-  { id: 'data-compra', valor: produto.data_compra },
-  { id: 'data-validade', valor: produto.data_validade },
-  { id: 'garantia', valor: produto.termino_garantia }
-];
-
-// Data do banco em UTC ("Mon, 01 Dec 2026 00:00:00 GMT" ou ISO): lida em UTC
-// para não voltar um dia; vazio fica vazio.
-camposDataEspecificos.forEach(campo => {
-  const elemento = document.getElementById(campo.id);
-  if (!elemento) return;
-  const data = campo.valor ? new Date(campo.valor) : null;
-  elemento.value = data && !isNaN(data.getTime()) ? data.toISOString().slice(0, 10) : '';
-});
-
-
-
-
-    // Adiciona um campo oculto com o ID para identificar que é uma edição
-    let idField = document.getElementById('produto-id-edicao');
-    if (!idField) {
-      idField = document.createElement('input');
-      idField.type = 'hidden';
-      idField.id = 'produto-id-edicao';
-      idField.name = 'produto-id-edicao';
-      if (form) {
-        form.appendChild(idField);
-      }
-    }
-    idField.value = produto.id || '';
-    if (window.PonteiroProduto) window.PonteiroProduto.carregar(produto.id);
-    const campoOutrosNomes = document.getElementById('outros-nomes-produto');
-    if (campoOutrosNomes) campoOutrosNomes.value = (produto.outros_nomes || []).join(', ');
-
-    // Muda o texto do botão para indicar que é uma edição
-    const btnSalvar = document.getElementById('btn-novoProduto');
-    if (btnSalvar) {
-      btnSalvar.textContent = 'Atualizar Produto';
-      btnSalvar.style.backgroundColor = '#28a745';
-      btnSalvar.style.color = 'white';
-    }
-
-    // Resumo final
-    setTimeout(() => {
-      
-      camposDataEspecificos.forEach(campo => {
-        const elemento = document.getElementById(campo.id);
-        const valorFinal = elemento ? elemento.value : 'ELEMENTO NÃO ENCONTRADO';
-        console.log(`${campo.nome}: "${valorFinal}"`);
-      });
-     
-    }, 100);
-
-    console.log('✅ Formulário preenchido com sucesso!');
-
-  } catch (error) {
-    console.error('Erro ao preencher o formulário de edição:', error);
-    alert('Não foi possível carregar os dados do produto no formulário.');
-  }
-}
-
-
-
-
-//======================================================================================================
-// FUNÇÃO PRINCIPAL: Mudança para Aba de Cadastro
-// Alterna a interface para a aba de cadastro de produtos.
-//======================================================================================================
-// A edição usa o formulário do cadastro: guarda de onde veio (aba, botões
-// ativos e rolagem) para voltar à tabela ao salvar ou ao clicar em Voltar.
+// FUNÇÃO PRINCIPAL: Edição do item na aba Entrada
+// Guarda de onde veio (aba, botões ativos e rolagem) para voltar à tabela
+// ao salvar ou ao cancelar a edição.
 window.__origemEdicaoProduto = null;
 function voltarDaEdicaoProduto() {
   const origem = window.__origemEdicaoProduto;
   window.__origemEdicaoProduto = null;
-  const btnVoltar = document.getElementById('btn-voltar-edicao-produto');
-  if (btnVoltar) btnVoltar.hidden = true;
   if (!origem || !origem.aba || !document.body.contains(origem.aba)) return;
   document.querySelectorAll('.tab-content').forEach(aba => aba.classList.remove('active'));
   document.querySelectorAll('.top-tab2, .tab-btn').forEach(btn => btn.classList.remove('active'));
@@ -1266,50 +1144,22 @@ function voltarDaEdicaoProduto() {
     tabela.focus({ preventScroll: true });
   }
 }
-function limparEdicaoProduto() {
-  document.getElementById('form-cadastro-produto')?.reset();
-  document.getElementById('produto-id-edicao')?.remove();
-  if (window.PonteiroProduto) window.PonteiroProduto.limpar();
-  const btnSalvar = document.getElementById('btn-novoProduto');
-  if (btnSalvar) {
-    btnSalvar.textContent = 'Salvar produto';
-    btnSalvar.style.backgroundColor = '';
-    btnSalvar.style.color = '';
+function mudarParaAbaEntrada() {
+  const aba = document.getElementById('movimentacoes');
+  if (!aba) return;
+  const abaAtual = document.querySelector('.tab-content.active');
+  if (abaAtual && abaAtual !== aba) {
+    window.__origemEdicaoProduto = {
+      aba: abaAtual,
+      botoes: [...document.querySelectorAll('.top-tab2.active, .tab-btn.active')],
+      rolagem: window.scrollY,
+    };
   }
-}
-
-function mudarParaAbaCadastro() {
-  const abaCadastro = document.getElementById('cadastro-produto');
-  const botaoCadastro = document.querySelector('.top-tab2[data-tab="cadastro-produto"]');
-  
-  if (abaCadastro && botaoCadastro) {
-    const abaAtual = document.querySelector('.tab-content.active');
-    if (abaAtual && abaAtual !== abaCadastro) {
-      window.__origemEdicaoProduto = {
-        aba: abaAtual,
-        botoes: [...document.querySelectorAll('.top-tab2.active, .tab-btn.active')],
-        rolagem: window.scrollY,
-      };
-    }
-    let btnVoltar = document.getElementById('btn-voltar-edicao-produto');
-    if (!btnVoltar) {
-      btnVoltar = document.createElement('button');
-      btnVoltar.type = 'button';
-      btnVoltar.id = 'btn-voltar-edicao-produto';
-      btnVoltar.className = 'btn-secundario';
-      btnVoltar.textContent = 'Voltar';
-      btnVoltar.addEventListener('click', () => { limparEdicaoProduto(); voltarDaEdicaoProduto(); });
-      document.querySelector('#form-cadastro-produto .form-buttons')?.prepend(btnVoltar);
-    }
-    btnVoltar.hidden = !window.__origemEdicaoProduto;
-    // Remove active de todas as abas
-    document.querySelectorAll('.tab-content').forEach(aba => aba.classList.remove('active'));
-    document.querySelectorAll('.top-tab2').forEach(btn => btn.classList.remove('active'));
-    
-    // Ativa a aba de cadastro
-    abaCadastro.classList.add('active');
-    botaoCadastro.classList.add('active');
-  }
+  document.querySelectorAll('.tab-content').forEach(a => a.classList.remove('active'));
+  document.querySelectorAll('.top-tab2, .tab-btn').forEach(btn => btn.classList.remove('active'));
+  aba.classList.add('active');
+  document.querySelector('.tab-btn[data-tab="movimentacoes"]')?.classList.add('active');
+  window.scrollTo(0, 0);
 }
 
 //======================================================================================================
@@ -1912,182 +1762,6 @@ async function enviarRetirada() {
 
 
    
-  // Evento para carregar a nota de cadastro
-  const btnCarregarNota = document.getElementById('btn-carregar-nota-cadastro');
-  const inputCarregarNota = document.getElementById('input-carregar-nota-cadastro');
-
-  if (btnCarregarNota && inputCarregarNota) {
-    // Evento para abrir o seletor de arquivos
-    btnCarregarNota.addEventListener('click', function () {
-      inputCarregarNota.click(); // Simula o clique no campo de entrada de arquivo
-    });
-
-    // Evento para processar o arquivo XML selecionado
-    inputCarregarNota.addEventListener('change', function (e) {
-      const file = e.target.files[0];
-      if (!file) {
-        alert('Nenhum arquivo selecionado.');
-        return;
-      }
-
-      // Verifica se o arquivo é um XML
-      if (!file.name.endsWith('.xml')) {
-        alert('Por favor, selecione um arquivo XML válido.');
-        return;
-      }
-
-      const reader = new FileReader();
-      reader.onload = function (e) {
-        try {
-          const xmlText = e.target.result;
-          const parser = new DOMParser();
-          const xmlDoc = parser.parseFromString(xmlText, "application/xml");
-
-          // Verifica se houve erro no parsing do XML
-          if (xmlDoc.querySelector('parsererror')) {
-            alert('Erro ao processar o arquivo XML. Verifique o formato do arquivo.');
-            return;
-          }
-
-          const tabelaBody = document.querySelector("#tabelaProdutos tbody");
-
-          // Limpa o conteúdo anterior da tabela
-          tabelaBody.innerHTML = "";
-
-          // Detecta o tipo de nota com base na estrutura do XML
-          if (xmlDoc.querySelector("NFe")) {
-            processarNFe(xmlDoc, tabelaBody);
-          } else if (xmlDoc.querySelector("InfNfse")) {
-            processarNFSe(xmlDoc, tabelaBody);
-          } else {
-            alert("Tipo de nota não reconhecido.");
-          }
-        } catch (error) {
-          console.error('Erro ao processar o arquivo:', error);
-          alert('Ocorreu um erro ao processar o arquivo. Verifique o console para mais detalhes.');
-        }
-      };
-
-      reader.readAsText(file);
-    });
-  } else {
-    console.error('Erro: Elementos de botão ou input para carregar nota não encontrados no DOM.');
-  }
-
-  // Função para processar NF-e
-  function processarNFe(xmlDoc, tabelaBody) {
-    const dets = xmlDoc.querySelectorAll("det");
-    const dataEmissaoRaw = xmlDoc.querySelector("ide > dhEmi")?.textContent || "N/A";
-    const numeroNota = xmlDoc.querySelector("ide > nNF")?.textContent || "N/A";
-    const fornecedor = xmlDoc.querySelector("emit > xNome")?.textContent || "N/A";
-
-    const dataEmissao = formatarData(dataEmissaoRaw);
-
-    dets.forEach((det, index) => {
-      const prod = det.querySelector("prod");
-      const nomeProd = prod?.querySelector("xProd")?.textContent || "N/A";
-      let codigo = prod?.querySelector("cProd")?.textContent || "N/A"; 
-
-      // Remove os zeros à esquerda do código
-      codigo = codigo.replace(/^0+/, ''); 
-
-      const marca = prod?.querySelector("xMarca")?.textContent || "N/A";
-      const unidadeMedida = prod?.querySelector("uCom")?.textContent || "N/A";
-      const quantidadeRaw = prod?.querySelector("qCom")?.textContent || "N/A";
-      const custoUnitarioRaw = prod?.querySelector("vUnCom")?.textContent || "N/A";
-
-      // Formata os valores
-      const quantidade = formatarQuantidade(quantidadeRaw);
-      const custoUnitario = formatarValor(custoUnitarioRaw);
-
-      const row = document.createElement("tr");
-      row.innerHTML = `
-        <td>${index + 1}</td>
-        <td>${nomeProd}</td>
-        <td>${codigo}</td>
-        <td>${marca}</td>
-        <td>${unidadeMedida}</td>
-        <td>${quantidade}</td>
-        <td>${custoUnitario}</td>
-        <td>${dataEmissao}</td>
-        <td>${numeroNota}</td>
-        <td>${fornecedor}</td>
-        <td>
-          <button class="btn-editar" data-index="${index}">⮵</button>
-        </td>
-      `;
-      tabelaBody.appendChild(row);
-    });
-  }
-
-  // Função para processar NFS-e
-  function processarNFSe(xmlDoc, tabelaBody) {
-    const numeroNota = xmlDoc.querySelector("InfNfse > Numero")?.textContent || "N/A";
-    const dataEmissaoRaw = xmlDoc.querySelector("InfNfse > DataEmissao")?.textContent || "N/A";
-    const fornecedor = xmlDoc.querySelector("PrestadorServico > RazaoSocial")?.textContent || "N/A";
-
-    const dataEmissao = formatarData(dataEmissaoRaw);
-
-    const row = document.createElement("tr");
-    row.innerHTML = `
-      <td>1</td>
-      <td>Serviço</td>
-      <td>N/A</td>
-      <td>N/A</td>
-      <td>N/A</td>
-      <td>N/A</td>
-      <td>N/A</td>
-      <td>${dataEmissao}</td>
-      <td>${numeroNota}</td>
-      <td>${fornecedor}</td>
-      <td>
-        <button class="btn-editar" data-index="0">Editar</button>
-      </td>
-    `;
-    tabelaBody.appendChild(row);
-  }
-
-  // Função para formatar valores monetários (R$)
-  function formatarValor(valor) {
-    if (valor === "N/A") return "N/A";
-    const numero = parseFloat(valor);
-    if (isNaN(numero)) return "N/A";
-    return numero.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-  }
-
-  // Função para formatar quantidade
-  function formatarQuantidade(quantidade) {
-    if (quantidade === "N/A") return "N/A";
-    const numero = parseFloat(quantidade);
-    if (isNaN(numero)) return "N/A";
-    return numero.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  }
-
-  // Função para formatar a data no formato dd/mm/yyyy
-  function formatarData(dataISO) {
-    if (dataISO === "N/A") return "N/A";
-    const data = new Date(dataISO);
-    if (isNaN(data)) return "N/A"; // Verifica se a data é inválida
-    const dia = String(data.getDate()).padStart(2, '0');
-    const mes = String(data.getMonth() + 1).padStart(2, '0'); // Mês começa em 0
-    const ano = data.getFullYear();
-    return `${dia}/${mes}/${ano}`;
-  }
-// Evento para editar produtos na tabela (botão editar)
-document.querySelector("#tabelaProdutos").addEventListener("click", function (event) {
-  if (event.target.classList.contains("btn-editar")) {
-    const row = event.target.closest("tr");
-    const ths = Array.from(document.querySelectorAll("#tabelaProdutos thead th"));
-    const getColIndex = (label) => ths.findIndex(th => th.textContent.trim().toLowerCase().includes(label));
-    const idxNome = getColIndex("nome");
-    // const idxCodigo = getColIndex("código");
-    const nomeProduto = idxNome >= 0 ? row.cells[idxNome].textContent.trim() : "";
-    if (nomeProduto && nomeProduto !== "N/A") document.getElementById("nome-produto").value = nomeProduto;
-    document.getElementById("codigo").value = "";
-
-  }
-});
-
 // Evento para seleção simples de produto na tabela (clique simples)
 document.querySelector("#Lista-dos-produtos").addEventListener("click", function (event) {
   const row = event.target.closest("tr");
@@ -2096,156 +1770,8 @@ document.querySelector("#Lista-dos-produtos").addEventListener("click", function
 });
 
 
- // Substitua o evento do botão (linhas 1185-1230) por esta versão:
-document.getElementById("btn-novoProduto").addEventListener("click", async function (event) {
-  event.preventDefault();
-
-  // Verifica se é uma edição (campo oculto com ID existe)
-  const produtoIdEdicao = document.getElementById('produto-id-edicao')?.value;
-  const ehEdicao = produtoIdEdicao && produtoIdEdicao.trim() !== '';
-
-  console.log('🔍 Modo detectado:', ehEdicao ? 'EDIÇÃO' : 'CRIAÇÃO');
-  if (ehEdicao) {
-    console.log('📝 ID do produto para editar:', produtoIdEdicao);
-  }
-
-  // Captura os valores dos campos
-  const nomeProduto = document.getElementById("nome-produto").value;
-  const codigo = document.getElementById("codigo").value;
-  const categoria = document.getElementById("categoria").value;
-  const quantidade = document.getElementById("quantidade").value;
-  const numeroSerie = document.getElementById("numero-serie").value;
-  const unidadeMedida = document.getElementById("unid-medida").value;
-  const estoqueMinimo = document.getElementById("estoque-minimo").value;
-  const numeroNota = document.getElementById("numero-nota").value;
-  const fornecedor = document.getElementById("fornecedor").value;
-  const patrimonio = document.getElementById("patrimonio-cadastro")?.value || "";
-  const local_estoque = document.getElementById("local-estoque-cadastro").value;
-  const marca = document.getElementById("marca-cadastro").value;
-   
-  let custo = document.getElementById("custo").value.trim();
-  custo = custo.replace(/[R$\s]/g, "").replace(".", "").replace(",", ".");
-
-  const dataCompra = document.getElementById("data-compra").value;
-  const dataValidade = document.getElementById("data-validade").value;
-  const terminoGarantia = document.getElementById("garantia").value;
-  const outras_informacoes = document.getElementById("observacoes-cadastro").value;
-
-  // Monta o objeto com os dados
-  const produto = {
-    nome_produto: nomeProduto,
-    codigo: codigo,
-    marca: marca,
-    categoria: categoria,
-    quantidade: quantidade,
-    numero_serie: numeroSerie,
-    unid_medida: unidadeMedida,
-    estoque_minimo: estoqueMinimo,
-    numero_nota: numeroNota,
-    fornecedor: fornecedor,
-    patrimonio: patrimonio,
-    local_estoque: local_estoque,
-    estoque_id: document.getElementById('local-estoque-cadastro')?.selectedOptions[0]?.dataset.estoqueId || '',
-    custo: custo,
-    data_compra: dataCompra,
-    data_validade: dataValidade,
-    garantia: terminoGarantia,
-    outras_informacoes: outras_informacoes,
-    outros_nomes: document.getElementById('outros-nomes-produto')?.value || '',
-  };
-
-  try {
-    let response;
-    let mensagemSucesso;
-
-    if (ehEdicao) {
-      // ===== MODO EDIÇÃO =====
-      console.log('🔄 Enviando atualização do produto...');
-      
-      // Adiciona o ID do produto ao objeto
-      produto.id = produtoIdEdicao;
-      
-      response = await fetch(apiUrl(`/produtos/atualizar/${produtoIdEdicao}`), {
-        method: "PUT", // ✅ PUT para atualizar
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: "Bearer " + localStorage.getItem("token"),
-        },
-        body: JSON.stringify(produto),
-      });
-      
-      mensagemSucesso = "Produto atualizado com sucesso!";
-      
-    } else {
-      // ===== MODO CRIAÇÃO =====
-      console.log('🔄 Enviando criação de novo produto...');
-      
-      response = await fetch(apiUrl("/produtos/salvar"), {
-        method: "POST", // ✅ POST para criar
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: "Bearer " + localStorage.getItem("token"),
-        },
-        body: JSON.stringify(produto),
-      });
-      
-      mensagemSucesso = "Produto salvo com sucesso!";
-    }
-
-    const data = await response.json();
-
-    if (response.ok && data.status === "ok") {
-      // Imagem escolhida no cadastro: vai para o servidor agora que o item tem número.
-      if (window.ImagemItem && window.ImagemItem.temPendente('preview')) {
-        try { await window.ImagemItem.enviarPendente('preview', data.id || produtoIdEdicao); }
-        catch (erroImg) { mensagemSucesso += ' A imagem não foi salva: ' + erroImg.message; }
-      }
-      const imgCadastro = document.getElementById('preview');
-      if (imgCadastro) imgCadastro.src = '../IMG/Sem_imagem.png';
-      if (window.PonteiroProduto) {
-        try { await window.PonteiroProduto.salvar(data.id || produtoIdEdicao); }
-        catch (erroPonteiro) { mensagemSucesso += '\n\nO ponteiro não foi salvo: ' + erroPonteiro.message; }
-      }
-      if (Array.isArray(data.outros_nomes_conflito) && data.outros_nomes_conflito.length) {
-        mensagemSucesso += '\n\nEstes nomes não foram salvos porque já pertencem a outro item: ' + data.outros_nomes_conflito.join(', ');
-      }
-      alert(mensagemSucesso);
-      
-      // Limpa os campos do formulário
-      document.getElementById("form-cadastro-produto").reset();
-      if (window.PonteiroProduto) window.PonteiroProduto.limpar();
-      
-      // Remove o campo de edição e restaura o botão
-      const campoEdicao = document.getElementById('produto-id-edicao');
-      if (campoEdicao) {
-        campoEdicao.remove();
-      }
-      
-      // Restaura o botão para o estado original
-      const btnSalvar = document.getElementById('btn-novoProduto');
-      if (btnSalvar) {
-        btnSalvar.textContent = 'Salvar Produto';
-        btnSalvar.style.backgroundColor = '';
-        btnSalvar.style.color = '';
-      }
-      // Edição aberta a partir de uma tabela: volta para ela.
-      if (ehEdicao) voltarDaEdicaoProduto();
-      
-      console.log('✅ Operação concluída com sucesso!');
-      
-    } else {
-      alert(`Erro ao ${ehEdicao ? 'atualizar' : 'salvar'} produto: ` + data.mensagem);
-    }
-    
-  } catch (error) {
-    console.error("Erro ao conectar ao servidor:", error);
-    alert(`Erro ao ${ehEdicao ? 'atualizar' : 'salvar'} produto. Verifique o console para mais detalhes.`);
-  }
-});
-
-  // Imagem do produto (cadastro): carregar/trocar com o editor; Kits: só ampliar (a imagem é a do produto).
+  // Kits: a imagem só amplia (é a do produto).
   if (window.ImagemItem) {
-    window.ImagemItem.ligar('preview');
     window.ImagemItem.ligar('preview-kit-cadastro', { somenteAmpliar: true });
   }
 

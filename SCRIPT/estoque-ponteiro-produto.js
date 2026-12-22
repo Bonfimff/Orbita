@@ -1,5 +1,5 @@
 //======================================================================================================
-// ESTOQUE › CADASTROS › PRODUTOS: contrato e ponteiro do produto
+// ESTOQUE › ENTRADA (edição do item): contrato e ponteiro do produto
 // Mostra (e deixa editar) o ponteiro da lista do contrato ligado ao produto.
 // Ao salvar o produto, liga o produto ao ponteiro escolhido e desliga o anterior.
 // Ligação também editável na tabela "Ponteiros dos materiais do contrato".
@@ -65,24 +65,31 @@
     info.title = info.textContent;
   }
 
+  // Na edição do item, a linha "contrato + ponteiro" da identificação (busca)
+  // dá lugar a esta, que liga o produto ao ponteiro. Fora da edição volta a busca.
+  const linhaBusca = () => document.querySelector('#form-entrada-produto .mov-ident-linha');
+
   function montar() {
-    const local = el('local-estoque-cadastro')?.closest('div');
-    if (!local || el('produto-ponteiro')) return;
+    const ancora = linhaBusca() || el('local-estoque')?.closest('div');
+    if (!ancora || el('produto-ponteiro')) return;
     const s = document.createElement('style');
     s.textContent = `
-      #form-cadastro-produto .form-coluna > div.pp-linha { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); column-gap:10px; align-items:end; }
-      #form-cadastro-produto .form-coluna > div.pp-linha > div { display:flex; flex-direction:column; gap:6px; min-width:0; }
-      #form-cadastro-produto #produto-ponteiro:disabled { background:#f4f5f7; color:#8a8f98; text-align:center; }
+      #form-entrada-produto .form-coluna > div.pp-linha { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); column-gap:10px; align-items:end; }
+      #form-entrada-produto .form-coluna > div.pp-linha > div { display:flex; flex-direction:column; gap:6px; min-width:0; }
+      #form-entrada-produto #produto-ponteiro:disabled { background:#f4f5f7; color:#8a8f98; text-align:center; }
+      #produto-ponteiro-linha[hidden] { display:none !important; }
       #produto-ponteiro-info { margin-left:6px; font-size:11px; font-weight:400; text-transform:none; color:#5b6470; }`;
     document.head.appendChild(s);
     const linha = document.createElement('div');
     linha.className = 'pp-linha';
+    linha.id = 'produto-ponteiro-linha';
+    linha.hidden = true;  // só aparece ao editar um item
     linha.innerHTML = `<div><label for="produto-ponteiro-contrato">CONTRATO</label>
         <select id="produto-ponteiro-contrato"><option value="">Uso geral (sem contrato)</option></select></div>
       <div><label for="produto-ponteiro">PONTEIRO<span id="produto-ponteiro-info"></span></label>
         <input type="text" id="produto-ponteiro" list="produto-ponteiro-lista" autocomplete="off" maxlength="30" placeholder="—" disabled>
         <datalist id="produto-ponteiro-lista"></datalist></div>`;
-    local.insertAdjacentElement('afterend', linha);
+    ancora.insertAdjacentElement('afterend', linha);
     el('produto-ponteiro-contrato').addEventListener('change', () => atualizarCampo(false));
     el('produto-ponteiro').addEventListener('input', mostrarInfo);
     el('produto-ponteiro').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
@@ -120,8 +127,13 @@
     window.EstoqueIdentificacao?.limparCache();
   }
 
-  window.PonteiroProduto = { carregar, limpar, salvar };
-  const iniciar = () => { if (localStorage.getItem('token')) montar(); };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
-  else iniciar();
+  function mostrar(sim) {
+    if (sim && localStorage.getItem('token')) montar();
+    const l = el('produto-ponteiro-linha');
+    if (l) l.hidden = !sim;
+    const busca = linhaBusca();
+    if (busca) busca.style.display = sim ? 'none' : '';
+  }
+
+  window.PonteiroProduto = { carregar, limpar, salvar, mostrar };
 })();

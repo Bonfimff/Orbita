@@ -1193,7 +1193,8 @@
 .entrada-item-erro { color: #9B3B32; font-weight: 600; }
 
 /* Cadastros do estoque: caixas de texto de várias linhas não viram caixa de imagem */
-:is(#form-cadastro-produto, #form-transferencia) .form-coluna > div.mov-alto2:not(.image-preview-container) { border: 0; background: transparent; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; overflow: visible; }
+:is(#form-cadastro-produto, #form-transferencia, #form-entrada-produto) .form-coluna > div.mov-alto2:not(.image-preview-container) { border: 0; background: transparent; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; overflow: visible; }
+#form-entrada-produto .form-coluna > div.mov-alto2:not(.image-preview-container) textarea { flex: 1; min-height: 0; resize: vertical; }
 #form-kits .form-coluna > .mov-alto3 { height: 100% !important; display: flex; align-items: center; justify-content: center; }
 :is(#form-cadastro-produto, #form-kits) .image-preview-container img { width: 100%; height: 100%; max-height: none; object-fit: contain; border: 0 !important; border-radius: 12px; }
 @media (max-width: 768px) {

@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="../CSS/relatorios.css?v=17" />
   <link rel="stylesheet" href="../CSS/cadastros.css?v=17" />
   <link rel="stylesheet" href="../CSS/campo-item.css?v=3" />
-  <link rel="stylesheet" href="../CSS/almoxarifado.css?v=22" />
+  <link rel="stylesheet" href="../CSS/almoxarifado.css?v=23" />
   <link rel="stylesheet" href="../CSS/ajuda.css?v=7" />
   <link rel="icon" href="../IMG/Icone.png" type="image/png">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -568,6 +568,10 @@
               <input type="text" id="nome-produto-entrada" name="nome-produto" required />
             </div>
             <div>
+              <label for="outros-nomes-entrada">ETIQUETAS (APELIDOS)</label>
+              <input type="text" id="outros-nomes-entrada" name="outros-nomes" placeholder="Separe por vírgula. Ex.: enforca gato, abraçadeira pequena" />
+            </div>
+            <div>
               <label for="categoria">CATEGORIA</label>
               <select id="categoria-entrada" name="categoria" required>
                 <option value="">Selecione</option>
@@ -577,7 +581,11 @@
               </select>
             </div>
             <div>
-              <label for="quantidade">QUANTIDADE</label>
+              <label for="marca-entrada">MARCA</label>
+              <input type="text" id="marca-entrada" name="marca" />
+            </div>
+            <div>
+              <label for="quantidade-entrada" id="rotulo-quantidade-entrada">QUANTIDADE</label>
               <input type="number" id="quantidade-entrada" name="quantidade" required />
             </div>
           </div>
@@ -645,6 +653,10 @@
               <label for="data-compra">DATA DA COMPRA</label>
               <input type="date" id="data-compra-entrada" name="data-compra" />
             </div>
+            <div class="mov-alto2">
+              <label for="observacoes-entrada">OBSERVAÇÕES</label>
+              <textarea id="observacoes-entrada"></textarea>
+            </div>
           </div>
         </div>
 
@@ -661,6 +673,7 @@
             <button type="button" id="btn-carregar-nota" class="btn-secundario">Carregar nota (XML)</button>
             <button type="button" id="btn-cancelar-edicao-entrada" class="btn-secundario" hidden>Cancelar edição</button>
             <button type="submit" id="btn-acrescentar-entrada" class="btn-secundario">Acrescentar à lista</button>
+            <button type="button" id="btn-salvar-edicao-item" class="btn-primario" hidden>Salvar alterações</button>
           </div>
         </div>
         <input type="file" id="input-carregar-nota-movimentacao" accept=".xml,text/xml,application/xml" style="display: none;">
@@ -1063,7 +1076,6 @@
     <div class="opcoes-abas">
       <button class="top-tab2" style=" color: #A8864F; border: 2px solid #A8864F;" data-tab="requisitantes" data-permissao="estoque_cadastros:excluir">Requisitantes</button>
       <button class="top-tab2" data-tab="fornecedores" data-permissao="estoque_cadastros:excluir">Fornecedores</button>
-      <button class="top-tab2" data-tab="cadastro-produto" data-permissao="estoque_produtos:excluir">Produtos</button>
       <button class="top-tab2" data-tab="cadastro-servico" data-permissao="estoque_servicos:editar estoque_servicos:excluir">Serviços</button>
       <button class="top-tab2" data-tab="outros" data-permissao="estoque_cadastros:excluir">Parâmetros</button>
       <button id="btn-kits-cadastros" class="top-tab2" data-tab="consultas-kits">Kits</button>
@@ -1117,7 +1129,6 @@
     <div class="opcoes-abas">
     <button class="top-tab2" data-tab="requisitantes" data-permissao="estoque_cadastros:excluir">Requisitantes</button>
     <button class="top-tab2 " style=" color: #A8864F; border: 2px solid #A8864F;" data-tab="fornecedores" data-permissao="estoque_cadastros:excluir">Fornecedores</button>
-    <button class="top-tab2" data-tab="cadastro-produto" data-permissao="estoque_produtos:excluir">Produtos</button>
     <button class="top-tab2" data-tab="cadastro-servico" data-permissao="estoque_servicos:editar estoque_servicos:excluir">Serviços</button>
     <button class="top-tab2" data-tab="outros" data-permissao="estoque_cadastros:excluir">Parâmetros</button>
     <button id="btn-kits-fornecedores" class="top-tab2" data-tab="consultas-kits" style="margin-left: 12px;">Kits</button>
@@ -1228,7 +1239,6 @@
     <div class="opcoes-abas">
       <button class="top-tab2" data-tab="requisitantes" data-permissao="estoque_cadastros:excluir">Requisitantes</button>
       <button class="top-tab2" data-tab="fornecedores" data-permissao="estoque_cadastros:excluir">Fornecedores</button>
-      <button class="top-tab2" data-tab="cadastro-produto" data-permissao="estoque_produtos:excluir">Produtos</button>
       <button class="top-tab2" style=" color: #A8864F; border: 2px solid #A8864F;" data-tab="cadastro-servico" data-permissao="estoque_servicos:editar estoque_servicos:excluir">Serviços</button>
       <button class="top-tab2" data-tab="outros" data-permissao="estoque_cadastros:excluir">Parâmetros</button>
       <button class="top-tab2" data-tab="consultas-kits">Kits</button>
@@ -1370,7 +1380,6 @@
         <div class="opcoes-abas">
           <button class="top-tab2" data-tab="requisitantes" data-permissao="estoque_cadastros:excluir">Requisitantes</button>
           <button class="top-tab2" data-tab="fornecedores" data-permissao="estoque_cadastros:excluir">Fornecedores</button>
-          <button class="top-tab2" data-tab="cadastro-produto" data-permissao="estoque_produtos:excluir">Produtos</button>
           <button class="top-tab2" data-tab="cadastro-servico" data-permissao="estoque_servicos:editar estoque_servicos:excluir">Serviços</button>
           <button class="top-tab2" data-tab="outros" data-permissao="estoque_cadastros:excluir">Parâmetros</button>
           <button class="top-tab2" style=" color: #A8864F; border: 2px solid #A8864F;" data-tab="consultas-kits">Kits</button>
@@ -1443,155 +1452,6 @@
       </div>
     </div>
 
-    <!-- ======================= Aba Cadastro de Produtos ========================================== -->
-
-     <div id="cadastro-produto"  data-secao="Cadastros" class="tab-content">
-      <div class="entrada-header">
-        <h2 class="aba-legenda">Produtos</h2>
-        <div class="opcoes-abas">
-          <button class="top-tab2" data-tab="requisitantes" data-permissao="estoque_cadastros:excluir">Requisitantes</button>
-          <button class="top-tab2"  data-tab="fornecedores" data-permissao="estoque_cadastros:excluir">Fornecedores</button>
-          <button class="top-tab2" style=" color: #A8864F; border: 2px solid #A8864F;" data-tab="cadastro-produto" data-permissao="estoque_produtos:excluir">Produtos</button>
-          <button class="top-tab2" data-tab="cadastro-servico" data-permissao="estoque_servicos:editar estoque_servicos:excluir">Serviços</button>
-          <button class="top-tab2" data-tab="outros" data-permissao="estoque_cadastros:excluir">Parâmetros</button>
-          <button id="btn-kits-produtos" class="top-tab2" data-tab="consultas-kits" style="margin-left: 12px;">Kits</button>
-        </div>
-      </div>
-      <hr class="aba-linha">
-      <!-- Conteúdo da aba Cadastro de Produtos -->
-      <form id="form-cadastro-produto">
-        <div class="form-group linha inline-style-f12ec8">
-          <div class="form-coluna">
-            <div>
-            <label for="nome-produto">NOME DO PRODUTO</label>
-            <input type="text" id="nome-produto" name="nome-produto" required />
-            </div>
-            <div>
-            <label for="outros-nomes-produto">ETIQUETAS (APELIDOS)</label>
-            <input type="text" id="outros-nomes-produto" name="outros-nomes-produto" placeholder="Separe por vírgula. Ex.: enforca gato, abraçadeira pequena" />
-            </div>
-            <div>
-            <label for="codigo">CÓDIGO</label>
-            <input type="text" id="codigo" name="codigo" required />
-            </div>
-            <div>
-            <label for="marca-cadastro">MARCA</label>
-            <input type="text" id="marca-cadastro" name="marca" />
-            </div>
-            <div>
-            <label for="categoria">CATEGORIA</label>
-            <select id="categoria" name="categoria" required>
-                <option value="">Selecione</option>
-                <option value="Elétrico">Elétrico</option>
-                <option value="Mecânico">Mecânico</option>
-                <option value="Hidráulico">Hidráulico</option>
-            </select>
-            </div>
-            <div>
-            <label for="quantidade">QUANTIDADE</label>
-            <input type="number" id="quantidade" name="quantidade" required />
-            </div>
-            <div>
-            <label for="numero-serie">NÚMERO DE SÉRIE</label>
-            <input type="text" id="numero-serie" name="numero-serie" />
-            </div>
-          </div>
-          <div class="form-coluna">
-            <div>
-            <label for="unid-medida">UNIDADE DE MEDIDA</label>
-            <select id="unid-medida" name="unid-medida" required>
-                <option value="">Selecione</option>
-                <option value="cm">Centímetro</option>
-                <option value="m">Metro</option>
-                <option value="unidade">UN</option>
-                <option value="litro">Litro</option>
-                <option value="kg">Kg</option>
-            </select>
-            </div>
-            <div>
-            <label for="estoque-minimo">ESTOQUE MÍNIMO</label>
-            <input type="number" id="estoque-minimo" name="estoque-minimo" />
-            </div>
-            <div>
-            <label for="numero-nota">NÚMERO DA NOTA</label>
-            <input type="text" id="numero-nota" name="numero-nota"
-            pattern="[\d\-.,/ ]*" title="Apenas números e os caracteres - . , / são permitidos" />
-            </div>
-            <div>
-            <label for="fornecedor">FORNECEDOR</label>
-            <select id="fornecedor" name="fornecedor" required>
-                <option value="">Selecione</option>
-                <option value="Fornecedor X">BMB MATERIAL DE CONSTRUCAO S.A.</option>
-                <option value="Fornecedor Y">Fornecedor Y</option>
-            </select>
-            </div>
-            <div>
-            <label for="data-compra">DATA DA COMPRA</label>
-            <input type="date" id="data-compra" name="data-compra" />
-            </div>
-            <div>
-            <label for="local-estoque-cadastro">LOCAL ESTOQUE</label>
-            <select id="local-estoque-cadastro" name="local-estoque" required>
-                <option value="">Selecione</option>
-            </select>
-            </div>
-          </div>
-          <div class="form-coluna">
-            <div class="image-preview-container mov-alto2">
-              <img id="preview" src="../IMG/Sem_imagem.png" alt="Imagem do produto" class="image-preview-img" onerror="this.onerror=null;this.src='../IMG/Sem_imagem.png';" />
-            </div>
-            <div data-permissao="estoque_valores:ver">
-            <label for="custo">CUSTO</label>
-            <input type="text" id="custo" name="custo" class="custo-input" required />
-            </div>
-            <div>
-            <label for="garantia">TERMINO DA GARANTIA</label>
-            <input type="date" id="garantia" name="garantia" />
-            </div>
-            <div>
-            <label for="data-validade">DATA VALIDADE</label>
-            <input type="date" id="data-validade" name="data-validade" />
-            </div>
-            <div class="mov-alto2">
-              <label for="observacoes-cadastro">OBSERVAÇÕES</label>
-              <textarea id="observacoes-cadastro" class="textarea-grande"></textarea>
-            </div>
-          </div>
-        </div>
-
-         <div class="tabela-produtos">
-      <div style="overflow-x: auto; max-height: 400px; border: 0px solid #ccc; padding: 10px;">
-        <table id="tabelaProdutos" class="estilo-tabela">
-          <thead>
-            <tr class="inline-style-881bd5">
-              <th class="inline-style-f91e21">ID</th>
-              <th>Nome do Produto</th>
-              <th>Código</th>
-              <th>Marca</th>
-              <th>Unidade de Medida</th>
-              <th>Quantidade</th>
-              <th>Custo unitário</th>
-              <th>Data de emissão da nota</th>
-              <th>Número da Nota</th>
-              <th>Fornecedor</th>
-              <th>Ação</th>
-            </tr>
-          </thead>
-          <tbody>
-            <!-- Linhas dinâmicas serão adicionadas aqui -->
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-        <div class="form-buttons">
-          <button type="button" id="btn-carregar-nota-cadastro" class="btn-secundario">Carregar nota (XML)</button>
-          <button id="btn-novoProduto" class="btn-primario" type="submit">Salvar produto</button>
-        </div>
-        <input type="file" id="input-carregar-nota-cadastro" accept=".xml" style="display: none;">
-      </form>
-    </div>
-
     <!-- Aba Outros -->
    <div id="outros" data-secao="Cadastros" class="tab-content">
     <div class="entrada-header">
@@ -1599,7 +1459,6 @@
       <div class="opcoes-abas">
         <button class="top-tab2" data-tab="requisitantes" data-permissao="estoque_cadastros:excluir">Requisitantes</button>
         <button class="top-tab2" data-tab="fornecedores" data-permissao="estoque_cadastros:excluir">Fornecedores</button>
-        <button class="top-tab2" data-tab="cadastro-produto" data-permissao="estoque_produtos:excluir">Produtos</button>
         <button class="top-tab2" data-tab="cadastro-servico" data-permissao="estoque_servicos:editar estoque_servicos:excluir">Serviços</button>
         <button class="top-tab2" style="color: #A8864F; border: 2px solid #A8864F;" data-tab="outros" data-permissao="estoque_cadastros:excluir">Parâmetros</button>
         <button id="btn-kits-parametros" class="top-tab2" data-tab="consultas-kits" style="margin-left: 12px;">Kits</button>
@@ -1644,7 +1503,7 @@
   <script src="../SCRIPT/instalar-app.js?v=1"></script>
  <script src="../SCRIPT/xlsx.full.min.js"></script>
  <script src="../SCRIPT/exportar-tabela.js?v=4"></script>
- <script src="../SCRIPT/almoxarifado.js?v=35"></script>
+ <script src="../SCRIPT/almoxarifado.js?v=36"></script>
 <script>
 // Exibe campos extras de produtos apenas quando "produtos" está selecionado
 document.addEventListener('DOMContentLoaded', function() {
@@ -1680,7 +1539,7 @@ document.addEventListener('DOMContentLoaded', function() {
   <script src="../SCRIPT/outos.js?v=7"></script>
   <script src="../SCRIPT/editor-imagem.js?v=4"></script>
   <script src="../SCRIPT/imagem-item.js?v=1"></script>
-  <script src="../SCRIPT/estoque-contratos.js?v=8"></script>
+  <script src="../SCRIPT/estoque-contratos.js?v=9"></script>
   <script src="../SCRIPT/entrada-nota.js?v=2"></script>
   <script src="../SCRIPT/estoque-baixa.js?v=2"></script>
   <script src="../SCRIPT/estoque-transferencia.js?v=2"></script>
@@ -1692,7 +1551,7 @@ document.addEventListener('DOMContentLoaded', function() {
   <script src="../SCRIPT/estoque-devolucoes-os.js?v=3"></script>
   <script src="../SCRIPT/estoque-servicos.js?v=19"></script>
   <script src="../SCRIPT/estoque-identificacao.js?v=2"></script>
-  <script src="../SCRIPT/estoque-ponteiro-produto.js?v=1"></script>
+  <script src="../SCRIPT/estoque-ponteiro-produto.js?v=2"></script>
   <script src="../SCRIPT/pre-tranferencia.js"></script>
 
 

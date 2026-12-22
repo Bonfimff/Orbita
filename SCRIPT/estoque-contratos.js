@@ -110,6 +110,7 @@
     'numero-nota-entrada': 'numero_nota', 'fornecedor-entrada': 'fornecedor',
     'local-estoque': 'local_estoque', 'custo-entrada': 'custo', 'garantia-entrada': 'garantia',
     'data-validade-entrada': 'data_validade', 'data-compra-entrada': 'data_compra',
+    'marca-entrada': 'marca', 'outros-nomes-entrada': 'outros_nomes', 'observacoes-entrada': 'outras_informacoes',
   };
   // Dados da nota: continuam preenchidos ao acrescentar o próximo item.
   const DA_NOTA = ['numero-nota-entrada', 'fornecedor-entrada', 'data-compra-entrada', 'local-estoque'];
@@ -189,6 +190,7 @@
 
   function acrescentar(evento) {
     if (evento) { evento.preventDefault(); evento.stopImmediatePropagation(); }
+    if (itemEditado) { salvarEdicaoItem(); return; }
     const campos = lerFormulario();
     const contratosItem = linhasContrato();
     const erro = validar(campos, contratosItem);
@@ -232,6 +234,7 @@
   }
 
   function atualizarBotoes() {
+    if (itemEditado) return;
     const add = el('btn-acrescentar-entrada');
     if (add) add.textContent = editando !== null ? 'Atualizar item' : 'Acrescentar à lista';
     const cancelar = el('btn-cancelar-edicao-entrada');
@@ -255,6 +258,7 @@
     if (evento) evento.preventDefault();
     if (!lista.length) { feedbackEntrada('Acrescente ao menos um item à lista.', 'erro'); return; }
     if (editando !== null) { feedbackEntrada('Termine a edição do item (Atualizar item ou Cancelar) antes de salvar.', 'erro'); return; }
+    if (itemEditado) { feedbackEntrada('Termine a edição do item (Salvar alterações ou Cancelar) antes de salvar a entrada.', 'erro'); return; }
     const botao = el('btn-add');
     botao.disabled = true;
     let ok = 0;
@@ -285,6 +289,167 @@
     }
     atualizarBotoes();
   }
+
+  // ----- Editar item do estoque (aberto pela ficha do produto) -----
+  // Usa o mesmo formulário da Entrada. Muda os dados do item; o saldo não
+  // muda aqui (só por entrada, retirada, devolução, transferência ou baixa).
+  let itemEditado = null;   // { id, patrimonio, aoSair }
+
+  function escolher(id, v) {
+    const sel = el(id);
+    if (!sel) return;
+    const texto = v == null ? '' : String(v).trim();
+    if (sel.tagName !== 'SELECT') { sel.value = texto; return; }
+    if (!texto || texto === 'N/A') { sel.value = ''; return; }
+    const alvo = texto.toUpperCase();
+    let op = Array.from(sel.options).find((o) => o.value.toUpperCase() === alvo || o.textContent.trim().toUpperCase() === alvo);
+    if (!op) { op = new Option(texto, texto); sel.add(op); }
+    sel.value = op.value;
+  }
+
+  function dataInput(v) {
+    const d = v ? new Date(v) : null;
+    return d && !isNaN(d.getTime()) ? d.toISOString().slice(0, 10) : '';
+  }
+
+  const SEM_VALOR = (v) => (v == null || v === 'N/A' ? '' : String(v));
+
+  function modoEdicao(ativo) {
+    const id = el('id-entrada');
+    if (id) id.readOnly = ativo;
+    const qtd = el('quantidade-entrada');
+    if (qtd) qtd.disabled = ativo;
+    const rotulo = el('rotulo-quantidade-entrada');
+    if (rotulo) rotulo.textContent = ativo ? 'QUANTIDADE EM ESTOQUE' : 'QUANTIDADE';
+    ['entrada-contratos', 'btn-carregar-nota', 'btn-acrescentar-entrada'].forEach((i) => { if (el(i)) el(i).hidden = ativo; });
+    if (el('btn-salvar-edicao-item')) el('btn-salvar-edicao-item').hidden = !ativo;
+    const cancelar = el('btn-cancelar-edicao-entrada');
+    if (cancelar) cancelar.hidden = !ativo && editando === null;
+    const legenda = document.querySelector('#movimentacoes .aba-legenda');
+    if (legenda) legenda.textContent = ativo ? 'Editar item #' + itemEditado.id : 'Entrada';
+    if (window.PonteiroProduto) window.PonteiroProduto.mostrar(ativo);
+  }
+
+  async function carregarImagemItem(produtoId) {
+    try {
+      const r = await fetch(apiUrl('/produtos/' + produtoId + '/imagem'), { headers: cabecalhos() });
+      const d = await r.json().catch(() => ({}));
+      if (itemEditado && String(itemEditado.id) === String(produtoId) && !imagemNova) {
+        itemEditado.imagemOriginal = r.ok && d.status === 'ok' && d.imagem ? 'data:image/' + (d.tipo || 'jpeg') + ';base64,' + d.imagem : null;
+        mostrarImagem(itemEditado.imagemOriginal);
+      }
+    } catch (e) { /* sem imagem */ }
+  }
+
+  function abrirEdicaoItem(produto, opcoes) {
+    if (editando !== null) limparItem();
+    el('form-entrada-produto').reset();
+    el('entrada-contratos-linhas').innerHTML = '';
+    imagemNova = null;
+    mostrarImagem(null);
+    // Dados da nota de uma entrada em andamento voltam ao sair da edição.
+    const nota = {};
+    DA_NOTA.forEach((id) => { nota[id] = valor(id); });
+    itemEditado = { id: produto.id, patrimonio: produto.patrimonio, aoSair: opcoes && opcoes.aoSair, nota, imagemOriginal: null };
+    const v = (id, x) => { if (el(id)) el(id).value = SEM_VALOR(x); };
+    v('id-entrada', produto.id);
+    v('codigo-entrada', produto.codigo);
+    v('nome-produto-entrada', produto.nome_produto);
+    v('outros-nomes-entrada', (produto.outros_nomes || []).join(', '));
+    escolher('categoria-entrada', produto.categoria);
+    v('marca-entrada', produto.marca);
+    v('quantidade-entrada', produto.quantidade);
+    escolher('unid-medida-entrada', produto.unidade_medida);
+    v('estoque-minimo-entrada', produto.estoque_minimo);
+    v('numero-nota-entrada', produto.numero_nota);
+    escolher('fornecedor-entrada', produto.fornecedor);
+    v('numero-serie-entrada', produto.numero_serie);
+    v('custo-entrada', produto.custo);
+    v('garantia-entrada', dataInput(produto.termino_garantia));
+    v('data-validade-entrada', dataInput(produto.data_validade));
+    v('data-compra-entrada', dataInput(produto.data_compra));
+    v('observacoes-entrada', produto.outras_informacoes);
+    // Local: o gravado no item; sem ele, o estoque onde o item tem saldo.
+    const local = SEM_VALOR(produto.local) || ((Array.isArray(produto.estoques) && produto.estoques[0] && produto.estoques[0].estoque) || '');
+    if (window.ParametrosEstoque) window.ParametrosEstoque.escolherLocal('local-estoque', local);
+    modoEdicao(true);
+    if (window.PonteiroProduto) window.PonteiroProduto.carregar(produto.id);
+    carregarImagemItem(produto.id);
+    if (el('entrada-feedback')) el('entrada-feedback').hidden = true;
+  }
+
+  function sairEdicaoItem(voltar) {
+    const aoSair = itemEditado && itemEditado.aoSair;
+    const nota = (itemEditado && itemEditado.nota) || {};
+    itemEditado = null;
+    limparItem();
+    DA_NOTA.forEach((id) => { if (el(id)) el(id).value = nota[id] || ''; });
+    modoEdicao(false);
+    if (window.PonteiroProduto) window.PonteiroProduto.limpar();
+    atualizarBotoes();
+    if (voltar && typeof aoSair === 'function') aoSair();
+  }
+
+  async function salvarEdicaoItem() {
+    if (!itemEditado) return;
+    const id = itemEditado.id;
+    if (!valor('nome-produto-entrada')) { feedbackEntrada('Informe o nome do produto.', 'erro'); return; }
+    const botao = el('btn-salvar-edicao-item');
+    botao.disabled = true;
+    botao.textContent = 'Salvando...';
+    try {
+      // Saldo atual do servidor: a edição nunca mexe na quantidade.
+      const rb = await fetch(apiUrl('produtos/buscar/' + id), { headers: cabecalhos() });
+      const db = await rb.json().catch(() => ({}));
+      if (!rb.ok || db.status !== 'ok') throw new Error(db.mensagem || 'Não foi possível conferir o item.');
+      const localSel = el('local-estoque');
+      const corpo = {
+        id: id,
+        nome_produto: valor('nome-produto-entrada'),
+        codigo: valor('codigo-entrada'),
+        marca: valor('marca-entrada'),
+        categoria: valor('categoria-entrada'),
+        quantidade: db.produto.quantidade,
+        numero_serie: valor('numero-serie-entrada'),
+        unid_medida: valor('unid-medida-entrada'),
+        estoque_minimo: valor('estoque-minimo-entrada'),
+        numero_nota: valor('numero-nota-entrada'),
+        fornecedor: valor('fornecedor-entrada'),
+        patrimonio: SEM_VALOR(itemEditado.patrimonio),
+        local_estoque: valor('local-estoque'),
+        estoque_id: (localSel && localSel.selectedOptions[0] && localSel.selectedOptions[0].dataset.estoqueId) || '',
+        custo: custoNumero(valor('custo-entrada')),
+        data_compra: valor('data-compra-entrada'),
+        data_validade: valor('data-validade-entrada'),
+        garantia: valor('garantia-entrada'),
+        outras_informacoes: valor('observacoes-entrada'),
+        outros_nomes: valor('outros-nomes-entrada'),
+      };
+      const r = await fetch(apiUrl('/produtos/atualizar/' + id), { method: 'PUT', headers: cabecalhos(), body: JSON.stringify(corpo) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || d.status !== 'ok') throw new Error(d.mensagem || 'Não foi possível salvar as alterações.');
+      const avisos = [];
+      if (imagemNova) { try { await enviarImagem(id, imagemNova); } catch (e) { avisos.push('A imagem não foi salva: ' + e.message); } }
+      if (window.PonteiroProduto) { try { await window.PonteiroProduto.salvar(id); } catch (e) { avisos.push('O ponteiro não foi salvo: ' + e.message); } }
+      if (Array.isArray(d.outros_nomes_conflito) && d.outros_nomes_conflito.length) {
+        avisos.push('Estes nomes já pertencem a outro item e não foram salvos: ' + d.outros_nomes_conflito.join(', ') + '.');
+      }
+      if (imagemNova) {
+        try { Object.keys(localStorage).filter((k) => k.indexOf('imagem_produto_') === 0 && k.endsWith('_' + id)).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* cache */ }
+      }
+      const msg = 'Item #' + id + ' atualizado.' + (avisos.length ? ' ' + avisos.join(' ') : '');
+      sairEdicaoItem(true);
+      feedbackEntrada(msg, avisos.length ? 'erro' : 'ok');
+      alert(msg);  // a tela volta para a consulta: o aviso precisa aparecer lá
+    } catch (e) {
+      feedbackEntrada(e.message, 'erro');
+    } finally {
+      botao.disabled = false;
+      botao.textContent = 'Salvar alterações';
+    }
+  }
+
+  window.EntradaEdicao = { abrir: abrirEdicaoItem, sair: sairEdicaoItem, ativo: () => !!itemEditado };
 
   // Imagem do item: clique abre carregar/trocar e ampliar; o editor corta e retira o fundo.
   function ligarImagemEntrada() {
@@ -320,7 +485,7 @@
         fecharMenu();
         if (acao === 'carregar') input.click();
         else if (acao === 'ampliar' && window.EditorImagem) window.EditorImagem.ampliar(img.src, valor('nome-produto-entrada'));
-        else if (acao === 'desfazer') { imagemNova = null; mostrarImagem(editando !== null ? lista[editando].imagemExistente : null); }
+        else if (acao === 'desfazer') { imagemNova = null; mostrarImagem(itemEditado ? itemEditado.imagemOriginal : (editando !== null ? lista[editando].imagemExistente : null)); }
         return;
       }
       if (e.target === input) return;
@@ -433,7 +598,10 @@
     el('quantidade-entrada')?.addEventListener('input', atualizarResumoEntrada);
     el('form-entrada-produto')?.addEventListener('submit', acrescentar, true);
     el('btn-add')?.addEventListener('click', salvarTudo);
-    el('btn-cancelar-edicao-entrada')?.addEventListener('click', () => { limparItem(); desenharLista(); feedbackEntrada('Edição cancelada; o item continua na lista como estava.', 'ok'); });
+    el('btn-salvar-edicao-item')?.addEventListener('click', salvarEdicaoItem);
+    el('btn-cancelar-edicao-entrada')?.addEventListener('click', () => {
+      if (itemEditado) { sairEdicaoItem(true); return; }
+      limparItem(); desenharLista(); feedbackEntrada('Edição cancelada; o item continua na lista como estava.', 'ok'); });
     const tabelaItens = el('tabela-entrada-itens');
     if (tabelaItens) {
       tabelaItens.addEventListener('click', (e) => {
