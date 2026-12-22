@@ -203,13 +203,12 @@
     const raiz = alvo();
     if (!raiz) return;
 
-    const titulo = (spec && spec.titulo) || 'Contexto Operacional';
     const blocos = (spec && spec.blocos) || [];
 
-    let html = '<h4>' + escapar(titulo) + '</h4>';
-    if (spec && spec.subtitulo) {
-      html += '<p class="ctx-subtitulo-topo">' + escapar(spec.subtitulo) + '</p>';
-    }
+    // Sem a legenda geral "Contexto Operacional" nem o nome do contrato (já
+    // escolhido no topo da página): só os títulos que dizem o que está
+    // aparecendo ("Registro selecionado", "Antes de salvar").
+    let html = cabecalho(spec && spec.titulo);
 
     if (!blocos.length) {
       html += '<ul><li class="ctx-vazio">'
@@ -244,17 +243,21 @@
     });
   }
 
+  function cabecalho(titulo) {
+    return titulo && !/^contexto operacional$/i.test(String(titulo).trim()) ? '<h4>' + escapar(titulo) + '</h4>' : '';
+  }
+
   function carregando(titulo) {
     const raiz = alvo();
     if (!raiz) return;
-    raiz.innerHTML = '<h4>' + escapar(titulo || 'Contexto Operacional') + '</h4>'
+    raiz.innerHTML = cabecalho(titulo)
       + '<div class="carregando-inline" role="status"><span class="carregando-inline-logo"></span><span class="carregando-inline-texto">Carregando...</span></div>';
   }
 
   function erro(titulo, mensagem) {
     const raiz = alvo();
     if (!raiz) return;
-    raiz.innerHTML = '<h4>' + escapar(titulo || 'Contexto Operacional') + '</h4>'
+    raiz.innerHTML = cabecalho(titulo)
       + '<ul><li class="ctx-texto">' + escapar(mensagem || 'Não foi possível carregar o contexto.') + '</li></ul>';
   }
 
