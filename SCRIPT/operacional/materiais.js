@@ -61,17 +61,42 @@
 
   // Nome oficial do material no contrato (descrição da lista), com o ponteiro.
   function nomeMaterial(nome, ponteiro) {
-    // Celular: ponteiro num bloco à parte e nome cortado (tocar mostra inteiro).
+    // Ponteiro num bloco à parte e nome cortado (tocar abre a conferência).
     return (ponteiro ? '<strong class="mat-ponteiro">' + escapar(ponteiro) + '</strong><span class="mat-sep"> - </span>'
       : '<strong class="mat-ponteiro mat-sem-ponteiro" aria-hidden="true">-</strong>')
-      + '<span class="mat-nome">' + escapar(nome) + '</span>';
+      + '<span class="mat-nome" role="button" tabindex="0" title="Ver o item">' + escapar(nome) + '</span>';
   }
 
   const LIXEIRA = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M10 11v6M14 11v6M7 7l1 12h8l1-12M9 7V4h6v3"/></svg>';
-  // Texto no computador, lixeira no celular (ordens.css).
   const botaoRemover = (id) => '<button type="button" class="btn-secundario btn-sm os-op-mat-estornar" data-id="' + id
     + '" aria-label="Remover material" title="Remove o lançamento; a quantidade fica pendente de devolução no Estoque">'
-    + '<span>Remover</span>' + LIXEIRA + '</button>';
+    + LIXEIRA + '</button>';
+
+  // Itens mostrados na tela, para a janela de conferência.
+  const naTela = new Map();
+  function linhaLancado(m, origem, fechada) {
+    naTela.set('m' + m.id, { lancado: m, origem });
+    return '<tr class="mat-fora" data-item="m' + m.id + '">'
+      + '<td>' + nomeMaterial(m.nome_contrato || m.nome_produto, m.ponteiro) + ' <small class="mat-origem">' + escapar(origem) + '</small></td>'
+      + '<td class="mat-num mat-cel-usado"><span class="mat-qtd-fixa">' + fmt(m.quantidade) + '</span></td>'
+      + '<td class="mat-num mat-cel-remover">' + (!fechada && m.status === 'utilizado' ? botaoRemover(m.id) : '') + '</td></tr>';
+  }
+
+  function conferir(linha) {
+    const item = naTela.get(linha.dataset.item);
+    if (!item) return;
+    const m = item.lancado || item;
+    const un = m.unidade || m.unidade_medida || '';
+    const qtd = (v) => fmt(v) + (un ? ' ' + un : '');
+    const oficial = m.nome_contrato || m.nome_produto || m.nome;
+    const estoque = m.nome_produto || m.nome;
+    const linhas = [];
+    if (m.ponteiro) linhas.push(['Ponteiro', m.ponteiro]);
+    if (estoque && estoque !== oficial) linhas.push(['Nome no estoque', estoque]);
+    if (item.lancado) linhas.push(['Quantidade usada', qtd(m.quantidade)], ['Origem', item.origem]);
+    else linhas.push(['Quantidade usada', qtd(m.usado)], ['Despachado', qtd(m.despachado)], ['A devolver', qtd(m.devolver)]);
+    window.perguntarOS({ titulo: oficial, linhas, foto: window.fotoItemOS(m.produto_id), sim: 'Fechar' });
+  }
 
   function osFechada() {
     const st = (elemento('edit-os-status-atual') || {}).value || '';
@@ -92,13 +117,8 @@
       return;
     }
     const fechada = osFechada();
-    const linhasFora = fora.map((m) => '<tr class="mat-fora">'
-      + '<td>' + nomeMaterial(m.nome_contrato || m.nome_produto, m.ponteiro) + ' <small class="mat-origem">fora do despacho</small></td>'
-      + '<td>' + escapar(m.unidade || '-') + '</td>'
-      + '<td class="mat-num mat-cel-desp">—</td>'
-      + '<td class="mat-num mat-cel-usado"><span class="mat-qtd-fixa">' + fmt(m.quantidade) + '</span></td>'
-      + '<td class="mat-num mat-cel-remover">' + (fechada ? '—' : botaoRemover(m.id))
-      + '</td></tr>').join('');
+    naTela.clear();
+    const linhasFora = fora.map((m) => linhaLancado(m, 'fora do despacho', fechada)).join('');
     const situacaoDevolucao = (nome) => {
       const d = devolucoes.find((x) => String(x.produto_nome).toLowerCase() === String(nome).toLowerCase());
       if (!d) return '';
@@ -106,15 +126,12 @@
         ? '<small class="mat-dev-ok">devolvido ao estoque</small>'
         : '<small class="mat-dev-pend">devolução pendente</small>';
     };
-    // Celular mostra os títulos abreviados (ver ordens.css).
-    const th = (longo, curto) => '<th><span class="mat-th-longo">' + longo + '</span><span class="mat-th-curto">' + curto + '</span></th>';
-    alvo.innerHTML = '<table class="mat-tabela' + (linhasFora && !fechada ? ' mat-com-remover' : '') + '" data-sem-paginacao><thead><tr><th>Material</th><th>Un.</th>' + th('Despachado', 'Desp.')
-      + th('Usado', 'Usado') + th('Devolver', 'Dev.') + '</tr></thead><tbody>'
+    alvo.innerHTML = '<table class="mat-tabela' + (linhasFora && !fechada ? ' mat-com-remover' : '') + '" data-sem-paginacao><tbody>'
       + itens.map((d, i) => {
         const semCadastro = !d.produto_id;
-        return '<tr' + (semCadastro ? ' class="mat-sem-cadastro" title="Item fora do cadastro do estoque"' : '') + '>'
+        naTela.set('d' + i, d);
+        return '<tr data-item="d' + i + '"' + (semCadastro ? ' class="mat-sem-cadastro" title="Item fora do cadastro do estoque"' : '') + '>'
           + '<td>' + nomeMaterial(d.nome_contrato || d.nome, d.ponteiro) + '</td>'
-          + '<td>' + escapar(d.unidade || '-') + '</td>'
           + '<td class="mat-num mat-cel-desp">' + fmt(d.despachado) + '</td>'
           + '<td class="mat-num mat-cel-usado"><input type="number" class="mat-usado" data-i="' + i + '" min="0" max="' + num(d.despachado)
           + '" step="any" value="' + num(d.usado) + '"' + (fechada || semCadastro ? ' disabled' : '')
@@ -176,16 +193,10 @@
     const outros = lista.filter((m) => !m.origem && m.status !== 'estornado');
     if (!outros.length) { container.innerHTML = ''; return; }
     const fechada = osFechada();
-    container.innerHTML = outros.map((m) => {
-      const origem = m.origem === 'fora_despacho' ? 'fora do despacho' : 'lançamento anterior';
-      const acao = !fechada && m.status === 'utilizado'
-        ? botaoRemover(m.id)
-        : '';
-      return '<div class="os-op-card mat-card"><div><strong>' + nomeMaterial(m.nome_contrato || m.nome_produto, m.ponteiro) + '</strong> · '
-        + fmt(m.quantidade) + ' ' + escapar(m.unidade || '')
-        + ' <span class="mat-origem">' + escapar(origem) + ' · ' + escapar(STATUS_ROTULO[m.status] || m.status) + '</span></div>'
-        + acao + '</div>';
-    }).join('');
+    const remove = !fechada && outros.some((m) => m.status === 'utilizado');
+    container.innerHTML = '<table class="mat-tabela' + (remove ? ' mat-com-remover' : '') + '" data-sem-paginacao><tbody>'
+      + outros.map((m) => linhaLancado(m, 'lançamento anterior · ' + (STATUS_ROTULO[m.status] || m.status), fechada)).join('')
+      + '</tbody></table>';
     ligarRemover(container);
   }
 
@@ -267,10 +278,7 @@
   function inicializar() {
     const botaoAdd = elemento('os-op-materiais-add');
     if (!botaoAdd) return;
-    elemento('os-op-materiais-secao').addEventListener('click', (e) => {
-      const nome = e.target.closest('.mat-nome');
-      if (nome) nome.classList.toggle('mat-nome-inteiro');
-    });
+    window.ligarLinhaItemOS(elemento('os-op-materiais-secao'), conferir);
     botaoAdd.addEventListener('click', async () => {
       const nome = elemento('os-op-materiais-nome');
       const qtdCampo = elemento('os-op-materiais-qtd');

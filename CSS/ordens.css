@@ -2811,11 +2811,7 @@ button.ponto-foto-modal-tags {
 
 /* Relatório: material despachado x usado e uso fora do despacho */
 #os-op-materiais-secao .mat-ajuda { margin: 0 0 8px; font-size: 12px; color: #64748b; }
-#os-op-materiais-secao .mat-subtitulo { margin: 16px 0 4px; font-size: 13px; font-weight: 700; color: #1F2D3D; }
 #os-op-materiais-secao .mat-vazio { margin: 4px 0 8px; font-size: 13px; color: #888; }
-#os-op-materiais-secao .mat-tabela { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 8px; }
-#os-op-materiais-secao .mat-tabela th { padding: 6px; text-align: left; font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; border-bottom: 1px solid #e2e8f0; }
-#os-op-materiais-secao .mat-tabela td { padding: 6px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
 #os-op-materiais-secao .mat-num { text-align: center; white-space: nowrap; }
 #os-op-materiais-secao .mat-usado { width: 72px; padding: 6px; border: 1px solid #ccc; border-radius: 4px; text-align: center; }
 #os-op-materiais-secao .mat-devolver { font-weight: 700; color: #1F2D3D; }
@@ -2823,7 +2819,6 @@ button.ponto-foto-modal-tags {
 #os-op-materiais-secao .mat-dev-pend { color: #a35d00; }
 #os-op-materiais-secao .mat-dev-ok { color: #1a7f45; }
 #os-op-materiais-secao .mat-sem-cadastro td { color: #94a3b8; }
-#os-op-materiais-secao .mat-card { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #e0e0e0; border-radius: 6px; margin-bottom: 6px; }
 #os-op-materiais-secao .mat-origem { font-size: 11px; color: #64748b; }
 #os-op-materiais-secao .mat-fora-linha { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 4px; }
 #os-op-materiais-secao .mat-fora-item { flex: 2 1 200px; }
@@ -2831,7 +2826,6 @@ button.ponto-foto-modal-tags {
 #os-op-materiais-secao .mat-fora-qtd { flex: 0 0 80px; padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
 #os-op-materiais-secao .mat-fora-un { flex: 0 0 64px; padding: 8px; border: 1px solid #ccc; border-radius: 4px; background: #f3f4f6; color: #475569; }
 
-#os-op-materiais-secao .mat-th-curto { display: none; }
 
 .os-voltar-topo { display: none; }
 
@@ -2890,17 +2884,8 @@ button.ponto-foto-modal-tags {
   body.os-edicao-aberta #modal-editar-os #edit-os-tecnico-legenda { padding-right: 48px; }
 
   /* Materiais: tabela cabe na largura (rola de lado só se precisar). */
-  #os-op-materiais-despacho { max-width: 100%; overflow-x: auto; }
-  #os-op-materiais-secao .mat-tabela { font-size: 12px; }
-  #os-op-materiais-secao .mat-tabela th { padding: 5px 4px; font-size: 10px; letter-spacing: 0; }
-  #os-op-materiais-secao .mat-tabela td { padding: 6px 4px; overflow-wrap: anywhere; }
-  #os-op-materiais-secao .mat-tabela td:first-child { min-width: 90px; text-align: left; }
-  #os-op-materiais-secao .mat-th-longo { display: none; }
-  #os-op-materiais-secao .mat-th-curto { display: inline; }
   #modal-editar-os .modal-etapa { padding-left: 10px !important; padding-right: 10px !important; }
   #modal-editar-os #os-op-materiais-secao { padding-left: 10px !important; padding-right: 10px !important; }
-  #os-op-materiais-secao .mat-tabela .mat-usado { width: 44px; padding: 4px !important; }
-  #os-op-materiais-secao .mat-tabela .os-op-mat-estornar { padding: 5px 6px !important; font-size: 11px !important; min-width: 0 !important; }
   #modal-editar-os .modal-etapa .os-pontos-secao, #modal-editar-os .os-pontos-secao { padding-left: 8px !important; padding-right: 8px !important; }
 }
 
@@ -2949,8 +2934,12 @@ button.ponto-foto-modal-tags {
 .foto-confirma-texto { margin: 0; white-space: pre-line; font-size: 14px; line-height: 1.45; color: #475569; }
 .foto-confirma-itens { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.5; color: #475569; }
 
-/* Relatório: peças que só aparecem no celular */
-.os-bloco-add, .mat-sem-ponteiro, .os-op-mat-estornar svg, [data-serv-remover] svg { display: none; }
+/* Conferência do item: foto, nome completo e quantidades */
+.os-item-foto { min-height: 120px; align-items: center; font-size: 13px; color: #64748b; }
+.os-item-linhas { margin: 0; font-size: 14px; }
+.os-item-linhas > div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px solid #f1eee8; }
+.os-item-linhas dt { flex: none; color: #64748b; }
+.os-item-linhas dd { margin: 0; text-align: right; font-weight: 600; color: #1F2D3D; overflow-wrap: anywhere; }
 
 /* Celular: um bloco por assunto, direto na página, sem caixa dentro de caixa */
 @media (max-width: 768px) {
@@ -2985,63 +2974,61 @@ button.ponto-foto-modal-tags {
     padding: 10px 12px !important; border: 1px solid #ddd8cf !important; border-radius: 10px !important; background: #faf9f6; font-size: 16px !important;
   }
   #modal-editar-os .os-analise-acoes:not(:has(> :not([hidden]))) { display: none; }
-
-  /* Materiais e serviços: ponteiro | nome curto | quantidade | lixeira */
-  #os-op-materiais-despacho { overflow: visible; }
-  #modal-editar-os :is(.mat-tabela, .os-servicos-tabela) { display: block; margin: 0; border: 0; box-shadow: none; }
-  #modal-editar-os :is(.mat-tabela, .os-servicos-tabela) thead { display: none; }
-  #modal-editar-os :is(.mat-tabela, .os-servicos-tabela) tbody { display: block; }
-  #modal-editar-os :is(.mat-tabela, .os-servicos-tabela) tr {
-    display: grid; grid-template-columns: 52px minmax(0, 1fr) 58px; align-items: center; column-gap: 10px; row-gap: 2px;
-    padding: 8px 0; border: 0; border-bottom: 1px solid #f1eee8; background: none;
-  }
-  #modal-editar-os .mat-com-remover tr { grid-template-columns: 52px minmax(0, 1fr) 58px 32px; }
-  #modal-editar-os :is(.mat-tabela, .os-servicos-tabela) td { display: block; min-width: 0 !important; padding: 0 !important; border: 0 !important; }
-  #modal-editar-os :is(.mat-tabela, .os-servicos-tabela) td:first-child { display: contents; }
-  #modal-editar-os .mat-tabela td:nth-child(2), #modal-editar-os .mat-sep, #modal-editar-os .os-serv-material, #modal-editar-os .os-serv-un { display: none; }
-  #modal-editar-os .mat-ponteiro {
-    display: flex; align-items: center; justify-content: center; grid-column: 1; grid-row: 1 / span 2; align-self: center;
-    min-height: 38px; padding: 0 4px; border-radius: 8px; background: #f4f1ea; color: var(--cor-primaria-escura); font-size: 14px; font-weight: 700;
-    overflow-wrap: anywhere; text-align: center;
-  }
-  #modal-editar-os .mat-nome { grid-column: 2; grid-row: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; font-size: 14px; color: #1F2D3D; }
-  #modal-editar-os .mat-nome.mat-nome-inteiro { white-space: normal; }
-  #modal-editar-os .mat-cel-usado { grid-column: 3; grid-row: 1 / span 2; }
-  #modal-editar-os .mat-cel-usado :is(input, .mat-qtd-fixa) {
-    display: flex; align-items: center; justify-content: center; width: 100% !important; height: 38px; padding: 4px !important;
-    border: 1px solid #ddd8cf; border-radius: 8px; background: #faf9f6; text-align: center; font-size: 16px; color: #1F2D3D;
-  }
-  #modal-editar-os .mat-cel-usado .mat-qtd-fixa { border-color: transparent; background: none; font-weight: 600; }
-  #modal-editar-os .mat-cel-remover { grid-column: 4; grid-row: 1 / span 2; }
-  #modal-editar-os table:not(.mat-com-remover) .mat-cel-remover, #modal-editar-os .mat-fora .mat-cel-desp { display: none; }
-  /* Segunda linha, sob o nome: despachado e a devolver / origem */
-  #modal-editar-os .mat-tabela .mat-cel-desp { grid-column: 2; grid-row: 2; text-align: left; font-size: 12px; color: #64748b; }
-  #modal-editar-os .mat-tabela .mat-cel-desp::before { content: "Desp. "; }
-  #modal-editar-os .mat-tabela .mat-cel-dev { grid-column: 2; grid-row: 2; justify-self: end; text-align: right; font-size: 12px; color: #64748b; }
-  #modal-editar-os .mat-tabela .mat-cel-dev::before { content: "A devolver "; }
-  #modal-editar-os .mat-tabela .mat-cel-dev small { grid-column: 1 / -1; }
-  #modal-editar-os .mat-tabela .mat-origem, #modal-editar-os .os-serv-cel-origem { grid-column: 2; grid-row: 2; text-align: left; font-size: 12px; color: #64748b; }
-  #modal-editar-os .os-serv-origem { padding: 0; border: 0; background: none; color: #64748b; }
-  #modal-editar-os :is(.os-op-mat-estornar, [data-serv-remover]) {
-    display: inline-flex !important; align-items: center; justify-content: center; width: 32px !important; height: 38px; min-width: 0 !important; margin: 0;
-    padding: 0 !important; border: 0; background: none; box-shadow: none; color: #6b7280;
-  }
-  #modal-editar-os :is(.os-op-mat-estornar, [data-serv-remover]) > span { display: none; }
-  #modal-editar-os :is(.os-op-mat-estornar, [data-serv-remover]) > svg { display: block; width: 20px; height: 20px; }
-
-  /* "Adicionar": botão contornado; os campos só abrem ao tocar */
-  #modal-editar-os .os-bloco-add {
-    display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 46px; margin-top: 10px;
-    border: 1.5px solid var(--cor-primaria); border-radius: 10px; background: #fff; color: var(--cor-primaria-escura); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
-  }
-  #modal-editar-os .os-bloco-add[hidden], #modal-editar-os .os-bloco-aberto .os-bloco-add { display: none; }
-  #modal-editar-os .os-bloco-add ~ .mat-subtitulo, #modal-editar-os .os-bloco-add ~ .mat-fora-linha { display: none; }
-  #modal-editar-os .os-bloco-aberto .os-bloco-add ~ .mat-fora-linha { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-  #modal-editar-os .os-bloco-add ~ .mat-fora-linha .mat-fora-item { flex: 1 1 100%; }
-  #modal-editar-os .os-bloco-add ~ .mat-fora-linha input { width: 100%; height: 44px; padding: 8px 12px; border: 1px solid #ddd8cf; border-radius: 10px; background: #faf9f6; font-size: 16px; }
-  #modal-editar-os .os-bloco-add ~ .mat-fora-linha :is(.mat-fora-qtd, .mat-fora-un) { flex: 0 0 72px; width: 72px; text-align: center; }
-  #modal-editar-os .os-bloco-add ~ .mat-fora-linha > button { flex: 1 1 auto; min-height: 44px; border-radius: 10px; }
-  #modal-editar-os #os-op-materiais-secao > :is(.os-bloco-add, .mat-fora-linha) { order: 3; }
-  #modal-editar-os #os-op-materiais-feedback { order: 4; }
-  #modal-editar-os #os-op-materiais-lista:empty { display: none; }
 }
+
+/* Materiais e serviços (celular e computador): ponteiro | nome curto | quantidade | lixeira */
+#os-op-materiais-despacho { overflow: visible; }
+#modal-editar-os .mat-tabela { display: block; margin: 0; border: 0; box-shadow: none; }
+#modal-editar-os .mat-tabela tbody { display: block; }
+#modal-editar-os .mat-tabela tr {
+  display: grid; grid-template-columns: 52px minmax(0, 1fr) 58px; align-items: center; column-gap: 10px; row-gap: 2px;
+  padding: 8px 0; border: 0; border-bottom: 1px solid #f1eee8; background: none;
+}
+#modal-editar-os .mat-com-remover tr { grid-template-columns: 52px minmax(0, 1fr) 58px 32px; }
+#modal-editar-os .mat-tabela td { display: block; min-width: 0 !important; padding: 0 !important; border: 0 !important; }
+#modal-editar-os .mat-tabela td:first-child { display: contents; }
+#modal-editar-os .mat-sep { display: none; }
+#modal-editar-os .mat-tabela tr[data-item] { cursor: pointer; }
+#modal-editar-os .mat-tabela tr[data-item]:hover .mat-nome { color: var(--cor-primaria-escura); }
+#modal-editar-os .mat-ponteiro {
+  display: flex; align-items: center; justify-content: center; grid-column: 1; grid-row: 1 / span 2; align-self: center;
+  min-height: 38px; padding: 0 4px; border-radius: 8px; background: #f4f1ea; color: var(--cor-primaria-escura); font-size: 14px; font-weight: 700;
+  overflow-wrap: anywhere; text-align: center;
+}
+#modal-editar-os .mat-nome { grid-column: 2; grid-row: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; font-size: 14px; color: #1F2D3D; }
+#modal-editar-os .mat-cel-usado { grid-column: 3; grid-row: 1 / span 2; }
+#modal-editar-os .mat-cel-usado :is(input, .mat-qtd-fixa) {
+  display: flex; align-items: center; justify-content: center; width: 100% !important; height: 38px; padding: 4px !important;
+  border: 1px solid #ddd8cf; border-radius: 8px; background: #faf9f6; text-align: center; font-size: 16px; color: #1F2D3D;
+}
+#modal-editar-os .mat-cel-usado .mat-qtd-fixa { border-color: transparent; background: none; font-weight: 600; }
+#modal-editar-os .mat-cel-remover { grid-column: 4; grid-row: 1 / span 2; }
+#modal-editar-os table:not(.mat-com-remover) .mat-cel-remover { display: none; }
+/* Segunda linha, sob o nome: despachado e a devolver / origem */
+#modal-editar-os .mat-tabela .mat-cel-desp { grid-column: 2; grid-row: 2; text-align: left; font-size: 12px; color: #64748b; }
+#modal-editar-os .mat-tabela .mat-cel-desp::before { content: "Desp. "; }
+#modal-editar-os .mat-tabela .mat-cel-dev { grid-column: 2; grid-row: 2; justify-self: end; text-align: right; font-size: 12px; color: #64748b; }
+#modal-editar-os .mat-tabela .mat-cel-dev::before { content: "A devolver "; }
+#modal-editar-os .mat-tabela .mat-cel-dev small { grid-column: 1 / -1; }
+#modal-editar-os .mat-tabela .mat-origem { grid-column: 2; grid-row: 2; text-align: left; font-size: 12px; color: #64748b; }
+#modal-editar-os :is(.os-op-mat-estornar, [data-serv-remover]) {
+  display: inline-flex !important; align-items: center; justify-content: center; width: 32px !important; height: 38px; min-width: 0 !important; margin: 0;
+  padding: 0 !important; border: 0; background: none; box-shadow: none; color: #6b7280;
+}
+#modal-editar-os :is(.os-op-mat-estornar, [data-serv-remover]) > svg { display: block; width: 20px; height: 20px; }
+
+/* "Adicionar": botão contornado; os campos só abrem ao tocar */
+#modal-editar-os .os-bloco-add {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 46px; margin-top: 10px;
+  border: 1.5px solid var(--cor-primaria); border-radius: 10px; background: #fff; color: var(--cor-primaria-escura); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+}
+#modal-editar-os .os-bloco-add[hidden], #modal-editar-os .os-bloco-aberto .os-bloco-add { display: none; }
+#modal-editar-os .os-bloco-add ~ .mat-fora-linha { display: none; }
+#modal-editar-os .os-bloco-aberto .os-bloco-add ~ .mat-fora-linha { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+#modal-editar-os .os-bloco-add ~ .mat-fora-linha .mat-fora-item { flex: 1 1 100%; }
+#modal-editar-os .os-bloco-add ~ .mat-fora-linha input { width: 100%; height: 44px; padding: 8px 12px; border: 1px solid #ddd8cf; border-radius: 10px; background: #faf9f6; font-size: 16px; }
+#modal-editar-os .os-bloco-add ~ .mat-fora-linha :is(.mat-fora-qtd, .mat-fora-un) { flex: 0 0 72px; width: 72px; text-align: center; }
+#modal-editar-os .os-bloco-add ~ .mat-fora-linha > button { flex: 1 1 auto; min-height: 44px; border-radius: 10px; }
+#modal-editar-os #os-op-materiais-secao > :is(.os-bloco-add, .mat-fora-linha) { order: 3; }
+#modal-editar-os #os-op-materiais-feedback { order: 4; }
+#modal-editar-os #os-op-materiais-lista:empty { display: none; }

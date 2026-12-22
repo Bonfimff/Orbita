@@ -1362,8 +1362,9 @@ function pendenciasFechamento() {
 
 // Janela flutuante de aviso ou pergunta da O.S. (mesma da confirmação de foto).
 // Resolve true (sim), false (não) ou null (fechou sem responder).
-// Sem `nao`, é só aviso, com um botão.
-function perguntarOS({ titulo, texto = '', itens = [], sim = 'Entendi', nao = '' }) {
+// Sem `nao`, é só aviso, com um botão. `linhas`: [[rótulo, valor]];
+// `foto`: promessa com o endereço da imagem (ou null, quando não há).
+function perguntarOS({ titulo, texto = '', itens = [], linhas = [], foto = null, sim = 'Entendi', nao = '' }) {
   return new Promise(resolve => {
     const focoAntes = document.activeElement;
     const fundo = document.createElement('div');
@@ -1371,8 +1372,10 @@ function perguntarOS({ titulo, texto = '', itens = [], sim = 'Entendi', nao = ''
     fundo.innerHTML = `
       <div class="foto-confirma" role="alertdialog" aria-modal="true" aria-labelledby="pergunta-os-titulo">
         <h4 id="pergunta-os-titulo">${escapeHtml(titulo)}</h4>
+        ${foto ? '<div class="foto-confirma-imagem os-item-foto"><span>Carregando foto...</span></div>' : ''}
         ${texto ? `<p class="foto-confirma-texto">${escapeHtml(texto)}</p>` : ''}
         ${itens.length ? `<ul class="foto-confirma-itens">${itens.map(i => `<li>${escapeHtml(i)}</li>`).join('')}</ul>` : ''}
+        ${linhas.length ? `<dl class="os-item-linhas">${linhas.map(([r, v]) => `<div><dt>${escapeHtml(r)}</dt><dd>${escapeHtml(String(v))}</dd></div>`).join('')}</dl>` : ''}
         <div class="foto-confirma-acoes">
           ${nao ? `<button type="button" class="foto-confirma-cancelar">${escapeHtml(nao)}</button>` : ''}
           <button type="button" class="foto-confirma-enviar">${escapeHtml(sim)}</button>
@@ -1382,6 +1385,18 @@ function perguntarOS({ titulo, texto = '', itens = [], sim = 'Entendi', nao = ''
     requestAnimationFrame(() => fundo.classList.add('visivel'));
     const botaoSim = fundo.querySelector('.foto-confirma-enviar');
     botaoSim.focus();
+    if (foto) {
+      const quadro = fundo.querySelector('.os-item-foto');
+      const semFoto = (msg) => { quadro.innerHTML = `<span>${msg}</span>`; };
+      foto.then(src => {
+        if (!src) { semFoto('Item sem foto cadastrada'); return; }
+        const img = new Image();
+        img.alt = 'Foto de ' + titulo;
+        img.onload = () => quadro.replaceChildren(img);
+        img.onerror = () => semFoto('Não foi possível abrir a foto');
+        img.src = src;
+      }).catch(() => semFoto('Não foi possível carregar a foto'));
+    }
     function fechar(resposta) {
       document.removeEventListener('keydown', teclas, true);
       fundo.remove();
@@ -1400,6 +1415,35 @@ function perguntarOS({ titulo, texto = '', itens = [], sim = 'Entendi', nao = ''
   });
 }
 window.perguntarOS = perguntarOS;
+
+// Foto do item no cadastro do Estoque (guardada enquanto a página está aberta).
+const fotosItensOS = new Map();
+window.fotoItemOS = (produtoId) => {
+  if (!produtoId) return Promise.resolve(null);
+  if (!fotosItensOS.has(produtoId)) {
+    const busca = fetch(osApiUrl(`produtos/${produtoId}/imagem`), {
+      headers: { Authorization: 'Bearer ' + (localStorage.getItem('token') || '') },
+    }).then(async r => {
+      const d = await r.json();
+      if (!r.ok || d.status !== 'ok') throw new Error(d.mensagem || 'Falha ao buscar a foto');
+      return d.imagem ? normalizarSrcImagem(d.imagem) : null;
+    });
+    busca.catch(() => fotosItensOS.delete(produtoId));
+    fotosItensOS.set(produtoId, busca);
+  }
+  return fotosItensOS.get(produtoId);
+};
+
+// Tocar na linha do material/serviço (fora do campo e da lixeira) abre a conferência.
+window.ligarLinhaItemOS = (secao, abrir) => {
+  const linhaDe = (e) => (e.target.closest('input, select, button, a') ? null : e.target.closest('tr[data-item]'));
+  secao.addEventListener('click', (e) => { const l = linhaDe(e); if (l) abrir(l); });
+  secao.addEventListener('keydown', (e) => {
+    if ((e.key !== 'Enter' && e.key !== ' ') || !e.target.matches('.mat-nome')) return;
+    e.preventDefault();
+    abrir(e.target.closest('tr[data-item]'));
+  });
+};
 
 async function salvarFechamentoOS(acao = 'salvar', silencioso = false) {
   const id = document.getElementById('edit-os-id')?.value;

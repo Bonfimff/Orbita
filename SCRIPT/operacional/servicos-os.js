@@ -65,23 +65,36 @@
 
   const LIXEIRA = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M10 11v6M14 11v6M7 7l1 12h8l1-12M9 7V4h6v3"/></svg>';
 
+  let naTela = [];
+  function conferir(linha) {
+    const r = naTela.find((x) => String(x.id) === linha.dataset.item);
+    if (!r) return;
+    const campo = linha.querySelector('[data-serv-qtd]');
+    const linhas = [];
+    if (r.codigo) linhas.push(['Ponteiro', r.codigo]);
+    linhas.push(['Quantidade', (campo ? campo.value.replace('.', ',') : H.texto(r.quantidade, r.unidade)) + (r.unidade ? ' ' + r.unidade : '')]);
+    linhas.push(['Origem', ORIGEM[r.origem] || r.origem]);
+    if (r.nome_produto) linhas.push(['Material', r.nome_produto]);
+    window.perguntarOS({ titulo: r.nome, linhas, foto: r.nome_produto && r.produto_id ? window.fotoItemOS(r.produto_id) : null, sim: 'Fechar' });
+  }
+
   function render(dados) {
     const lista = $('os-servicos-lista');
     if (!lista) return;
     const editavel = !osFechada() && podeEditar();
     const realizados = dados.realizados || [];
+    naTela = realizados;
     const remove = (r) => editavel && r.origem !== 'automatico';
     lista.innerHTML = realizados.length ? `
-      <table class="estilo-tabela sem-cartao os-servicos-tabela${realizados.some(remove) ? ' mat-com-remover' : ''}" data-sem-paginacao>
-        <thead><tr><th>Serviço</th><th>Qtd.</th><th>Origem</th><th></th></tr></thead>
+      <table class="mat-tabela${realizados.some(remove) ? ' mat-com-remover' : ''}" data-sem-paginacao>
         <tbody>${realizados.map((r) => `
-          <tr>
-            <td>${r.codigo ? `<strong class="mat-ponteiro">${esc(r.codigo)}</strong><span class="mat-sep"> - </span>` : '<strong class="mat-ponteiro mat-sem-ponteiro" aria-hidden="true">-</strong>'}<span class="mat-nome">${esc(r.nome)}</span>${r.nome_produto ? `<span class="os-serv-material"><br><small>Material: ${esc(r.nome_produto)}</small></span>` : ''}</td>
+          <tr data-item="${r.id}">
+            <td>${r.codigo ? `<strong class="mat-ponteiro">${esc(r.codigo)}</strong><span class="mat-sep"> - </span>` : '<strong class="mat-ponteiro mat-sem-ponteiro" aria-hidden="true">-</strong>'}<span class="mat-nome" role="button" tabindex="0" title="Ver o serviço">${esc(r.nome)}</span></td>
             <td class="mat-cel-usado">${remove(r)
-              ? `<input type="number" min="0.01" step="0.01" value="${r.quantidade}" data-serv-qtd="${r.id}" data-unidade="${esc(r.unidade || '')}" aria-label="Quantidade de ${esc(r.nome)}" style="width:80px"> <span class="os-serv-un">${esc(r.unidade || '')}</span>`
-              : `<span class="mat-qtd-fixa">${H.texto(r.quantidade, r.unidade)}</span> <span class="os-serv-un">${esc(r.unidade || '')}</span>`}</td>
-            <td class="os-serv-cel-origem"><span class="os-serv-origem os-serv-${r.origem}">${ORIGEM[r.origem] || r.origem}</span></td>
-            <td class="mat-cel-remover">${remove(r) ? `<button type="button" class="btn-secundario btn-sm" data-serv-remover="${r.id}" title="Tirar serviço" aria-label="Remover serviço"><span>Remover</span>${LIXEIRA}</button>` : ''}</td>
+              ? `<input type="number" min="0.01" step="0.01" value="${r.quantidade}" data-serv-qtd="${r.id}" data-unidade="${esc(r.unidade || '')}" aria-label="Quantidade de ${esc(r.nome)}">`
+              : `<span class="mat-qtd-fixa">${H.texto(r.quantidade, r.unidade)}</span>`}</td>
+            <td class="mat-origem">${ORIGEM[r.origem] || r.origem}</td>
+            <td class="mat-cel-remover">${remove(r) ? `<button type="button" class="btn-secundario btn-sm" data-serv-remover="${r.id}" title="Tirar serviço" aria-label="Remover serviço">${LIXEIRA}</button>` : ''}</td>
           </tr>`).join('')}</tbody>
       </table>` : '<p class="os-serv-vazio">Nenhum serviço realizado lançado. Os serviços com associação obrigatória entram sozinhos quando o material é usado.</p>';
     lista.querySelectorAll('[data-serv-qtd]').forEach((i) => H.aplicar(i, i.dataset.unidade));
@@ -192,10 +205,6 @@
     if (!secao) return;
     const estilo = document.createElement('style');
     estilo.textContent = `
-      .os-servicos-tabela { margin-bottom:8px; }
-      .os-serv-origem { font-size:12px; padding:2px 8px; border-radius:10px; border:1px solid #ccc; white-space:nowrap; }
-      .os-serv-automatico { border-color:#16a34a; color:#166534; background:#f0fdf4; }
-      .os-serv-sugerido { border-color:#d97706; color:#92400e; background:#fffbeb; }
       .os-serv-vazio { font-size:13px; color:#666; }
     `;
     document.head.appendChild(estilo);
@@ -222,9 +231,8 @@
       H.aplicar($('os-servicos-qtd'), '');
       $('os-servicos-qtd').value = '1';
     });
+    window.ligarLinhaItemOS(secao, conferir);
     secao.addEventListener('click', async (e) => {
-      const nome = e.target.closest('.mat-nome');
-      if (nome) { nome.classList.toggle('mat-nome-inteiro'); return; }
       const rem = e.target.closest('[data-serv-remover]');
       if (rem) {
         try { await api('DELETE', '/ordens/servicos/' + rem.dataset.servRemover); carregar(); } catch (err) { aviso(err.message, 'erro'); }

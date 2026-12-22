@@ -5,7 +5,7 @@
   <script src="../SCRIPT/escala-tela.js?v=1"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="stylesheet" href="../CSS/geral.css?v=117" />
-  <link rel="stylesheet" href="../CSS/ordens.css?v=62" />
+  <link rel="stylesheet" href="../CSS/ordens.css?v=63" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
   <link rel="stylesheet" href="../CSS/ajuda.css?v=7" />
   <link rel="stylesheet" href="../CSS/relatorios.css?v=17" />
@@ -844,14 +844,14 @@
   <script src="../SCRIPT/exportar-tabela.js?v=4"></script>
   <script src="../SCRIPT/campo-item.js?v=5"></script>
   <script src="../SCRIPT/quantidade-hora.js?v=1"></script>
-  <script src="../SCRIPT/ordens.js?v=100"></script>
+  <script src="../SCRIPT/ordens.js?v=101"></script>
   <script src="../SCRIPT/operacional/registro-manual.js?v=4"></script>
   <script src="../SCRIPT/relatorios/alertas-dashboard.js?v=7"></script>
   <script src="../SCRIPT/relatorios/analise-os.js?v=4"></script>
   <script src="../SCRIPT/operacional/equipe.js?v=12"></script>
   <script src="../SCRIPT/operacional/frota.js?v=5"></script>
-  <script src="../SCRIPT/operacional/materiais.js?v=12"></script>
-  <script src="../SCRIPT/operacional/servicos-os.js?v=6"></script>
+  <script src="../SCRIPT/operacional/materiais.js?v=13"></script>
+  <script src="../SCRIPT/operacional/servicos-os.js?v=7"></script>
   <script src="../SCRIPT/relatorios/api.js?v=3"></script>
   <script src="../SCRIPT/contexto/painel.js?v=11"></script>
   <script src="../SCRIPT/contexto/abas.js?v=4"></script>
@@ -1156,7 +1156,6 @@
               <div id="os-op-materiais-despacho"></div>
               <div id="os-op-materiais-lista"></div>
               <button type="button" class="os-bloco-add" id="os-op-materiais-abrir" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Adicionar material</span></button>
-              <h5 class="mat-subtitulo">Adicionar material usado</h5>
               <div class="os-op-form-row mat-fora-linha">
                 <div class="mat-fora-item">
                   <input type="text" id="os-op-materiais-nome" list="os-op-materiais-sugestoes" data-campo-item data-unidade-alvo="os-op-materiais-un" autocomplete="off" placeholder="Material do estoque..." />
@@ -1178,7 +1177,6 @@
               </div>
               <div id="os-servicos-lista"></div>
               <button type="button" class="os-bloco-add" id="os-servicos-abrir" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Adicionar serviço</span></button>
-              <h5 class="mat-subtitulo">Adicionar serviço</h5>
               <div class="os-op-form-row mat-fora-linha">
                 <div class="mat-fora-item">
                   <input type="text" id="os-servicos-nome" list="os-servicos-catalogo" autocomplete="off" placeholder="Ponteiro ou serviço (ex.: 1.6)..." />
