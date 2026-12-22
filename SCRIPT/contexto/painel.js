@@ -79,6 +79,11 @@
       case 'texto':
         return '<li class="ctx-texto">' + escapar(bloco.texto) + '</li>';
 
+      // Mini mapa (posição + vizinhos): só nas páginas que já carregam o mapa.
+      case 'mapa':
+        if (!window.L || !isFinite(bloco.lat) || !isFinite(bloco.lng)) return '';
+        return '<li class="ctx-mapa"><div class="ctx-mapa-area" data-mapa="' + encodeURIComponent(JSON.stringify(bloco)) + '"></div></li>';
+
       default:
         return '';
     }
@@ -114,6 +119,28 @@
     }
 
     raiz.innerHTML = html;
+    montarMapas(raiz);
+  }
+
+  function montarMapas(raiz) {
+    if (!window.L) return;
+    raiz.querySelectorAll('.ctx-mapa-area[data-mapa]').forEach((el) => {
+      let b;
+      try { b = JSON.parse(decodeURIComponent(el.dataset.mapa)); } catch (e) { return; }
+      const mapa = window.L.map(el, { zoomControl: false, attributionControl: false, dragging: false,
+        scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, touchZoom: false });
+      window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(mapa);
+      const pontos = [[b.lat, b.lng]];
+      (b.vizinhos || []).forEach((v) => {
+        pontos.push([v.lat, v.lng]);
+        window.L.circleMarker([v.lat, v.lng], { radius: 5, color: '#6b7280', weight: 1, fillColor: '#9ca3af', fillOpacity: 0.9 })
+          .bindTooltip(v.rotulo || '', { direction: 'top' }).addTo(mapa);
+      });
+      window.L.circleMarker([b.lat, b.lng], { radius: 7, color: '#fff', weight: 2, fillColor: '#1c2738', fillOpacity: 1 }).addTo(mapa);
+      if (pontos.length > 1) mapa.fitBounds(pontos, { padding: [16, 16], maxZoom: 17 });
+      else mapa.setView([b.lat, b.lng], 16);
+      setTimeout(() => mapa.invalidateSize(), 50);
+    });
   }
 
   function carregando(titulo) {

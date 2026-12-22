@@ -67,7 +67,8 @@
   }
 
   async function buscar(chave, contrato, base) {
-    const caminho = (base || '/contexto/aba/' + encodeURIComponent(chave)) + (contrato ? '?contrato=' + encodeURIComponent(contrato) : '');
+    const inicio = base || '/contexto/aba/' + encodeURIComponent(chave);
+    const caminho = inicio + (contrato ? (inicio.includes('?') ? '&' : '?') + 'contrato=' + encodeURIComponent(contrato) : '');
     const CP = window.ContextPanel;
     if (CP && CP.buscar && window.RelatoriosApi) return CP.buscar(caminho, 20000);
     const resp = await fetch(url(caminho), { headers: { Authorization: 'Bearer ' + localStorage.getItem('token') } });
@@ -142,6 +143,82 @@
     }
   }
   document.addEventListener('kernel:registro-contexto', (evento) => mostrarRegistro(evento.detail));
+
+  // Formulário sendo preenchido: prévia do que conferir antes de salvar
+  // (Python/services/contexto_abas.py › _PREVIAS). Campos vazios = resumo da tela.
+  const valor = (sel) => { const el = document.querySelector(sel); return el ? String(el.value || '').trim() : ''; };
+  const PREVIAS = {
+    almoxarifado: [
+      { tela: 'movimentacoes', tipo: 'entrada', campos: ['#id-entrada', '#nome-produto-entrada', '#quantidade-entrada'],
+        dados: () => ({ produto: valor('#id-entrada'), nome: valor('#nome-produto-entrada'), quantidade: valor('#quantidade-entrada') }),
+        essenciais: ['produto', 'nome'] },
+      { tela: 'cadastro-produto', tipo: 'produto', campos: ['#nome-produto'],
+        dados: () => ({ nome: valor('#nome-produto') }), essenciais: ['nome'] },
+    ],
+    ordens: [
+      { tela: 'os-sub-nova', tipo: 'os', campos: ['#os-pontos-container'],
+        dados: () => ({ bases: Array.from(document.querySelectorAll('#os-pontos-container .ponto-id-local'))
+          .map((i) => i.value.trim()).filter(Boolean).join(',') }), essenciais: ['bases'] },
+      { tela: 'os-sub-agendamento', tipo: 'agendamento',
+        campos: ['#agendamento-data', '#agendamento-hora-inicio', '#agendamento-hora-fim', '#agendamento-veiculo', '#agendamento-responsavel', '#agendamento-local'],
+        dados: () => ({ id: valor('#agendamento-id'), data: valor('#agendamento-data'), inicio: valor('#agendamento-hora-inicio'),
+          fim: valor('#agendamento-hora-fim'), veiculo: valor('#agendamento-veiculo'), responsavel: valor('#agendamento-responsavel'),
+          local: valor('#agendamento-local') }), essenciais: ['data'] },
+      { tela: 'os-sub-base', tipo: 'base', campos: ['#base-id', '#base-latitude', '#base-longitude', '#base-link-localizacao'],
+        dados: () => {
+          const codigo = document.getElementById('base-id');
+          const editando = codigo && codigo.readOnly;
+          return { codigo: editando ? '' : valor('#base-id'), proprio: editando ? valor('#base-id') : '',
+            lat: valor('#base-latitude'), lng: valor('#base-longitude') };
+        }, essenciais: ['codigo', 'lat'] },
+    ],
+    cadastros: [
+      { tela: 'locais', tipo: 'base', campos: ['#cf-codigo', '#cf-latitude', '#cf-longitude', '#cf-link_localizacao'],
+        dados: () => ({ codigo: valor('#cf-codigo'), id: baseEmEdicao || '', lat: valor('#cf-latitude'), lng: valor('#cf-longitude') }),
+        essenciais: ['codigo', 'lat'] },
+    ],
+  };
+  // Cadastros: base aberta para edição (formulario.js avisa ao abrir/fechar).
+  let baseEmEdicao = null;
+  document.addEventListener('kernel:registro-selecionado', (e) => {
+    if (e.detail && e.detail.tipo === 'base') baseEmEdicao = e.detail.id || null;
+  });
+  let temporizadorPrevia = null;
+
+  function visivel(id) {
+    const el = document.getElementById(id);
+    return !!(el && el.offsetParent !== null);
+  }
+
+  function previaDoCampo(alvo) {
+    return (PREVIAS[PAGINA] || []).find((p) => visivel(p.tela) && p.campos.some((sel) => alvo.closest && alvo.closest(sel)));
+  }
+
+  async function mostrarPrevia(previa) {
+    const CP = window.ContextPanel;
+    if (!CP || !visivel(previa.tela)) return;
+    const dados = previa.dados();
+    if (!previa.essenciais.some((k) => dados[k])) { atualizar(true); return; }
+    const qs = Object.keys(dados).filter((k) => dados[k]).map((k) => k + '=' + encodeURIComponent(dados[k])).join('&');
+    clearTimeout(temporizador);
+    const minha = ++sequencia;
+    ultimaChave = '';
+    try {
+      const resposta = await buscar('', contratoEscolhido(), '/contexto/previa/' + previa.tipo + '?' + qs);
+      if (minha !== sequencia) return;
+      CP.render({ titulo: 'Antes de salvar', subtitulo: contratoEscolhido() || '', blocos: (resposta && resposta.blocos) || [] });
+    } catch (erro) {
+      if (minha === sequencia) atualizar(true);
+    }
+  }
+
+  function aoPreencher(evento) {
+    const previa = evento.target && previaDoCampo(evento.target);
+    if (!previa) return;
+    clearTimeout(temporizadorPrevia);
+    temporizadorPrevia = setTimeout(() => mostrarPrevia(previa), 500);
+  }
+  ['input', 'change', 'focusout'].forEach((tipo) => document.addEventListener(tipo, aoPreencher, true));
 
   window.ContextoAbas = { atualizar: (forcar) => agendar(!!forcar), chave: () => (chaveAtual() || {}).chave };
 })();

@@ -887,6 +887,19 @@ button[type="submit"]:hover, .btn-primario:hover {
   height: 0;
 }
 
+.sidebar-right li.ctx-mapa {
+  padding: 0;
+  border-left: none;
+  background: none;
+}
+
+.sidebar-right .ctx-mapa-area {
+  height: 170px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #e5e7eb;
+}
+
 .sidebar-right li.ctx-vazio,
 .sidebar-right li.ctx-texto {
   background: none;

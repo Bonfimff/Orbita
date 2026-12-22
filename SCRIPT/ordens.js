@@ -4157,7 +4157,7 @@ function abrirDetalheBase(id) {
     link: b.link_localizacao, observacao: b.obs, materiais: b.materiais || [],
     agrupamentos: b.agrupamentos || [],
   }, {
-    contexto: { tipo: 'base', id: b.id },
+    contexto: { tipo: 'base', id: b.ponto_id || b.id },
     acoes: [
       { rotulo: 'Editar', permissao: 'os_bases:editar', aoClicar: () => {
         window.FichaBase.fechar();
