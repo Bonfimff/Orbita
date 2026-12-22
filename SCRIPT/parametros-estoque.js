@@ -1,8 +1,10 @@
 //======================================================================================================
-// ESTOQUE › CADASTROS › PARÂMETROS
+// PARÂMETROS DO ESTOQUE
+// Estoque › Cadastros: formulário e lista. Gestão › Cadastros: só o formulário.
+// Gestão › Consulta: só a lista (com o seletor de tipo #param-est-tipo).
 // Grava de verdade no banco (/parametros/cadastro) e atualiza na hora as listas que usam cada
 // parâmetro: categoria, unidade de medida, local de estoque e finalidade.
-// Clicar num parâmetro cadastrado abre a ficha; Excluir fica dentro dela (com permissão).
+// Clicar num parâmetro cadastrado abre a ficha; Editar e Excluir ficam dentro dela (com permissão).
 // Local de destino da retirada não é parâmetro: são as bases cadastradas.
 //======================================================================================================
 (function () {
@@ -22,6 +24,7 @@
   };
   const COM_ENDERECO = ['localEstoque'];
   let cadastrados = [];
+  let editavel = false;   // o servidor já aceita PUT (GET devolve editavel: true)
   let estoques = [];   // estoques cadastrados (GET /estoques)
 
   function feedback(msg, tipo) {
@@ -29,7 +32,8 @@
     if (!f) return;
     f.hidden = !msg;
     f.textContent = msg || '';
-    f.className = 'entrada-feedback entrada-feedback-' + (tipo || 'ok');
+    f.className = f.classList.contains('rel-feedback') ? 'rel-feedback rel-feedback-' + (tipo || 'ok')
+      : 'entrada-feedback entrada-feedback-' + (tipo || 'ok');
   }
 
   function preencherListas() {
@@ -84,9 +88,13 @@
   function desenharTabela() {
     const corpo = document.querySelector('#tabela-parametros tbody');
     if (!corpo) return;
-    corpo.innerHTML = cadastrados.length ? cadastrados.map((p, n) => '<tr tabindex="0" data-param="' + n + '"><td>' + esc(p.rotulo_tipo) +
-      '</td><td>' + esc(p.valor) + '</td><td>' + esc(p.endereco || '-') + '</td><td>' + esc(p.observacoes || '-') + '</td></tr>').join('')
-      : '<tr><td colspan="4">Nenhum parâmetro cadastrado.</td></tr>';
+    // Com seletor de tipo (Consulta), a tabela mostra um tipo por vez, sem a coluna Tipo.
+    const filtro = el('param-est-tipo');
+    const linhas = cadastrados.map((p, n) => ({ p, n })).filter((l) => !filtro || l.p.tipo === filtro.value);
+    corpo.innerHTML = linhas.length ? linhas.map(({ p, n }) => '<tr tabindex="0" data-param="' + n + '">' +
+      (filtro ? '' : '<td>' + esc(p.rotulo_tipo) + '</td>') +
+      '<td>' + (filtro ? '<strong>' + esc(p.valor) + '</strong>' : esc(p.valor)) + '</td><td>' + esc(p.endereco || '-') + '</td><td>' + esc(p.observacoes || '-') + '</td></tr>').join('')
+      : '<tr><td colspan="' + (filtro ? 3 : 4) + '">Nenhum parâmetro cadastrado.</td></tr>';
   }
 
   async function carregarEstoques() {
@@ -104,6 +112,7 @@
       const d = await r.json();
       if (!r.ok || d.status !== 'ok') throw new Error(d.mensagem || 'Não foi possível carregar os parâmetros.');
       cadastrados = d.parametros || [];
+      editavel = !!d.editavel;
       desenharTabela();
       preencherListas();
       DESTINOS.localEstoque.ids.forEach((id) => { if (el(id)) delete el(id).dataset.desejado; });
@@ -112,6 +121,25 @@
       if (corpo) corpo.innerHTML = '<tr><td colspan="4">' + esc(e.message) + '</td></tr>';
       preencherListas();   // os estoques entram mesmo sem os parâmetros
     }
+  }
+
+  function definicaoCampos(tipo) {
+    const lista = [{ nome: 'valor', rotulo: 'Nome', obrigatorio: true, max: 255, largo: true }];
+    if (COM_ENDERECO.includes(tipo)) {
+      lista.push({ nome: 'endereco', rotulo: 'Endereço', max: 255, largo: true },
+        { nome: 'observacoes', rotulo: 'Observações', tipo: 'textarea', largo: true });
+    }
+    return lista;
+  }
+
+  // Gestão usa os mesmos campos dos Parâmetros de O.S. (CadastrosForm).
+  const padrao = () => el('campos-dinamicos').classList.contains('cad-form-campos') && window.CadastrosForm;
+  let formulario = null;
+  function montar(tipo) {
+    if (padrao()) {
+      feedback('');
+      formulario = window.CadastrosForm.montarCampos(el('campos-dinamicos'), definicaoCampos(tipo), null, 'param-');
+    } else el('campos-dinamicos').innerHTML = campos(tipo);
   }
 
   function campos(tipo) {
@@ -128,7 +156,9 @@
     e.preventDefault();
     e.stopImmediatePropagation();
     const tipo = el('parametro-outros').value;
-    const valor = (el('param-valor') || {}).value || '';
+    const dados = formulario ? formulario.dados()
+      : { valor: (el('param-valor') || {}).value || '', endereco: (el('param-endereco') || {}).value || '', observacoes: (el('param-obs') || {}).value || '' };
+    const valor = dados.valor || '';
     if (!tipo) return feedback('Escolha o tipo de parâmetro.', 'erro');
     if (!valor.trim()) return feedback('Informe o nome.', 'erro');
     const botao = el('form-outros').querySelector('button[type="submit"]');
@@ -136,14 +166,12 @@
     try {
       const r = await fetch(url('/parametros/cadastro'), {
         method: 'POST', headers: cabecalhos(),
-        body: JSON.stringify({ tipo, valor, endereco: (el('param-endereco') || {}).value || '', observacoes: (el('param-obs') || {}).value || '' }),
+        body: JSON.stringify({ tipo, valor, endereco: dados.endereco || '', observacoes: dados.observacoes || '' }),
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok || d.status !== 'ok') throw new Error(d.mensagem || 'Não foi possível salvar.');
+      montar(el('parametro-outros').value);
       feedback(d.mensagem + ' Já aparece nas listas do estoque.', 'ok');
-      el('param-valor').value = '';
-      if (el('param-endereco')) el('param-endereco').value = '';
-      if (el('param-obs')) el('param-obs').value = '';
       el('param-valor').focus();
       await carregar();
     } catch (err) {
@@ -151,6 +179,24 @@
     } finally {
       botao.disabled = false;
     }
+  }
+
+  function editar(p) {
+    window.CadastrosForm.editarNaFicha({
+      titulo: 'Editar parâmetro',
+      subtitulo: p.rotulo_tipo,
+      campos: definicaoCampos(p.tipo),
+      registro: p,
+      aoSalvar: async (dados) => {
+        const r = await fetch(url('/parametros/cadastro/' + p.id), {
+          method: 'PUT', headers: cabecalhos(), body: JSON.stringify(dados),
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || d.status !== 'ok') throw new Error(d.mensagem || 'Não foi possível salvar.');
+        feedback(d.mensagem, 'ok');
+        carregar();
+      },
+    });
   }
 
   function abrirFicha(linha) {
@@ -161,6 +207,8 @@
       titulo: p.valor,
       subtitulo: p.rotulo_tipo,
       campos: [['Tipo', p.rotulo_tipo], ['Nome', p.valor], ['Endereço', p.endereco || '-'], ['Observações', p.observacoes || '-', { largo: true }]],
+      editar: () => editar(p),
+      podeEditar: editavel && !!window.CadastrosForm && F.pode('estoque_cadastros', 'excluir'),
       podeExcluir: F.pode ? F.pode('estoque_cadastros', 'excluir') : true,
       excluir: () => F.apagar('/parametros/cadastro/' + p.id),
       aoExcluir: () => { feedback('Parâmetro excluído: ' + p.valor + '.', 'ok'); carregar(); },
@@ -170,11 +218,22 @@
   function iniciar() {
     const form = el('form-outros');
     const sel = el('parametro-outros');
-    if (!form || !sel) return;
-    sel.addEventListener('change', () => { el('campos-dinamicos').innerHTML = campos(sel.value); }, true);
+    const tabela = el('tabela-parametros');
+    if (tabela && window.FichaRegistro) window.FichaRegistro.ligarTabela(tabela, 'tr[data-param]', abrirFicha);
+    el('param-est-tipo')?.addEventListener('change', desenharTabela);
+    if (!form || !sel) {
+      // Consulta: só busca quando a lista aparece na tela.
+      if (!tabela) return;
+      const obs = new IntersectionObserver((entradas) => {
+        if (entradas.some((e) => e.isIntersecting)) { obs.disconnect(); carregar(); }
+      });
+      obs.observe(tabela);
+      return;
+    }
+    sel.addEventListener('change', () => montar(sel.value), true);
+    if (sel.value) montar(sel.value);
     // Toma o lugar do envio antigo, que só desenhava na tela.
     form.addEventListener('submit', salvar, true);
-    if (window.FichaRegistro) window.FichaRegistro.ligarTabela(el('tabela-parametros'), 'tr[data-param]', abrirFicha);
     // Depois das cargas antigas da página, para as listas ficarem com o que está no banco.
     setTimeout(carregar, 600);
   }

@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="../CSS/relatorios.css?v=17" />
   <link rel="stylesheet" href="../CSS/ficha.css?v=2" />
   <link rel="stylesheet" href="../CSS/explorador.css?v=2" />
-  <link rel="stylesheet" href="../CSS/cadastros.css?v=15" />
+  <link rel="stylesheet" href="../CSS/cadastros.css?v=16" />
   <link rel="stylesheet" href="../CSS/gestao-nav.css?v=4" />
   <link rel="stylesheet" href="../CSS/ajuda.css?v=7" />
   <link rel="icon" href="../IMG/Icone.png" type="image/png">
@@ -76,41 +76,31 @@
       <!-- O.S. (catálogos da ocorrência) e Estoque (listas do almoxarifado):
            as mesmas telas de O.S. › Cadastros e Estoque › Cadastros. -->
       <div class="opcoes-abas cad-subabas" id="param-subabas">
-        <button type="button" class="top-tab2 ativo" data-param="param-os" data-permissao="analise_cadastros:ver">Parâmetros de O.S.</button>
+        <button type="button" class="top-tab2 ativo" data-param="param-os" data-permissao="analise_cadastros:excluir">Parâmetros de O.S.</button>
         <button type="button" class="top-tab2" data-param="param-estoque" data-permissao="estoque_cadastros:excluir">Parâmetros de Estoque</button>
       </div>
+
+      <p class="cad-form-embutido-dica">Para consultar, editar ou excluir os parâmetros existentes, abra
+        <a href="gestao.html#parametros">Gestão › Consulta › Parâmetros</a>.</p>
 
       <div id="param-os" class="param-subaba">
         <!-- Montado por cadastros/catalogos.js (mesma tela em O.S. e Gestão › Consulta) -->
         <div data-catalogos="cad" data-modo="cadastro"></div>
       </div>
 
-      <!-- Gravação e lista: SCRIPT/parametros-estoque.js (mesmos ids de Estoque › Cadastros) -->
+      <!-- Gravação: SCRIPT/parametros-estoque.js (mesmos ids de Estoque › Cadastros) -->
       <div id="param-estoque" class="param-subaba" hidden>
-        <form id="form-outros" class="param-estoque-form">
-          <div class="param-estoque-campos">
-            <div>
-              <label for="parametro-outros">Tipo de parâmetro</label>
-              <select id="parametro-outros" required>
-                <option value="">Selecione</option>
-                <option value="categoria">Categoria</option>
-                <option value="unidadeMedida">Unidade de medida</option>
-                
-                <option value="localEstoque">Local de estoque</option>
-                <option value="finalidade">Finalidade</option>
-              </select>
-            </div>
-            <div id="campos-dinamicos" class="param-estoque-dinamicos"></div>
-          </div>
-          <div class="entrada-feedback" id="parametros-feedback" hidden></div>
-          <button type="submit" class="rel-btn rel-btn-primario">Salvar</button>
+        <select class="cad-subabas-select" id="parametro-outros" aria-label="Tipo de parâmetro">
+          <option value="categoria">Categoria</option>
+          <option value="unidadeMedida">Unidade de medida</option>
+          <option value="localEstoque">Local de estoque</option>
+          <option value="finalidade">Finalidade</option>
+        </select>
+        <div class="rel-feedback" id="parametros-feedback" role="status" hidden></div>
+        <form id="form-outros" novalidate>
+        <div class="cad-form-campos" id="campos-dinamicos"></div>
+        <div class="cad-form-acoes"><button type="submit" class="rel-btn rel-btn-primario">Salvar</button></div>
         </form>
-        <div class="rel-tabela-area">
-          <table id="tabela-parametros" class="rel-tabela">
-            <thead><tr><th>Tipo</th><th>Nome</th><th>Endereço</th><th>Observações</th></tr></thead>
-            <tbody></tbody>
-          </table>
-        </div>
       </div>
     </div>
 
@@ -488,9 +478,9 @@
   <script src="../SCRIPT/ajuda/central.js?v=50"></script>
   <script src="../SCRIPT/gestao-nav.js?v=15"></script>
   <script src="../SCRIPT/relatorios/api.js?v=3"></script>
-  <script src="../SCRIPT/cadastros/formulario.js?v=8"></script>
-  <script src="../SCRIPT/cadastros/catalogos.js?v=4"></script>
-  <script src="../SCRIPT/parametros-estoque.js?v=3"></script>
+  <script src="../SCRIPT/cadastros/formulario.js?v=9"></script>
+  <script src="../SCRIPT/cadastros/catalogos.js?v=5"></script>
+  <script src="../SCRIPT/parametros-estoque.js?v=5"></script>
   <script src="../SCRIPT/cadastros/locais.js?v=11"></script>
   <script src="../SCRIPT/cadastros/estoques.js?v=2"></script>
   <script src="../SCRIPT/permissoes-matriz.js?v=3"></script>

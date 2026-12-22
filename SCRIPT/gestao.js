@@ -585,8 +585,8 @@
     { id: 'funcionarios', aba: 'funcionarios', rotulo: 'Funcionários', permissao: 'gestao_funcionarios:ver' },
     { id: 'contratos', aba: 'contratos', rotulo: 'Contratos', permissao: 'gestao_contratos:ver' },
     { id: 'bases', aba: 'bases', rotulo: 'Bases de Atendimento', permissao: 'os_bases:ver' },
-    // Parâmetros: só leitura aqui; o cadastro fica em Cadastros › Parâmetros.
-    { id: 'parametros', aba: 'parametros', rotulo: 'Parâmetros', permissao: 'analise_cadastros:ver' },
+    // Parâmetros: lista, edição e exclusão; o cadastro fica em Cadastros › Parâmetros.
+    { id: 'parametros', aba: 'parametros', rotulo: 'Parâmetros', permissao: 'analise_cadastros:ver estoque_cadastros:excluir' },
   ];
 
   function consultaAtual() {

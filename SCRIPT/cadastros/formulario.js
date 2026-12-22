@@ -51,8 +51,9 @@
   }
 
   //--------------------------------------------------------------- campos
-  function renderizarCampo(campo, valor) {
-    const id = 'cf-' + campo.nome;
+  // prefixo: dá ids próprios quando há mais de um formulário na mesma página.
+  function renderizarCampo(campo, valor, prefixo) {
+    const id = (prefixo || 'cf-') + campo.nome;
     const obrigatorio = campo.obrigatorio ? ' <span class="cad-obrigatorio">*</span>' : '';
     // Texto de ajuda do campo: (i) com a dica ao passar o mouse; o clique abre o manual.
     const ajuda = campo.ajuda
@@ -98,10 +99,10 @@
       + controle + '</div>';
   }
 
-  function coletar(campos) {
+  function coletar(campos, prefixo) {
     const dados = {};
     campos.forEach((campo) => {
-      const controle = elemento('cf-' + campo.nome);
+      const controle = elemento((prefixo || 'cf-') + campo.nome);
       if (!controle) return;
       if (campo.tipo === 'checkbox') {
         dados[campo.nome] = controle.checked ? 1 : 0;
@@ -117,10 +118,10 @@
     return dados;
   }
 
-  function validar(campos) {
+  function validar(campos, prefixo) {
     for (const campo of campos) {
       if (!campo.obrigatorio) continue;
-      const controle = elemento('cf-' + campo.nome);
+      const controle = elemento((prefixo || 'cf-') + campo.nome);
       if (controle && campo.tipo === 'checklist') {
         if (!controle.querySelector('input[type="checkbox"]:checked')) {
           return 'Marque pelo menos uma opção em "' + campo.rotulo + '".';
@@ -133,6 +134,54 @@
       }
     }
     return null;
+  }
+
+  // Campos soltos dentro de `alvo` (cadastro direto na aba ou edição na ficha).
+  function montarCampos(alvo, campos, registro, prefixo) {
+    alvo.innerHTML = campos.map((campo) => renderizarCampo(campo,
+      registro ? registro[campo.nome] : campo.padrao, prefixo)).join('');
+    return {
+      validar: () => validar(campos, prefixo),
+      dados: () => coletar(campos, prefixo),
+      focar: () => elemento(prefixo + campos[0].nome)?.focus({ preventScroll: true }),
+    };
+  }
+
+  // Edição na própria janela da ficha (FichaRegistro).
+  // cfg: { titulo, subtitulo, campos, registro, aoSalvar(dados) }
+  function editarNaFicha(cfg) {
+    const F = window.FichaRegistro;
+    const corpo = document.createElement('form');
+    corpo.className = 'cad-ficha-form';
+    corpo.noValidate = true;
+    corpo.innerHTML = '<div class="rel-feedback" id="ficha-edicao-feedback" role="alert" hidden></div>'
+      + '<div class="cad-form-campos"></div>';
+    let salvando = false;
+    let campos;
+    const salvar = async () => {
+      if (salvando) return;
+      const erro = campos.validar();
+      if (erro) { feedback('ficha-edicao-feedback', erro, 'erro'); return; }
+      salvando = true;
+      try {
+        await cfg.aoSalvar(campos.dados());
+        if (corpo.isConnected) F.fechar();
+      } catch (falha) {
+        feedback('ficha-edicao-feedback', falha.message, 'erro');
+      } finally {
+        salvando = false;
+      }
+    };
+    corpo.addEventListener('submit', (e) => { e.preventDefault(); salvar(); });
+    F.abrir({
+      titulo: cfg.titulo,
+      subtitulo: cfg.subtitulo || '',
+      corpo: corpo,
+      acoes: [{ rotulo: 'Cancelar', fn: (fechar) => fechar() },
+              { rotulo: 'Salvar', classe: 'fr-primario', fn: salvar }],
+    });
+    campos = montarCampos(corpo.querySelector('.cad-form-campos'), cfg.campos, cfg.registro, 'fe-');
+    campos.focar();
   }
 
   //---------------------------------------------------- metadados de autoria
@@ -306,6 +355,8 @@
     abrir: abrir,
     fechar: fecharPainel,
     renderizarLista: renderizarLista,
+    montarCampos: montarCampos,
+    editarNaFicha: editarNaFicha,
     feedback: feedback,
   };
 })();

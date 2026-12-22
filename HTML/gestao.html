@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="../CSS/base-ficha.css?v=6" />
   <link rel="stylesheet" href="../CSS/campo-item.css?v=3" />
   <link rel="stylesheet" href="../CSS/jornada.css?v=14" />
-  <link rel="stylesheet" href="../CSS/cadastros.css?v=6" />
+  <link rel="stylesheet" href="../CSS/cadastros.css?v=16" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="icon" href="../IMG/Icone.png" type="image/png">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -51,7 +51,7 @@
     <button class="tab-btn" data-tab="contratos" data-permissao="gestao_contratos:ver" data-nav-label="Contratos" data-nav-icone="agenda">Contratos</button>
     <button class="tab-btn" data-tab="funcionarios" data-permissao="gestao_funcionarios:ver" data-nav-label="Funcionários" data-nav-icone="usuarios">Funcionários</button>
     <button class="tab-btn" data-tab="bases" data-permissao="os_bases:ver" data-nav-label="Bases" data-nav-icone="mapa">Bases de Atendimento</button>
-    <button class="tab-btn" data-tab="parametros" data-permissao="analise_cadastros:ver" data-nav-label="Parâmetros" data-nav-icone="cadastros">Parâmetros</button>
+    <button class="tab-btn" data-tab="parametros" data-permissao="analise_cadastros:ver estoque_cadastros:excluir" data-nav-label="Parâmetros" data-nav-icone="cadastros">Parâmetros</button>
     <button class="tab-btn" data-tab="jornadas" data-permissao="jornada_admin:ver" data-nav-label="Ponto" data-nav-icone="agenda">Controle de Ponto</button>
     <div class="menu-bottom">
       <button class="menu-icon-btn" id="btn-config">
@@ -221,9 +221,33 @@
       </div>
     </div>
 
-    <!-- ===== CONSULTA: PARÂMETROS (só leitura; o cadastro fica em Cadastros › Parâmetros) ===== -->
-    <div id="parametros" class="tab-content" data-permissao="analise_cadastros:ver">
-      <div data-catalogos="gcons" data-modo="consulta"></div>
+    <!-- ===== CONSULTA: PARÂMETROS (lista, edição e exclusão; o cadastro fica em Cadastros › Parâmetros) ===== -->
+    <div id="parametros" class="tab-content" data-permissao="analise_cadastros:ver estoque_cadastros:excluir">
+      <div class="opcoes-abas cad-subabas" id="param-subabas">
+        <button type="button" class="top-tab2 ativo" data-param="param-os" data-permissao="analise_cadastros:ver">Parâmetros de O.S.</button>
+        <button type="button" class="top-tab2" data-param="param-estoque" data-permissao="estoque_cadastros:excluir">Parâmetros de Estoque</button>
+      </div>
+
+      <div id="param-os" class="param-subaba">
+        <div data-catalogos="gcons" data-modo="consulta"></div>
+      </div>
+
+      <!-- SCRIPT/parametros-estoque.js -->
+      <div id="param-estoque" class="param-subaba" hidden>
+        <select class="cad-subabas-select" id="param-est-tipo" aria-label="Tipo de parâmetro">
+          <option value="categoria">Categoria</option>
+          <option value="unidadeMedida">Unidade de medida</option>
+          <option value="localEstoque">Local de estoque</option>
+          <option value="finalidade">Finalidade</option>
+        </select>
+        <div class="rel-feedback" id="parametros-feedback" role="status" hidden></div>
+        <div class="rel-tabela-area">
+          <table id="tabela-parametros" class="rel-tabela">
+            <thead><tr><th>Nome</th><th>Endereço</th><th>Observações</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
     </div>
 
     <!-- ===== ABA: CONTROLE DE PONTO ===== -->
@@ -576,7 +600,7 @@
   <script src="../SCRIPT/instalar-app.js?v=1"></script>
   <script src="../SCRIPT/permissoes-matriz.js?v=3"></script>
   <script src="../SCRIPT/operacional/explorador.js?v=10"></script>
-  <script src="../SCRIPT/gestao.js?v=30"></script>
+  <script src="../SCRIPT/gestao.js?v=31"></script>
   <script src="../SCRIPT/logo-liquido.js?v=2"></script>
   <script src="../SCRIPT/geral.js?v=50"></script>
   <script src="../SCRIPT/ficha-registro.js?v=6"></script>
@@ -595,8 +619,9 @@
   <script src="../SCRIPT/gestao-funcionarios.js?v=11"></script>
   <script src="../SCRIPT/gestao-jornadas.js?v=8"></script>
   <script src="../SCRIPT/relatorios/api.js?v=3"></script>
-  <script src="../SCRIPT/cadastros/formulario.js?v=8"></script>
-  <script src="../SCRIPT/cadastros/catalogos.js?v=4"></script>
+  <script src="../SCRIPT/cadastros/formulario.js?v=9"></script>
+  <script src="../SCRIPT/cadastros/catalogos.js?v=5"></script>
+  <script src="../SCRIPT/parametros-estoque.js?v=5"></script>
   <script src="../SCRIPT/campo-item.js?v=5"></script>
   <script src="../SCRIPT/quantidade-hora.js?v=1"></script>
   <script src="../SCRIPT/base-ficha.js?v=9"></script>

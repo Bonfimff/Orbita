@@ -9,9 +9,10 @@
 // O.S. tem acesso a Gestão. Cada lugar é só um contêiner:
 //   <div data-catalogos="prefixo" data-modo="cadastro|consulta"></div>
 // prefixo: dá os ids dos campos (prefixo-busca, prefixo-tabela...).
-// consulta: só lista e abre a ficha, sem "+ Novo", editar ou desativar.
-// cadastro: ações conforme a permissão "analise_cadastros" do usuário
-//   (criar/excluir = excluir, alterar = editar - mesma regra da API).
+// cadastro: só os campos do catálogo escolhido, direto na tela, para criar.
+// consulta: a lista; o clique abre a ficha, com Editar, Desativar e Excluir
+//   conforme a permissão "analise_cadastros" do usuário (criar/excluir =
+//   excluir, alterar = editar - mesma regra da API).
 // A lista só é buscada quando o contêiner aparece na tela.
 //======================================================================================================
 (function () {
@@ -151,21 +152,28 @@
           numerica: true });
     }
 
-    base.push({ titulo: 'Criado por', valor: (i) => escapar(i.criado_por_nome || '-') });
     return base;
   }
 
   //--------------------------------------------------------------- marcação
   function marcacao(p, consulta) {
-    return '<select class="cad-subabas-select" id="' + p + '-subabas" aria-label="Catálogo">'
+    const seletor = '<select class="cad-subabas-select" id="' + p + '-subabas" aria-label="Catálogo">'
       + ABAS.map((a) => '<option value="' + a[0] + '">' + a[1] + '</option>').join('')
-      + '</select>'
+      + '</select>';
+    if (!consulta) {
+      return seletor
+        + '<div class="rel-feedback" id="' + p + '-feedback" role="status" hidden></div>'
+        + '<form id="' + p + '-form-catalogo" novalidate>'
+        + '<div class="cad-form-campos" id="' + p + '-campos"></div>'
+        + '<div class="cad-form-acoes"><button type="submit" class="rel-btn rel-btn-primario" id="' + p
+        + '-salvar" data-permissao="analise_cadastros:excluir">Salvar</button></div>'
+        + '</form>';
+    }
+    return seletor
       + '<div class="cad-cabecalho">'
       + '<div class="cad-busca"><input type="search" id="' + p + '-busca" placeholder="Pesquisar..." autocomplete="off"></div>'
       + '<label class="cad-check-inline"><input type="checkbox" id="' + p + '-incluir-inativos"> Mostrar inativos</label>'
       + '<select id="' + p + '-filtro-categoria" class="cad-filtro" hidden><option value="">Todas as categorias</option></select>'
-      + (consulta ? '' : '<button type="button" class="rel-btn rel-btn-primario" id="' + p
-          + '-novo" data-permissao="analise_cadastros:excluir">+ Novo</button>')
       + '</div>'
       + '<div class="rel-feedback" id="' + p + '-feedback" hidden></div>'
       + '<div class="rel-tabela-area" id="' + p + '-tabela"></div>';
@@ -184,32 +192,54 @@
     let carregado = false;
     const apoio = { categorias: [], solucoes: [] };
 
-    async function salvar(dados, registro) {
-      if (registro) {
-        await api.enviar('/cadastros/' + catalogo + '/' + registro.id, 'PUT', dados);
-        form.feedback(idFeedback, 'Registro atualizado.', 'ok');
-      } else {
-        await api.enviar('/cadastros/' + catalogo, 'POST', dados);
-        form.feedback(idFeedback, ROTULOS[catalogo].charAt(0).toUpperCase()
-          + ROTULOS[catalogo].slice(1) + ' cadastrado(a).', 'ok');
-      }
-      await carregarApoio();
-      carregar();
+    //------------------------------------------------ cadastro (campos na tela)
+    let formulario = null;
+    function montarFormulario() {
+      formulario = form.montarCampos(el('campos'), CAMPOS[catalogo](apoio), null, p + '-cf-');
     }
 
-    function abrirFormulario(registro) {
-      if (consulta) return;
-      form.abrir({
-        campos: () => CAMPOS[catalogo](apoio),
-        aoSalvar: salvar,
-        feedback: idFeedback,
-        tituloNovo: 'Novo: ' + ROTULOS[catalogo],
-        tituloEdicao: 'Editar ' + ROTULOS[catalogo],
-      }, registro);
+    async function criar(evento) {
+      evento.preventDefault();
+      if (!formulario) return;
+      const erro = formulario.validar();
+      if (erro) { form.feedback(idFeedback, erro, 'erro'); return; }
+      const botao = el('salvar');
+      const seletor = el('subabas');
+      // O catálogo não muda no meio da gravação.
+      botao.disabled = seletor.disabled = true;
+      try {
+        await api.enviar('/cadastros/' + catalogo, 'POST', formulario.dados());
+        form.feedback(idFeedback, ROTULOS[catalogo].charAt(0).toUpperCase()
+          + ROTULOS[catalogo].slice(1) + ' cadastrado(a).', 'ok');
+        await carregarApoio();
+        montarFormulario();
+        formulario.focar();
+        // A Consulta da mesma página mostra o item novo.
+        instancias.forEach((i) => { if (i.consulta) i.atualizar(); });
+      } catch (falha) {
+        form.feedback(idFeedback, falha.message, 'erro');
+      } finally {
+        botao.disabled = seletor.disabled = false;
+      }
+    }
+
+    //------------------------------------------------ consulta (edição na ficha)
+    function abrirEdicao(registro) {
+      const alvo = catalogo;
+      form.editarNaFicha({
+        titulo: 'Editar ' + ROTULOS[alvo],
+        subtitulo: registro.nome,
+        campos: CAMPOS[alvo](apoio),
+        registro: registro,
+        aoSalvar: async (dados) => {
+          await api.enviar('/cadastros/' + alvo + '/' + registro.id, 'PUT', dados);
+          form.feedback(idFeedback, 'Registro atualizado.', 'ok');
+          carregarApoio().then(carregar);
+        },
+      });
     }
 
     async function alternarStatus(item) {
-      if (consulta) return;
       try {
         await api.enviar('/cadastros/' + catalogo + '/' + item.id, 'PUT', { ativo: item.ativo ? 0 : 1 });
         form.feedback(idFeedback, item.ativo ? 'Registro desativado.' : 'Registro reativado.', 'ok');
@@ -220,7 +250,6 @@
     }
 
     async function remover(item) {
-      if (consulta) return;
       if (!confirm('Excluir "' + item.nome + '"?\n\nSe já houver histórico usando '
                  + 'este registro, ele será apenas desativado.')) return;
       try {
@@ -237,10 +266,9 @@
       // Categorias e soluções alimentam o filtro e os selects do problema.
       try { apoio.categorias = (await api.buscar('/cadastros/categorias', {}, p + '-apoio-cat')).itens || []; }
       catch (erro) { apoio.categorias = []; }
-      if (!consulta) {
-        try { apoio.solucoes = (await api.buscar('/cadastros/solucoes', {}, p + '-apoio-sol')).itens || []; }
-        catch (erro) { apoio.solucoes = []; }
-      }
+      try { apoio.solucoes = (await api.buscar('/cadastros/solucoes', {}, p + '-apoio-sol')).itens || []; }
+      catch (erro) { apoio.solucoes = []; }
+      if (!consulta) return;
       const filtro = el('filtro-categoria');
       const atual = filtro.value;
       filtro.innerHTML = '<option value="">Todas as categorias</option>'
@@ -259,16 +287,12 @@
         }, p + '-lista');
 
         form.renderizarLista(alvo, dados.itens, colunas(catalogo), {
-          somenteLeitura: consulta,
-          aoEditar: abrirFormulario,
+          aoEditar: abrirEdicao,
           aoAlternar: alternarStatus,
           aoRemover: remover,
           tituloCard: (i) => '<strong>' + escapar(i.nome) + '</strong>',
           vazio: 'Nenhum(a) ' + ROTULOS[catalogo] + ' cadastrado(a)',
-          vazioDetalhe: consulta ? ''
-            : (catalogo === 'problemas' && !apoio.categorias.length
-              ? 'Cadastre primeiro uma Categoria, todo problema pertence a uma.'
-              : 'Use o botão "+ Novo" para começar. Este catálogo é o vocabulário da sua operação.'),
+          vazioDetalhe: 'O cadastro fica em Cadastros › Parâmetros.',
         });
       } catch (erro) {
         api.estadoErro(alvo, erro.message);
@@ -278,24 +302,28 @@
     function iniciarCarga() {
       if (carregado) return;
       carregado = true;
-      carregarApoio().then(carregar);
+      carregarApoio().then(consulta ? carregar : montarFormulario);
     }
 
     el('subabas').addEventListener('change', () => {
       catalogo = el('subabas').value;
+      if (!consulta) { el('feedback').hidden = true; montarFormulario(); return; }
       el('filtro-categoria').hidden = catalogo !== 'problemas';
       el('busca').value = '';
       carregar();
     });
-    el('novo')?.addEventListener('click', () => abrirFormulario(null));
-    el('incluir-inativos').addEventListener('change', carregar);
-    el('filtro-categoria').addEventListener('change', carregar);
-    // Busca com atraso: consultar a cada tecla geraria uma requisição por caractere.
-    let temporizador;
-    el('busca').addEventListener('input', () => {
-      clearTimeout(temporizador);
-      temporizador = setTimeout(carregar, 350);
-    });
+    if (consulta) {
+      el('incluir-inativos').addEventListener('change', carregar);
+      el('filtro-categoria').addEventListener('change', carregar);
+      // Busca com atraso: consultar a cada tecla geraria uma requisição por caractere.
+      let temporizador;
+      el('busca').addEventListener('input', () => {
+        clearTimeout(temporizador);
+        temporizador = setTimeout(carregar, 350);
+      });
+    } else {
+      el('form-catalogo').addEventListener('submit', criar);
+    }
 
     // Só busca quando a tela aparece (a aba pode nunca ser aberta).
     if ('IntersectionObserver' in window) {
@@ -308,13 +336,18 @@
     }
     if (typeof window.aplicarPermissoesNaTela === 'function') window.aplicarPermissoesNaTela(raiz);
 
-    raiz._catalogos = { recarregar: () => (carregado ? carregar() : iniciarCarga()) };
+    raiz._catalogos = {
+      consulta: consulta,
+      recarregar: () => { if (!carregado) iniciarCarga(); else if (consulta) carregar(); },
+      // Só se a lista já foi aberta (senão ela carrega quando aparecer).
+      atualizar: () => { if (carregado && consulta) carregarApoio().then(carregar); },
+    };
     return raiz._catalogos;
   }
 
   const instancias = Array.from(document.querySelectorAll('[data-catalogos]')).map(montar);
 
-  // Gestão › Cadastros › Parâmetros: sub-abas "de O.S." e "de Estoque".
+  // Gestão › Cadastros e Consulta › Parâmetros: sub-abas "de O.S." e "de Estoque".
   const subabas = document.getElementById('param-subabas');
   if (subabas) {
     const mostrar = (id) => {

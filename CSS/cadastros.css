@@ -104,7 +104,8 @@
   flex-direction: column;
 }
 
-#cad-form-campos {
+#cad-form-campos,
+.cad-form-campos {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
@@ -170,6 +171,10 @@
   font-weight: 500;
 }
 
+/* Edição dentro da ficha: a janela já é a caixa. */
+.fr-janela form.cad-ficha-form { margin: 0; padding: 0; border: 0; box-shadow: none; background: none; max-width: none; }
+/* A regra geral (label com caixa) inverte a linha; aqui a caixa fica a esquerda do texto. */
+.cad-form-campos label.cad-campo-checkbox { flex-direction: row; justify-content: flex-start; align-items: center; gap: 9px; }
 .cad-campo-checkbox .cad-ajuda { flex-basis: 100%; padding-left: 27px; }
 
 .cad-checklist {
@@ -265,7 +270,7 @@
    =================================================================== */
 @media (max-width: 1023px) {
   .cad-form-painel { width: min(460px, 100%); }
-  #cad-form-campos { gap: 12px; }
+  #cad-form-campos, .cad-form-campos { gap: 12px; }
 }
 
 /* ===================================================================
@@ -291,7 +296,7 @@
 
   /* Uma coluna: dois campos lado a lado em 375px não sobra largura para
      nenhum dos dois. */
-  #cad-form-campos { grid-template-columns: 1fr; }
+  #cad-form-campos, .cad-form-campos { grid-template-columns: 1fr; }
 
   .cad-campo input,
   .cad-campo select,
@@ -367,19 +372,6 @@
 
 /* Gestão › Cadastros › Parâmetros: sub-abas O.S. / Estoque */
 .param-subaba[hidden] { display: none; }
-.param-estoque-form { margin-bottom: 18px; }
-.param-estoque-campos,
-.param-estoque-dinamicos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-.param-estoque-campos { margin-bottom: 12px; }
-.param-estoque-dinamicos:empty { display: none; }
-.param-estoque-campos label { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 600; color: #475569; }
-.param-estoque-campos input,
-.param-estoque-campos select,
-.param-estoque-campos textarea {
-  width: 100%; box-sizing: border-box; padding: 9px 10px; font: inherit; font-size: 14px;
-  border: 1px solid #d5dbe3; border-radius: 8px; background: #fff;
-}
-.param-estoque-campos textarea { min-height: 38px; resize: vertical; }
 .entrada-feedback { margin: 0 0 12px; padding: 10px 12px; border-radius: 8px; font-size: 14px; }
 .entrada-feedback-ok { background: #eef7ef; color: #1f6b33; }
 .entrada-feedback-erro { background: #fbf0ee; color: #9B3B32; }
