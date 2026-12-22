@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="../CSS/relatorios.css?v=17" />
   <link rel="stylesheet" href="../CSS/ficha.css?v=2" />
   <link rel="stylesheet" href="../CSS/explorador.css?v=2" />
-  <link rel="stylesheet" href="../CSS/cadastros.css?v=16" />
+  <link rel="stylesheet" href="../CSS/cadastros.css?v=17" />
   <link rel="stylesheet" href="../CSS/gestao-nav.css?v=4" />
   <link rel="stylesheet" href="../CSS/ajuda.css?v=7" />
   <link rel="icon" href="../IMG/Icone.png" type="image/png">
@@ -397,21 +397,13 @@
         <button type="button" class="top-tab2" data-loc="regioes">Regiões</button>
       </div>
 
-      <div class="cad-cabecalho">
-        <div class="cad-busca" id="loc-busca-area" hidden>
-          <input type="search" id="loc-busca" placeholder="Pesquisar..." autocomplete="off">
-        </div>
-        <button type="button" class="rel-btn rel-btn-primario" id="loc-novo">+ Novo</button>
-      </div>
-
+      <p class="cad-form-embutido-dica">Para consultar, editar ou excluir <span id="loc-dica-tipo">as bases</span> existentes, abra
+        <a id="loc-dica-link" href="gestao.html#bases">Gestão › Consulta › Bases de Atendimento</a>.</p>
       <div class="rel-feedback" id="loc-feedback" hidden></div>
       <!-- Formulário de base/região, montado aqui pelo CadastrosForm (modo embutido). -->
       <div class="cad-form-embutido" id="loc-form-base" hidden>
-        <p class="cad-form-embutido-dica" id="loc-dica-bases">Para consultar as bases existentes, abra
-          <a href="gestao.html#bases">Gestão › Consulta › Bases de Atendimento</a>.</p>
         <h3 class="cad-form-embutido-titulo" data-form-titulo></h3>
       </div>
-      <div class="rel-tabela-area" id="loc-tabela"></div>
     </div>
 
     <!-- ===== ABA: ESTOQUES ===== -->
@@ -419,19 +411,13 @@
       <h2 class="aba-legenda">Estoques</h2>
       <hr class="aba-linha">
 
-      <div class="cad-cabecalho">
-        <div class="cad-busca">
-          <input type="search" id="est-busca" placeholder="Pesquisar estoque..." autocomplete="off">
-        </div>
-        <button type="button" class="rel-btn rel-btn-primario" id="est-novo">+ Novo estoque</button>
-      </div>
-
+      <p class="cad-form-embutido-dica">Para consultar, editar ou desativar os estoques existentes, abra
+        <a href="gestao.html#estoques">Gestão › Consulta › Estoques</a>.</p>
       <div class="rel-feedback" id="est-feedback" hidden></div>
       <!-- Formulário do estoque, montado aqui pelo CadastrosForm (modo embutido). -->
       <div class="cad-form-embutido" id="est-form" hidden>
         <h3 class="cad-form-embutido-titulo" data-form-titulo></h3>
       </div>
-      <div class="rel-tabela-area" id="est-tabela"></div>
     </div>
 
     <!-- ===== ABA: AUDITORIA ===== -->
@@ -467,7 +453,7 @@
   <script src="../SCRIPT/logo-liquido.js?v=2"></script>
   <script src="../SCRIPT/geral.js?v=50"></script>
   <script src="../SCRIPT/ficha-registro.js?v=6"></script>
-  <script src="../SCRIPT/filtros-tabela.js?v=11"></script>
+  <script src="../SCRIPT/filtros-tabela.js?v=12"></script>
   <script src="../SCRIPT/paginacao-tabelas.js?v=3"></script>
   <script src="../SCRIPT/navegacao-subabas.js?v=9"></script>
   <script src="../SCRIPT/configuracoes.js?v=11"></script>
@@ -476,13 +462,13 @@
   <script src="../SCRIPT/localizacao.js?v=2"></script>
   <script src="../SCRIPT/clima-painel.js?v=11"></script>
   <script src="../SCRIPT/ajuda/central.js?v=50"></script>
-  <script src="../SCRIPT/gestao-nav.js?v=15"></script>
+  <script src="../SCRIPT/gestao-nav.js?v=16"></script>
   <script src="../SCRIPT/relatorios/api.js?v=3"></script>
   <script src="../SCRIPT/cadastros/formulario.js?v=9"></script>
-  <script src="../SCRIPT/cadastros/catalogos.js?v=5"></script>
-  <script src="../SCRIPT/parametros-estoque.js?v=5"></script>
-  <script src="../SCRIPT/cadastros/locais.js?v=11"></script>
-  <script src="../SCRIPT/cadastros/estoques.js?v=2"></script>
+  <script src="../SCRIPT/cadastros/catalogos.js?v=6"></script>
+  <script src="../SCRIPT/parametros-estoque.js?v=6"></script>
+  <script src="../SCRIPT/cadastros/locais.js?v=12"></script>
+  <script src="../SCRIPT/cadastros/estoques.js?v=3"></script>
   <script src="../SCRIPT/permissoes-matriz.js?v=3"></script>
   <script src="../SCRIPT/cadastros/capacitacoes-ui.js?v=3"></script>
   <script src="../SCRIPT/cadastros/usuario.js?v=11"></script>

@@ -169,13 +169,16 @@
         + '-salvar" data-permissao="analise_cadastros:excluir">Salvar</button></div>'
         + '</form>';
     }
-    return seletor
+    // Seletor e "+ Novo" na mesma linha (o botão Filtros entra nela também).
+    return '<div class="rel-feedback" id="' + p + '-feedback" role="status" hidden></div>'
       + '<div class="cad-cabecalho">'
       + '<div class="cad-busca"><input type="search" id="' + p + '-busca" placeholder="Pesquisar..." autocomplete="off"></div>'
       + '<label class="cad-check-inline"><input type="checkbox" id="' + p + '-incluir-inativos"> Mostrar inativos</label>'
       + '<select id="' + p + '-filtro-categoria" class="cad-filtro" hidden><option value="">Todas as categorias</option></select>'
       + '</div>'
-      + '<div class="rel-feedback" id="' + p + '-feedback" hidden></div>'
+      + '<div class="cad-linha">' + seletor
+      + '<button type="button" class="rel-btn rel-btn-primario" id="' + p
+      + '-novo" data-permissao="analise_cadastros:excluir">+ Novo parâmetro</button></div>'
       + '<div class="rel-tabela-area" id="' + p + '-tabela"></div>';
   }
 
@@ -313,6 +316,14 @@
       carregar();
     });
     if (consulta) {
+      // O.S.: o cadastro é outra aba da mesma página. Gestão: página Cadastros.
+      el('novo').addEventListener('click', () => {
+        const local = instancias.find((i) => !i.consulta);
+        if (!local) { location.href = 'cadastros.html#parametro-os-' + catalogo; return; }
+        document.querySelector('.tab-btn[data-tab="cadastros"]')?.click();
+        document.querySelector('[data-subaba="os-sub-parametros"]')?.click();
+        local.escolher(catalogo);
+      });
       el('incluir-inativos').addEventListener('change', carregar);
       el('filtro-categoria').addEventListener('change', carregar);
       // Busca com atraso: consultar a cada tecla geraria uma requisição por caractere.
@@ -338,6 +349,11 @@
 
     raiz._catalogos = {
       consulta: consulta,
+      escolher: (nome) => {
+        if (!CAMPOS[nome]) return;
+        el('subabas').value = nome;
+        el('subabas').dispatchEvent(new Event('change'));
+      },
       recarregar: () => { if (!carregado) iniciarCarga(); else if (consulta) carregar(); },
       // Só se a lista já foi aberta (senão ela carrega quando aparecer).
       atualizar: () => { if (carregado && consulta) carregarApoio().then(carregar); },
@@ -368,6 +384,26 @@
     // As permissões chegam depois (geral.js marca .sem-permissao): reage à marcação.
     new MutationObserver(ajustar).observe(subabas, { subtree: true, attributes: true, attributeFilter: ['class'] });
     ajustar();
+  }
+
+  // cadastros.html#parametro-os-<catálogo> ou #parametro-estoque-<tipo>, vindo do
+  // "+ Novo parâmetro" da Consulta: abre já no tipo que estava na lista.
+  function abrirPeloEndereco() {
+    const achado = (location.hash || '').match(/^#parametro-(os|estoque)-([\w-]+)$/);
+    const aba = document.querySelector('.tab-btn[data-tab="analise-operacional"]');
+    if (!achado || !aba || !subabas) return;
+    if (!aba.classList.contains('active')) aba.click();
+    subabas.querySelector('[data-param="param-' + achado[1] + '"]')?.click();
+    if (achado[1] === 'os') { instancias.forEach((i) => { if (!i.consulta) i.escolher(achado[2]); }); return; }
+    const tipo = document.getElementById('parametro-outros');
+    if (tipo && Array.from(tipo.options).some((o) => o.value === achado[2])) {
+      tipo.value = achado[2];
+      tipo.dispatchEvent(new Event('change'));
+    }
+  }
+  if (document.getElementById('analise-operacional')) {
+    window.addEventListener('hashchange', abrirPeloEndereco);
+    document.addEventListener('DOMContentLoaded', () => setTimeout(abrirPeloEndereco, 300));
   }
 
   window.CadastrosCatalogos = {

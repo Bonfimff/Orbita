@@ -533,7 +533,7 @@
 
     const LEGENDAS = {
       'painel-geral': 'Painel Geral', usuarios: 'Consulta', contratos: 'Consulta', funcionarios: 'Consulta',
-      bases: 'Consulta', parametros: 'Consulta', jornadas: 'Controle de Ponto',
+      bases: 'Consulta', estoques: 'Consulta', parametros: 'Consulta', jornadas: 'Controle de Ponto',
     };
 
     tabs.forEach(tab => {
@@ -585,6 +585,7 @@
     { id: 'funcionarios', aba: 'funcionarios', rotulo: 'Funcionários', permissao: 'gestao_funcionarios:ver' },
     { id: 'contratos', aba: 'contratos', rotulo: 'Contratos', permissao: 'gestao_contratos:ver' },
     { id: 'bases', aba: 'bases', rotulo: 'Bases de Atendimento', permissao: 'os_bases:ver' },
+    { id: 'estoques', aba: 'estoques', rotulo: 'Estoques', permissao: 'estoque_locais:editar estoque_locais:excluir' },
     // Parâmetros: lista, edição e exclusão; o cadastro fica em Cadastros › Parâmetros.
     { id: 'parametros', aba: 'parametros', rotulo: 'Parâmetros', permissao: 'analise_cadastros:ver estoque_cadastros:excluir' },
   ];

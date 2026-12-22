@@ -1,7 +1,7 @@
 //======================================================================================================
 // PARÂMETROS DO ESTOQUE
-// Estoque › Cadastros: formulário e lista. Gestão › Cadastros: só o formulário.
-// Gestão › Consulta: só a lista (com o seletor de tipo #param-est-tipo).
+// Estoque e Gestão › Cadastros: só o formulário (#form-outros).
+// Estoque e Gestão › Consulta: só a lista (com o seletor de tipo #param-est-tipo).
 // Grava de verdade no banco (/parametros/cadastro) e atualiza na hora as listas que usam cada
 // parâmetro: categoria, unidade de medida, local de estoque e finalidade.
 // Clicar num parâmetro cadastrado abre a ficha; Editar e Excluir ficam dentro dela (com permissão).
@@ -27,13 +27,12 @@
   let editavel = false;   // o servidor já aceita PUT (GET devolve editavel: true)
   let estoques = [];   // estoques cadastrados (GET /estoques)
 
-  function feedback(msg, tipo) {
-    const f = el('parametros-feedback');
+  function feedback(msg, tipo, lista) {
+    const f = (lista && el('param-lista-feedback')) || el('parametros-feedback');
     if (!f) return;
     f.hidden = !msg;
     f.textContent = msg || '';
-    f.className = f.classList.contains('rel-feedback') ? 'rel-feedback rel-feedback-' + (tipo || 'ok')
-      : 'entrada-feedback entrada-feedback-' + (tipo || 'ok');
+    f.className = 'rel-feedback rel-feedback-' + (tipo || 'ok');
   }
 
   function preencherListas() {
@@ -132,32 +131,18 @@
     return lista;
   }
 
-  // Gestão usa os mesmos campos dos Parâmetros de O.S. (CadastrosForm).
-  const padrao = () => el('campos-dinamicos').classList.contains('cad-form-campos') && window.CadastrosForm;
+  // Mesmos campos dos Parâmetros de O.S. (CadastrosForm).
   let formulario = null;
   function montar(tipo) {
-    if (padrao()) {
-      feedback('');
-      formulario = window.CadastrosForm.montarCampos(el('campos-dinamicos'), definicaoCampos(tipo), null, 'param-');
-    } else el('campos-dinamicos').innerHTML = campos(tipo);
-  }
-
-  function campos(tipo) {
-    if (!tipo) return '';
-    let html = '<div><label for="param-valor">NOME</label><input type="text" id="param-valor" maxlength="255" required></div>';
-    if (COM_ENDERECO.includes(tipo)) {
-      html += '<div><label for="param-endereco">ENDEREÇO</label><input type="text" id="param-endereco" maxlength="255"></div>' +
-        '<div><label for="param-obs">OBSERVAÇÕES</label><textarea id="param-obs"></textarea></div>';
-    }
-    return html;
+    feedback('');
+    formulario = window.CadastrosForm.montarCampos(el('campos-dinamicos'), definicaoCampos(tipo), null, 'param-');
   }
 
   async function salvar(e) {
     e.preventDefault();
     e.stopImmediatePropagation();
     const tipo = el('parametro-outros').value;
-    const dados = formulario ? formulario.dados()
-      : { valor: (el('param-valor') || {}).value || '', endereco: (el('param-endereco') || {}).value || '', observacoes: (el('param-obs') || {}).value || '' };
+    const dados = formulario.dados();
     const valor = dados.valor || '';
     if (!tipo) return feedback('Escolha o tipo de parâmetro.', 'erro');
     if (!valor.trim()) return feedback('Informe o nome.', 'erro');
@@ -193,7 +178,7 @@
         });
         const d = await r.json().catch(() => ({}));
         if (!r.ok || d.status !== 'ok') throw new Error(d.mensagem || 'Não foi possível salvar.');
-        feedback(d.mensagem, 'ok');
+        feedback(d.mensagem, 'ok', true);
         carregar();
       },
     });
@@ -208,10 +193,10 @@
       subtitulo: p.rotulo_tipo,
       campos: [['Tipo', p.rotulo_tipo], ['Nome', p.valor], ['Endereço', p.endereco || '-'], ['Observações', p.observacoes || '-', { largo: true }]],
       editar: () => editar(p),
-      podeEditar: editavel && !!window.CadastrosForm && F.pode('estoque_cadastros', 'excluir'),
+      podeEditar: editavel && F.pode('estoque_cadastros', 'excluir'),
       podeExcluir: F.pode ? F.pode('estoque_cadastros', 'excluir') : true,
       excluir: () => F.apagar('/parametros/cadastro/' + p.id),
-      aoExcluir: () => { feedback('Parâmetro excluído: ' + p.valor + '.', 'ok'); carregar(); },
+      aoExcluir: () => { feedback('Parâmetro excluído: ' + p.valor + '.', 'ok', true); carregar(); },
     });
   }
 
@@ -221,6 +206,15 @@
     const tabela = el('tabela-parametros');
     if (tabela && window.FichaRegistro) window.FichaRegistro.ligarTabela(tabela, 'tr[data-param]', abrirFicha);
     el('param-est-tipo')?.addEventListener('change', desenharTabela);
+    el('param-est-novo')?.addEventListener('click', () => {
+      const tipo = el('param-est-tipo').value;
+      if (!form || !sel) { location.href = 'cadastros.html#parametro-estoque-' + tipo; return; }
+      // Módulo Estoque: o cadastro é outra aba da mesma página.
+      document.querySelector('.tab-btn[data-tab="requisitantes"]')?.click();
+      document.querySelector('.tab-content.active .top-tab2[data-tab="outros"]')?.click();
+      sel.value = tipo;
+      montar(tipo);
+    });
     if (!form || !sel) {
       // Consulta: só busca quando a lista aparece na tela.
       if (!tabela) return;

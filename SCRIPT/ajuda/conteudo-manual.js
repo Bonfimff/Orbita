@@ -230,7 +230,7 @@ window.OrbitaAjuda.registrarSecao({
       aba: 'estoques',
       titulo: 'Estoques (locais de estoque)',
       corpo: [
-        { tipo: 'paragrafo', texto: 'Cada estoque é um local onde o material fica guardado e tem o próprio saldo de cada item. O cadastro fica em **Gestão › Cadastros › Estoques**.' },
+        { tipo: 'paragrafo', texto: 'Cada estoque é um local onde o material fica guardado e tem o próprio saldo de cada item. O cadastro fica em **Gestão › Cadastros › Estoques**; a lista e a edição, em **Gestão › Consulta › Estoques**.' },
         { tipo: 'lista', itens: [
           '**Contratos:** todo estoque pertence a pelo menos um contrato, e pode pertencer a vários. Um contrato também pode ter vários estoques. O estoque e os itens dele só aparecem para quem tem acesso a um desses contratos.',
           '**Estoque padrão:** recebe o que é lançado sem escolher estoque (telas que ainda não pedem o estoque e materiais das O.S.). Só um estoque é o padrão.',

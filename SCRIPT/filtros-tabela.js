@@ -18,16 +18,16 @@
   const FILTROS = [
     // O.S.
     { alvo: '#tabela-busca-os', filtros: ['#busca .busca-controles .busca-controle-item', '#btn-buscar-os', '#busca .busca-filtros'], busca: false },
-    { alvo: '#tabela-bases', filtros: ['#bases-busca'], busca: false },
+    { alvo: '#tabela-bases', filtros: ['#bases-busca', '#bases label:has(#bases-mostrar-inativas)'], busca: false },
     { alvo: '#eqi-tabela', filtros: ['#eqi-busca', '#eqi-tipo', '#eqi-local'], busca: false },
     { alvo: '#cronograma-lista', filtros: ['#cronograma .cronograma-filtros'], busca: false, itens: '.cronograma-item' },
     { alvo: '#eq-tabela', filtros: ['#os-sub-equipamento .cad-busca', '#eq-filtro-tipo', '#eq-filtro-ponto', '#os-sub-equipamento .cad-check-inline'], busca: false },
     // Cadastros
-    { alvo: '#cad-tabela', filtros: ['#analise-operacional .cad-busca', '#analise-operacional .cad-check-inline', '#cad-filtro-categoria'], busca: false },
     // Parâmetros repetidos em O.S. (Cadastros/Consulta) e Gestão › Consulta (catalogos.js)
-    ...['oscad', 'oscons', 'gcons'].map((p) => ({ alvo: '#' + p + '-tabela',
+    ...['oscons', 'gcons'].map((p) => ({ alvo: '#' + p + '-tabela',
       filtros: ['[data-catalogos="' + p + '"] .cad-busca', '[data-catalogos="' + p + '"] .cad-check-inline', '#' + p + '-filtro-categoria'], busca: false })),
-    { alvo: '#loc-tabela', filtros: ['#locais .cad-busca'], busca: false },
+    { alvo: '#reg-tabela', filtros: ['#bases-regioes .cad-busca'], busca: false },
+    { alvo: '#est-tabela', filtros: ['#estoques .cad-busca'], busca: false },
     // Estoque (Busca): cada bloco com seus filtros; período e Buscar acompanham o painel aberto
     { alvo: '#Lista-dos-produtos', filtros: ['#busca-bloco-produtos .busca-filtros', '#busca-bloco-produtos .busca-colunas-controle'], compartilhados: 'estoque-busca', busca: false },
     { alvo: '#tabela-kits-lista', filtros: ['#busca-bloco-kits .busca-filtros', '#busca-bloco-kits .busca-colunas-controle'], compartilhados: 'estoque-busca', busca: false },
@@ -74,6 +74,7 @@
     let el = ancora.previousElementSibling;
     while (el && (el.classList.contains('tf-painel') || el.classList.contains('tf-barra'))) el = el.previousElementSibling;
     if (!el || el.tagName !== 'DIV' || el.hidden) return null;
+    if (el.classList.contains('cad-linha')) return el;   // seletor + "+ Novo" + Filtros
     if (!el.querySelector('button') || el.querySelector('table, textarea, input:not([type="hidden"]), select, h1, h2, h3')) return null;
     return el.children.length <= 4 ? el : null;
   }

@@ -1,8 +1,9 @@
 //======================================================================================================
 // CADASTROS - Estoques (locais de estoque)
 // Cada estoque tem um ou mais contratos; um contrato pode ter vários estoques.
-// O saldo de cada item é guardado por estoque (services/estoques.py). Mesmo
-// modelo da aba Regiões: lista + formulário embutido (CadastrosForm).
+// O saldo de cada item é guardado por estoque (services/estoques.py).
+// Gestão › Cadastros: só o formulário (#est-form). Gestão › Consulta: só a
+// lista (#est-tabela); o clique abre a ficha, com Editar e Desativar.
 //======================================================================================================
 (function () {
   'use strict';
@@ -14,7 +15,6 @@
 
   let contratos = [];
   let carregado = false;
-  let editando = false;
 
   function campos() {
     return [
@@ -88,20 +88,24 @@
       await api.enviar('/estoques', 'POST', dados);
       form.feedback('est-feedback', 'Estoque "' + dados.nome + '" cadastrado.' + aviso, semPosicao ? 'erro' : 'ok');
     }
-    carregar();
+    if (elemento('est-tabela')) carregar();
   }
 
-  function abrirFormulario(registro) {
-    editando = !!registro;
+  function abrirFormulario() {
     form.abrir({
       campos, aoSalvar: salvar, feedback: 'est-feedback',
       tituloNovo: 'Novo estoque',
-      tituloEdicao: 'Editar estoque ' + ((registro && registro.nome) || ''),
       tipoContexto: 'estoque',
       embutido: 'est-form',
-      aoFechar: () => { editando = false; abrirFormulario(null); },
-    }, registro);
-    if (registro) elemento('est-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      aoFechar: abrirFormulario,
+    }, null);
+  }
+
+  function editar(item) {
+    form.editarNaFicha({
+      titulo: 'Editar estoque', subtitulo: item.nome, campos: campos(), registro: item,
+      aoSalvar: (dados) => salvar(dados, item),
+    });
   }
 
   async function alternarStatus(item) {
@@ -130,14 +134,13 @@
 
   async function carregar() {
     const alvo = elemento('est-tabela');
-    if (!editando) abrirFormulario(null);
     api.estadoCarregando(alvo);
     try {
       const itens = await api.buscar('/estoques', {
         incluir_inativos: 1, busca: elemento('est-busca').value || '',
       }, 'est-lista') || [];
       form.renderizarLista(alvo, itens, COLUNAS, {
-        aoEditar: abrirFormulario,
+        aoEditar: editar,
         aoAlternar: alternarStatus,
         aoRemover: remover,
         permissao: 'estoque_locais',
@@ -156,16 +159,15 @@
       clearTimeout(temporizador);
       temporizador = setTimeout(carregar, 350);
     });
-    elemento('est-novo')?.addEventListener('click', () => { editando = false; abrirFormulario(null); });
-
     document.querySelector('.tab-btn[data-tab="estoques"]')?.addEventListener('click', () => {
+      const mostrar = elemento('est-tabela') ? carregar : abrirFormulario;
       // O formulário é compartilhado com as outras abas: ao voltar, é montado aqui de novo.
       if (carregado) {
-        if (!document.querySelector('#est-form #cad-form')) { editando = false; carregar(); }
+        if (elemento('est-form') && !document.querySelector('#est-form #cad-form')) mostrar();
         return;
       }
       carregado = true;
-      carregarContratos().then(carregar);
+      carregarContratos().then(mostrar);
     });
     if (location.hash === '#estoques') {
       setTimeout(() => document.querySelector('.tab-btn[data-tab="estoques"]')?.click(), 200);

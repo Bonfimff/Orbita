@@ -533,6 +533,7 @@
     if (!busca) return;
     const legenda = busca.querySelector(':scope > .aba-legenda');
     const linha = busca.querySelector(':scope > .aba-linha');
+    const abaParam = $('consulta-parametros');   // antes de mover: fora da página o id não é achado
     const painelBusca = document.createElement('div');
     painelBusca.id = 'busca-painel-geral';
     [...busca.children].forEach((filho) => { if (filho !== legenda && filho !== linha) painelBusca.appendChild(filho); });
@@ -543,8 +544,10 @@
     nav.innerHTML = '<button type="button" class="top-tab2 ativo active" data-consulta="produtos" data-permissao="estoque_produtos:ver">Produtos</button>'
       + '<button type="button" class="top-tab2" data-consulta="servicos" data-permissao="estoque_servicos:ver">Serviços</button>'
       + '<button type="button" class="top-tab2" data-consulta="movimentacoes" data-permissao="estoque_movimentacoes:ver estoque_produtos:ver">Movimentações</button>'
-      + '<button type="button" class="top-tab2" data-consulta="cadastros" data-permissao="estoque_produtos:ver estoque_movimentacoes:ver">Fornecedores e requisitantes</button>';
+      + '<button type="button" class="top-tab2" data-consulta="cadastros" data-permissao="estoque_produtos:ver estoque_movimentacoes:ver">Fornecedores e requisitantes</button>'
+      + '<button type="button" class="top-tab2" data-consulta="parametros" data-permissao="estoque_cadastros:excluir">Parâmetros</button>';
     busca.append(nav, painelBusca, aba);
+    if (abaParam) busca.appendChild(abaParam);
     // "Buscar em" mostra só as opções da pílula escolhida.
     const GRUPOS = {
       produtos: ['produtos', 'kits'],
@@ -569,7 +572,8 @@
         b.classList.toggle('ativo', b.dataset.consulta === qual);
         b.classList.toggle('active', b.dataset.consulta === qual);
       });
-      painelBusca.hidden = qual === 'servicos';
+      painelBusca.hidden = qual === 'servicos' || qual === 'parametros';
+      if (abaParam) abaParam.hidden = qual !== 'parametros';
       aba.hidden = qual !== 'servicos';
       if (qual === 'servicos') carregar();
       else filtrarTipos(qual);

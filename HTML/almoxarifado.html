@@ -5,8 +5,10 @@
   <script src="../SCRIPT/escala-tela.js?v=1"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="stylesheet" href="../CSS/geral.css?v=106" />
+  <link rel="stylesheet" href="../CSS/relatorios.css?v=17" />
+  <link rel="stylesheet" href="../CSS/cadastros.css?v=17" />
   <link rel="stylesheet" href="../CSS/campo-item.css?v=3" />
-  <link rel="stylesheet" href="../CSS/almoxarifado.css?v=21" />
+  <link rel="stylesheet" href="../CSS/almoxarifado.css?v=22" />
   <link rel="stylesheet" href="../CSS/ajuda.css?v=7" />
   <link rel="icon" href="../IMG/Icone.png" type="image/png">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -501,6 +503,25 @@
         </div>
       </div>
 
+      <!-- Consulta › Parâmetros (pílula em SCRIPT/estoque-servicos.js) -->
+      <div id="consulta-parametros" hidden>
+        <div class="rel-feedback" id="param-lista-feedback" role="status" hidden></div>
+        <div class="cad-linha">
+          <select class="cad-subabas-select" id="param-est-tipo" aria-label="Tipo de parâmetro">
+          <option value="categoria">Categoria</option>
+          <option value="unidadeMedida">Unidade de medida</option>
+          <option value="localEstoque">Local de estoque</option>
+          <option value="finalidade">Finalidade</option>
+          </select>
+          <button type="button" class="rel-btn rel-btn-primario" id="param-est-novo" data-permissao="estoque_cadastros:excluir">+ Novo parâmetro</button>
+        </div>
+        <div class="rel-tabela-area">
+          <table id="tabela-parametros" class="rel-tabela">
+            <thead><tr><th>Nome</th><th>Endereço</th><th>Observações</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
     </div>
 
     <!-- Aba Movimentações -->
@@ -1575,49 +1596,18 @@
     </div>
    <hr class="aba-linha">
 
-      <!-- Formulário para cadastro -->
-  <form id="form-outros">
-    <div class="form-group linha inline-style-f12ec8">
-      <div class="form-coluna">
-        <div>
-          <label for="parametro-outros">Selecione o parâmetro que será cadastrado:</label>
-          <select id="parametro-outros" name="parametro-outros" required>
-            <option value="">Selecione</option>
-            <option value="categoria">Categoria</option>
-            <option value="unidadeMedida">Unidade de medida</option>
-            
-            <option value="localEstoque">Local de estoque</option>
-            <option value="finalidade">Finalidade</option>
-          </select>
-        </div>
-        <div id="campos-dinamicos">
-          <!-- Campos dinâmicos serão adicionados aqui -->
-        </div>
-      </div>
-    </div>
-    <div class="entrada-feedback" id="parametros-feedback" hidden></div>
-    <div class="form-buttons"><button type="submit" class="btn-primario">Salvar</button></div>
+  <!-- Parâmetros: mesma tela de Gestão › Cadastros (SCRIPT/parametros-estoque.js); a lista fica em Consulta › Parâmetros -->
+  <select class="cad-subabas-select" id="parametro-outros" aria-label="Tipo de parâmetro">
+    <option value="categoria">Categoria</option>
+          <option value="unidadeMedida">Unidade de medida</option>
+          <option value="localEstoque">Local de estoque</option>
+          <option value="finalidade">Finalidade</option>
+  </select>
+  <div class="rel-feedback" id="parametros-feedback" role="status" hidden></div>
+  <form id="form-outros" novalidate>
+    <div class="cad-form-campos" id="campos-dinamicos"></div>
+    <div class="cad-form-acoes"><button type="submit" class="rel-btn rel-btn-primario">Salvar</button></div>
   </form>
-
-  <!-- Tabela de parâmetros -->
-  <div class="tabela-parametros">
-    <h3>Cadastrados</h3>
-    <div style="overflow-x: auto; max-height: 400px; border: 0px solid #ccc; padding: 10px;">
-      <table id="tabela-parametros" class="estilo-tabela">
-        <thead>
-          <tr class="inline-style-881bd5">
-            <th class="inline-style-f91e21">Tipo</th>
-            <th class="inline-style-f91e21">Nome</th>
-            <th class="inline-style-f91e21">Endereço</th>
-            <th class="inline-style-f91e21">Observações</th>
-          </tr>
-        </thead>
-        <tbody>
-          <!-- Linhas dinâmicas serão adicionadas aqui -->
-        </tbody>
-      </table>
-    </div>
-  </div>
 </div>
   </div>
     </div>
@@ -1661,7 +1651,7 @@ document.addEventListener('DOMContentLoaded', function() {
   <script src="../SCRIPT/logo-liquido.js?v=2"></script>
   <script src="../SCRIPT/geral.js?v=50"></script>
   <script src="../SCRIPT/ficha-registro.js?v=6"></script>
-  <script src="../SCRIPT/filtros-tabela.js?v=11"></script>
+  <script src="../SCRIPT/filtros-tabela.js?v=12"></script>
   <script src="../SCRIPT/paginacao-tabelas.js?v=3"></script>
   <script src="../SCRIPT/navegacao-subabas.js?v=9"></script>
   <script src="../SCRIPT/configuracoes.js?v=11"></script>
@@ -1670,7 +1660,7 @@ document.addEventListener('DOMContentLoaded', function() {
   <script src="../SCRIPT/localizacao.js?v=2"></script>
   <script src="../SCRIPT/clima-painel.js?v=11"></script>
   <script src="../SCRIPT/ajuda/central.js?v=50"></script>
-  <script src="../SCRIPT/gestao-nav.js?v=15"></script>
+  <script src="../SCRIPT/gestao-nav.js?v=16"></script>
   <script src="../SCRIPT/campo-item.js?v=4"></script>
   <script src="../SCRIPT/quantidade-hora.js?v=1"></script>
   <script src="../SCRIPT/outos.js?v=7"></script>
@@ -1680,9 +1670,11 @@ document.addEventListener('DOMContentLoaded', function() {
   <script src="../SCRIPT/entrada-nota.js?v=2"></script>
   <script src="../SCRIPT/estoque-baixa.js?v=2"></script>
   <script src="../SCRIPT/estoque-transferencia.js?v=2"></script>
-  <script src="../SCRIPT/parametros-estoque.js?v=5"></script>
+  <script src="../SCRIPT/relatorios/api.js?v=3"></script>
+  <script src="../SCRIPT/cadastros/formulario.js?v=9"></script>
+  <script src="../SCRIPT/parametros-estoque.js?v=6"></script>
   <script src="../SCRIPT/estoque-devolucoes-os.js?v=3"></script>
-  <script src="../SCRIPT/estoque-servicos.js?v=18"></script>
+  <script src="../SCRIPT/estoque-servicos.js?v=19"></script>
   <script src="../SCRIPT/estoque-identificacao.js?v=2"></script>
   <script src="../SCRIPT/estoque-ponteiro-produto.js?v=1"></script>
   <script src="../SCRIPT/pre-tranferencia.js"></script>
