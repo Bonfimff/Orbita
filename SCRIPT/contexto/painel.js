@@ -64,9 +64,10 @@
         return '<li class="ctx-alerta"><span class="ctx-alerta-icone">⚠</span> '
           + escapar(bloco.texto) + '</li>';
 
+      // Status: a cor vai na borda esquerda (sem emoji).
       case 'status': {
-        const icone = { verde: '🟢', amarelo: '🟡', vermelho: '🔴' }[bloco.cor] || '⚪';
-        return '<li class="ctx-status">' + icone + ' ' + escapar(bloco.texto) + '</li>';
+        const cor = ['verde', 'amarelo', 'vermelho'].includes(bloco.cor) ? bloco.cor : 'neutro';
+        return '<li class="ctx-status ctx-status-' + cor + '">' + escapar(bloco.texto) + '</li>';
       }
 
       case 'atalho':

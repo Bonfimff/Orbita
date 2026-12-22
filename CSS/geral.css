@@ -859,7 +859,12 @@ button[type="submit"]:hover, .btn-primario:hover {
 }
 
 .sidebar-right li.ctx-status {
+  border-left: 3px solid #d1d5db;
 }
+
+.sidebar-right li.ctx-status-verde { border-left-color: #16a34a; }
+.sidebar-right li.ctx-status-amarelo { border-left-color: #d97706; }
+.sidebar-right li.ctx-status-vermelho { border-left-color: #dc2626; }
 
 .sidebar-right li.ctx-atalho {
   background: none;
