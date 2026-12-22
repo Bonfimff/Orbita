@@ -96,7 +96,7 @@
   // ---------------------------------------------------- logo do cliente
   // Reduzida aqui (até 600 px, PNG para manter o fundo transparente) e gravada
   // junto com o contrato.
-  const MSG_LOGO = 'Vai no cabeçalho e no rodapé do relatório fotográfico. JPG, PNG ou WEBP.';
+  const MSG_LOGO = '';
   function mostrarLogo() {
     const valor = el('contrato-logo').value;
     el('contrato-logo-previa').src = valor || '';

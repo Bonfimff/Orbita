@@ -358,6 +358,9 @@
 .contrato-logo-previa { width: auto; max-width: 180px; height: 72px; border-radius: 8px; object-fit: contain; background: #fff; padding: 4px; }
 .contrato-logo-previa[hidden] { display: none; }
 .contrato-identidade { margin-bottom: 16px; }
+/* Na coluna da foto/logo, sem legenda fixa: some o "Nenhum arquivo selecionado"
+   do botão de envio e a mensagem só aparece quando há aviso. */
+.usuario-foto-coluna .upload-nomes:not(.upload-nomes-cheio), .usuario-foto-msg:empty { display: none; }
 .contrato-identidade .usuario-foto-coluna { flex-basis: 200px; }
 .contrato-identidade .contrato-logo-previa { max-width: 170px; }
 
