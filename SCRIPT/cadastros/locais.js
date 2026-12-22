@@ -17,6 +17,9 @@
   let carregado = false;
   let editandoRegiao = false;
 
+  // Link do mapa preenche latitude e longitude.
+  if (window.CoordenadasDoLink) window.CoordenadasDoLink.ligar('cf-link_localizacao', 'cf-latitude', 'cf-longitude');
+
   // Situação da base: cor do alfinete no mapa (mesma lista de O.S. › Cadastros › Base).
   const SITUACOES = {
     nao_definida: 'Não definida (azul)',
@@ -36,20 +39,23 @@
       { nome: 'regiao_id', rotulo: 'Região', tipo: 'select',
         opcoes: regioes.map((r) => ({ valor: r.id, texto: r.nome })),
         vazio: regioes.length ? 'Sem região' : 'Cadastre uma região primeiro' },
-      { nome: 'nome', rotulo: 'Nome da base', max: 150, largo: true },
-      { nome: 'endereco', rotulo: 'Endereço', obrigatorio: true, max: 255, largo: true },
-      { nome: 'complemento', rotulo: 'Complemento', max: 255, largo: true },
+      // Duas colunas: só o que é longo (contratos, observação) ocupa a linha toda.
+      { nome: 'nome', rotulo: 'Nome da base', max: 150 },
+      { nome: 'endereco', rotulo: 'Endereço', obrigatorio: true, max: 255 },
+      { nome: 'complemento', rotulo: 'Complemento', max: 255 },
+      { nome: 'situacao', rotulo: 'Situação', tipo: 'select', padrao: 'nao_definida', obrigatorio: true,
+        opcoes: Object.keys(SITUACOES).map((v) => ({ valor: v, texto: SITUACOES[v] })),
+        ajuda: 'A situação define a cor da base no mapa. "Oculta" não aparece no mapa. Escreva o motivo na observação.' },
+      // Latitude e longitude se preenchem ao colar o link (geral.js › CoordenadasDoLink).
+      { nome: 'link_localizacao', rotulo: 'Link do mapa', obrigatorio: true, max: 512, largo: true,
+        placeholder: 'https://maps.app.goo.gl/...' },
+      { nome: 'latitude', rotulo: 'Latitude', tipo: 'number', obrigatorio: true },
+      { nome: 'longitude', rotulo: 'Longitude', tipo: 'number', obrigatorio: true },
       { nome: 'contratos_ids', rotulo: 'Contratos', tipo: 'checklist', obrigatorio: true,
         numerico: true, largo: true,
         opcoes: contratos.map((c) => ({ valor: c.id, texto: c.nome })),
         vazio: 'Cadastre um contrato primeiro.',
         ajuda: 'Toda base precisa de pelo menos um contrato. A base conta no limite de bases de cada contrato marcado e só aparece para quem tem acesso a um deles.' },
-      { nome: 'link_localizacao', rotulo: 'Link do mapa', max: 512, largo: true },
-      { nome: 'latitude', rotulo: 'Latitude', tipo: 'number' },
-      { nome: 'longitude', rotulo: 'Longitude', tipo: 'number' },
-      { nome: 'situacao', rotulo: 'Situação', tipo: 'select', padrao: 'nao_definida', obrigatorio: true,
-        opcoes: Object.keys(SITUACOES).map((v) => ({ valor: v, texto: SITUACOES[v] })),
-        ajuda: 'A situação define a cor da base no mapa. "Oculta" não aparece no mapa. Escreva o motivo na observação.' },
       { nome: 'observacao', rotulo: 'Observação', tipo: 'textarea', largo: true },
       { nome: 'ativo', rotulo: 'Ativo', tipo: 'checkbox', padrao: 1 },
     ];

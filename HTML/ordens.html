@@ -484,8 +484,19 @@
             </div>
 
             <div class="os-form-item">
-              <label for="base-link-localizacao">Link de localização</label>
-              <input type="text" id="base-link-localizacao" placeholder="https://maps.google.com/...">
+              <label for="base-link-localizacao">Link do mapa <span class="obrigatorio">*</span></label>
+              <input type="text" id="base-link-localizacao" placeholder="https://maps.app.goo.gl/..." required>
+            </div>
+
+            <!-- Preenchidas sozinhas a partir do link do mapa (podem ser ajustadas). -->
+            <div class="os-form-item">
+              <label for="base-latitude">Latitude <span class="obrigatorio">*</span></label>
+              <input type="number" id="base-latitude" step="any" min="-90" max="90" required>
+            </div>
+
+            <div class="os-form-item">
+              <label for="base-longitude">Longitude <span class="obrigatorio">*</span></label>
+              <input type="number" id="base-longitude" step="any" min="-180" max="180" required>
             </div>
 
             <div class="os-form-item">
@@ -509,6 +520,10 @@
                 <option value="suspensa">Suspensa (laranja)</option>
                 <option value="oculta">Oculta (não aparece no mapa)</option>
               </select>
+            </div>
+
+            <div class="os-form-item">
+              <label class="cad-check-inline" for="base-ativo"><input type="checkbox" id="base-ativo" checked> Ativo</label>
             </div>
 
             <div class="os-form-item os-form-full">
@@ -805,7 +820,7 @@
   <script src="../SCRIPT/aparelho.js?v=1"></script>
   <script src="../SCRIPT/instalar-app.js?v=1"></script>
   <script src="../SCRIPT/logo-liquido.js?v=2"></script>
-  <script src="../SCRIPT/geral.js?v=49"></script>
+  <script src="../SCRIPT/geral.js?v=50"></script>
   <script src="../SCRIPT/ficha-registro.js?v=6"></script>
   <script src="../SCRIPT/mapa-icones.js?v=26"></script>
   <script src="../SCRIPT/filtros-tabela.js?v=11"></script>
@@ -824,7 +839,7 @@
   <script src="../SCRIPT/exportar-tabela.js?v=4"></script>
   <script src="../SCRIPT/campo-item.js?v=5"></script>
   <script src="../SCRIPT/quantidade-hora.js?v=1"></script>
-  <script src="../SCRIPT/ordens.js?v=92"></script>
+  <script src="../SCRIPT/ordens.js?v=93"></script>
   <script src="../SCRIPT/operacional/registro-manual.js?v=4"></script>
   <script src="../SCRIPT/relatorios/alertas-dashboard.js?v=7"></script>
   <script src="../SCRIPT/relatorios/analise-os.js?v=4"></script>

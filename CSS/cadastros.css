@@ -233,7 +233,8 @@
 /* ------------------------------------- formulario embutido na propria aba */
 .cad-form-embutido { margin-top: 8px; }
 .cad-form-embutido-titulo { margin: 0 0 12px; font-size: 16px; color: var(--cor-destaque-escura); }
-.cad-form-embutido .cad-form-corpo { overflow: visible; padding: 0; }
+/* A caixa do formulário tem fundo e sombra: os campos precisam de folga até a borda. */
+.cad-form-embutido .cad-form-corpo { overflow: visible; padding: 18px 20px; }
 .cad-form-embutido-dica { margin: 4px 0 12px; font-size: 13px; color: #64748b; }
 
 /* ------------------------------------------------------------ auditoria */

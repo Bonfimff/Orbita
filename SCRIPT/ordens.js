@@ -2305,9 +2305,12 @@ async function cadastrarBase(event) {
   const obs = String(document.getElementById('base-obs')?.value || '').trim();
   const situacao = document.getElementById('base-situacao')?.value || 'nao_definida';
   const contratos = window.coletarContratosSelecionados(document.getElementById('base-contratos-lista'));
+  const latitude = document.getElementById('base-latitude')?.value || '';
+  const longitude = document.getElementById('base-longitude')?.value || '';
+  const ativo = document.getElementById('base-ativo')?.checked ? 1 : 0;
 
-  if (!id || !endereco) {
-    alert('Preencha os campos obrigatórios: ID da base e endereço.');
+  if (!id || !endereco || !linkLocalizacao || latitude === '' || longitude === '') {
+    alert('Preencha os campos obrigatórios: ID da base, endereço, link do mapa, latitude e longitude.');
     return;
   }
 
@@ -2323,6 +2326,9 @@ async function cadastrarBase(event) {
         complemento,
         obs,
         situacao,
+        latitude: Number(latitude),
+        longitude: Number(longitude),
+        ativo,
         materiais: materiaisBasesAdicionados.slice(),
       }),
     });
@@ -3762,6 +3768,8 @@ document.addEventListener('DOMContentLoaded', async function () {
   });
 
   document.getElementById('form-bases')?.addEventListener('submit', cadastrarBase);
+  // Link do mapa: preenche latitude e longitude (geral.js).
+  window.CoordenadasDoLink?.ligar('base-link-localizacao', 'base-latitude', 'base-longitude');
   document.getElementById('btn-limpar-bases')?.addEventListener('click', limparCadastroBases);
   window.popularChecklistContratos(document.getElementById('base-contratos-lista'), []);
   renderizarMapaBasesGerenciamento().catch((error) => {
@@ -4180,6 +4188,10 @@ function preencherFormularioBase(b) {
   definir('base-complemento', b.complemento);
   definir('base-obs', b.obs);
   definir('base-situacao', b.situacao === 'ativa' || !b.situacao ? 'nao_definida' : b.situacao);
+  definir('base-latitude', b.latitude);
+  definir('base-longitude', b.longitude);
+  const ativo = document.getElementById('base-ativo');
+  if (ativo) ativo.checked = b.ativo !== 0;
   window.popularChecklistContratos(document.getElementById('base-contratos-lista'), b.contratos || []);
   materiaisBasesAdicionados = (b.materiais || []).map(m => ({ ...m }));
   renderizarBaseMateriaisLista();

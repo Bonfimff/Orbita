@@ -1918,6 +1918,66 @@ document.addEventListener('DOMContentLoaded', function () {
     },
   };
   window.ContratoPadrao = ContratoPadrao;
+
+  //------------------------------------------- coordenadas do link do mapa
+  // Formulário de base: ao colar o link do Google Maps, preenche latitude e
+  // longitude. Link com a posição escrita é lido aqui mesmo; o link curto
+  // (maps.app.goo.gl) é aberto pelo servidor (/bases/coordenadas).
+  const PADROES_COORD = [
+    /[?&](?:q|query|ll|center|destination)=(-?\d{1,2}\.\d+),\s*\+?(-?\d{1,3}\.\d+)/,
+    /\/(?:search|place|dir)\/(?:[^/]*\/)?(-?\d{1,2}\.\d+),\s*\+?(-?\d{1,3}\.\d+)/,
+    /!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/,
+    /@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/,
+  ];
+  function coordenadasNoTexto(texto) {
+    let t = String(texto || '');
+    try { t = decodeURIComponent(t); } catch (e) { /* mantém */ }
+    for (const p of PADROES_COORD) {
+      const m = t.match(p);
+      if (m) return { latitude: Number(m[1]), longitude: Number(m[2]) };
+    }
+    return null;
+  }
+  const CoordenadasDoLink = {
+    async buscar(link) {
+      link = String(link || '').trim();
+      if (!link) return null;
+      const local = coordenadasNoTexto(link);
+      if (local) return local;
+      const base = typeof window.apiUrl === 'function' ? window.apiUrl('/bases/coordenadas')
+        : (window.TUNNEL_API_URL || window.API_BASE_URL || '').replace(/\/$/, '') + '/bases/coordenadas';
+      const resp = await fetch(base + '?link=' + encodeURIComponent(link), { headers: authHeadersContratos() });
+      const dados = await resp.json().catch(() => ({}));
+      if (!resp.ok || dados.status !== 'ok') throw new Error(dados.mensagem || 'Não foi possível ler a posição deste link.');
+      return { latitude: dados.latitude, longitude: dados.longitude };
+    },
+    // Liga pelos ids (funciona também com formulário montado depois).
+    ligar(idLink, idLat, idLng) {
+      let temporizador = null;
+      const preencher = async (campo) => {
+        const lat = document.getElementById(idLat), lng = document.getElementById(idLng);
+        if (!lat || !lng || !campo.value.trim()) return;
+        campo.setCustomValidity('');
+        try {
+          const c = await CoordenadasDoLink.buscar(campo.value);
+          if (!c) return;
+          lat.value = c.latitude;
+          lng.value = c.longitude;
+          [lat, lng].forEach((el) => el.dispatchEvent(new Event('change', { bubbles: true })));
+        } catch (erro) {
+          campo.setCustomValidity(erro.message);
+          campo.reportValidity();
+          setTimeout(() => campo.setCustomValidity(''), 4000);
+        }
+      };
+      document.addEventListener('input', (e) => {
+        if (!e.target || e.target.id !== idLink) return;
+        clearTimeout(temporizador);
+        temporizador = setTimeout(() => preencher(e.target), 600);
+      });
+    },
+  };
+  window.CoordenadasDoLink = CoordenadasDoLink;
 })();
 
 
