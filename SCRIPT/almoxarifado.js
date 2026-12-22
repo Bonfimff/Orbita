@@ -4168,7 +4168,15 @@ document.addEventListener('DOMContentLoaded', () => {
   F.ligarConsulta(tab('tabela-devolucoes-lista'), { titulo: (tr, c) => 'Devolução ' + (c[0] ? c[0].textContent.trim() : '') });
   F.ligarConsulta(tab('tabela-fornecedores-lista'), { titulo: (tr, c) => (c[1] ? c[1].textContent.trim() : 'Fornecedor'), subtitulo: 'Fornecedor' });
   F.ligarConsulta(tab('tabela-requisitantes-lista'), { titulo: (tr, c) => (c[1] ? c[1].textContent.trim() : 'Requisitante'), subtitulo: 'Requisitante' });
-  F.ligarConsulta(tab('tabela-kits-lista'), { subtitulo: 'Kit' });
+  F.ligarConsulta(tab('tabela-kits-lista'), {
+    subtitulo: 'Kit',
+    // Resumo do kit no painel: quantos dá para montar e o item que limita.
+    contexto: (tr, c) => {
+      const celula = c.find((td) => td.dataset.coluna === 'nome-do-kit') || c[0];
+      const nome = celula ? celula.textContent.trim() : '';
+      return nome ? { tipo: 'kit', id: nome } : null;
+    },
+  });
 });
 
 // Perfil sem "Ver o valor (custo) dos itens": os campos de custo ficam

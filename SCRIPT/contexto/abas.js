@@ -154,6 +154,9 @@
         essenciais: ['produto', 'nome'] },
       { tela: 'cadastro-produto', tipo: 'produto', campos: ['#nome-produto'],
         dados: () => ({ nome: valor('#nome-produto') }), essenciais: ['nome'] },
+      { tela: 'consultas-kits', tipo: 'kit', campos: ['#nome-kit-cadastro', '#produto-kit-cadastro', '#quantidade-kit-cadastro'],
+        dados: () => ({ nome: valor('#nome-kit-cadastro'), produto: valor('#produto-kit-cadastro'), quantidade: valor('#quantidade-kit-cadastro') }),
+        essenciais: ['nome', 'produto'] },
     ],
     ordens: [
       { tela: 'os-sub-nova', tipo: 'os', campos: ['#os-pontos-container'],

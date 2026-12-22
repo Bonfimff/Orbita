@@ -169,7 +169,8 @@
 
   // Tabela só de consulta: o clique na linha mostra cabeçalho e valor de cada
   // coluna. Serve para relatórios e listas sem cadastro próprio.
-  // opcoes: { titulo: (linha, celulas) => texto, subtitulo, acoes: (linha) => [{rotulo, fn}] }
+  // opcoes: { titulo: (linha, celulas) => texto, subtitulo, acoes: (linha) => [{rotulo, fn}],
+  //           contexto: (linha, celulas) => ({ tipo, id }) }  // resumo no painel lateral
   function ligarConsulta(tabela, opcoes) {
     if (!tabela) return;
     const o = opcoes || {};
@@ -194,6 +195,7 @@
         subtitulo: o.subtitulo || '',
         campos: campos,
         acoes: o.acoes ? o.acoes(tr, celulas) : [],
+        contexto: o.contexto ? o.contexto(tr, celulas) : null,
       });
     });
   }
