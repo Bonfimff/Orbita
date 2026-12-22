@@ -879,6 +879,18 @@ button[type="submit"]:hover, .btn-primario:hover {
   border-left: 3px solid #d1d5db;
 }
 
+.sidebar-right li.ctx-link {
+  cursor: pointer;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.sidebar-right li.ctx-link:hover,
+.sidebar-right li.ctx-link:focus-visible {
+  background-color: #f3f4f6;
+  box-shadow: 0 0 0 1px #d1d5db;
+  outline: none;
+}
+
 .sidebar-right li.ctx-status-verde { border-left-color: #16a34a; }
 .sidebar-right li.ctx-status-amarelo { border-left-color: #d97706; }
 .sidebar-right li.ctx-status-vermelho { border-left-color: #dc2626; }

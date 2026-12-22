@@ -1224,7 +1224,7 @@
     if (!tbody) return;
 
     if (!Array.isArray(lista) || !lista.length) {
-      tbody.innerHTML = '<tr><td class="frota-vazio" colspan="6">Nenhum abastecimento cadastrado.</td></tr>';
+      tbody.innerHTML = '<tr><td class="frota-vazio" colspan="8">Nenhum abastecimento cadastrado.</td></tr>';
       return;
     }
 
@@ -1239,6 +1239,8 @@
           <td>${escapeHtml(item.hora_abastecimento || '-')}</td>
           <td>${escapeHtml(item.placa || '-')}</td>
           <td>${escapeHtml(item.numero_cartao || '-')}</td>
+          <td>${item.litros ? escapeHtml(String(item.litros).replace('.', ',')) : '-'}</td>
+          <td>${item.km ? escapeHtml(Number(item.km).toLocaleString('pt-BR')) : '-'}</td>
           <td>${escapeHtml(item.obs || '-')}</td>
           <td>${comprovante}</td>
         </tr>
@@ -1255,6 +1257,7 @@
         subtitulo: [item.data_abastecimento, item.hora_abastecimento].filter(Boolean).join(' às '),
         campos: [
           ['Placa', item.placa], ['Cartão', item.numero_cartao], ['Data', item.data_abastecimento],
+          ['Litros', item.litros ? String(item.litros).replace('.', ',') : ''], ['Km', item.km ? Number(item.km).toLocaleString('pt-BR') : ''],
           ['Hora', item.hora_abastecimento], ['Observação', item.obs, { largo: true }],
           ['Comprovante', item.comprovante_foto ? `<a href="${item.comprovante_foto}" target="_blank" rel="noopener">Ver foto</a>` : '', { html: true }],
         ],
@@ -1358,11 +1361,15 @@
     const dataAbastecimento = document.getElementById('frota-abast-data').value;
     const horaAbastecimento = document.getElementById('frota-abast-hora').value;
     const obs = document.getElementById('frota-abast-obs').value.trim() || null;
+    const litros = Number(String(document.getElementById('frota-abast-litros').value).replace(',', '.'));
+    const km = parseInt(document.getElementById('frota-abast-km').value, 10);
     const comprovanteInput = document.getElementById('frota-abast-comprovante');
     const file = comprovanteInput?.files?.[0];
 
     if (!placa) throw new Error('Selecione a placa do veículo abastecido.');
     if (!numeroCartao) throw new Error('Informe o número do cartão de abastecimento.');
+    if (!(litros > 0)) throw new Error('Informe os litros abastecidos.');
+    if (!(km > 0)) throw new Error('Informe o km do hodômetro.');
     if (!dataAbastecimento || !horaAbastecimento) throw new Error('Data e hora devem estar preenchidas automaticamente.');
     if (!file) throw new Error('Anexe a foto do comprovante.');
     if (file.size > 6 * 1024 * 1024) throw new Error('A imagem do comprovante deve ter no máximo 6MB.');
@@ -1372,6 +1379,8 @@
     return {
       placa,
       numero_cartao: numeroCartao,
+      litros,
+      km,
       data_abastecimento: dataAbastecimento,
       hora_abastecimento: horaAbastecimento,
       comprovante_foto: comprovanteFoto,

@@ -90,6 +90,32 @@
     }
   }
 
+  // Item com destino (bloco.href): a linha toda leva à tela ligada a ele.
+  function comLink(bloco) {
+    const linha = linhaBloco(bloco);
+    if (!bloco.href || !linha || !/^[\w.-]+\.html(#[\w-]*)?$|^#[\w-]+$/.test(bloco.href)) return linha;
+    return linha.replace(/^<li class="([^"]*)"/, '<li class="$1 ctx-link" role="link" tabindex="0" data-href="' + escapar(bloco.href) + '"');
+  }
+
+  function irPara(href) {
+    const [pagina, hash] = href.split('#');
+    const atual = (location.pathname.split('/').pop() || '').toLowerCase();
+    if (pagina && pagina.toLowerCase() !== atual) { location.href = href; return; }
+    // Mesma página: troca a aba pelo endereço; já nela, clica no botão da aba.
+    if (hash && location.hash !== '#' + hash) { location.hash = hash; return; }
+    const botao = hash && document.querySelector('.tab-btn[data-tab="' + hash + '"]');
+    if (botao) botao.click();
+  }
+
+  document.addEventListener('click', (e) => {
+    const item = e.target.closest && e.target.closest('#sidebar-content li.ctx-link[data-href], .sino-painel-corpo li.ctx-link[data-href]');
+    if (item) irPara(item.dataset.href);
+  });
+  document.addEventListener('keydown', (e) => {
+    const item = e.key === 'Enter' && e.target.closest && e.target.closest('#sidebar-content li.ctx-link[data-href], .sino-painel-corpo li.ctx-link[data-href]');
+    if (item) irPara(item.dataset.href);
+  });
+
   /**
    * spec = {
    *   titulo: 'Contexto Operacional' (opcional, tem esse valor por padrao),
@@ -116,7 +142,7 @@
         + escapar(spec && spec.mensagemVazia || 'Nenhuma informação operacional adicional disponível.')
         + '</li></ul>';
     } else {
-      html += '<ul>' + blocos.map(linhaBloco).join('') + '</ul>';
+      html += '<ul>' + blocos.map(comLink).join('') + '</ul>';
     }
 
     raiz.innerHTML = html;
