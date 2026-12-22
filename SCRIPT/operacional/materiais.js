@@ -61,8 +61,17 @@
 
   // Nome oficial do material no contrato (descrição da lista), com o ponteiro.
   function nomeMaterial(nome, ponteiro) {
-    return (ponteiro ? '<strong>' + escapar(ponteiro) + '</strong> - ' : '') + escapar(nome);
+    // Celular: ponteiro num bloco à parte e nome cortado (tocar mostra inteiro).
+    return (ponteiro ? '<strong class="mat-ponteiro">' + escapar(ponteiro) + '</strong><span class="mat-sep"> - </span>'
+      : '<strong class="mat-ponteiro mat-sem-ponteiro" aria-hidden="true">-</strong>')
+      + '<span class="mat-nome">' + escapar(nome) + '</span>';
   }
+
+  const LIXEIRA = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M10 11v6M14 11v6M7 7l1 12h8l1-12M9 7V4h6v3"/></svg>';
+  // Texto no computador, lixeira no celular (ordens.css).
+  const botaoRemover = (id) => '<button type="button" class="btn-secundario btn-sm os-op-mat-estornar" data-id="' + id
+    + '" aria-label="Remover material" title="Remove o lançamento; a quantidade fica pendente de devolução no Estoque">'
+    + '<span>Remover</span>' + LIXEIRA + '</button>';
 
   function osFechada() {
     const st = (elemento('edit-os-status-atual') || {}).value || '';
@@ -86,11 +95,9 @@
     const linhasFora = fora.map((m) => '<tr class="mat-fora">'
       + '<td>' + nomeMaterial(m.nome_contrato || m.nome_produto, m.ponteiro) + ' <small class="mat-origem">fora do despacho</small></td>'
       + '<td>' + escapar(m.unidade || '-') + '</td>'
-      + '<td class="mat-num">—</td>'
-      + '<td class="mat-num">' + fmt(m.quantidade) + '</td>'
-      + '<td class="mat-num">' + (fechada ? '—'
-        : '<button type="button" class="btn-secundario btn-sm os-op-mat-estornar" data-id="' + m.id
-          + '" title="Remove o lançamento; a quantidade fica pendente de devolução no Estoque">Remover</button>')
+      + '<td class="mat-num mat-cel-desp">—</td>'
+      + '<td class="mat-num mat-cel-usado"><span class="mat-qtd-fixa">' + fmt(m.quantidade) + '</span></td>'
+      + '<td class="mat-num mat-cel-remover">' + (fechada ? '—' : botaoRemover(m.id))
       + '</td></tr>').join('');
     const situacaoDevolucao = (nome) => {
       const d = devolucoes.find((x) => String(x.produto_nome).toLowerCase() === String(nome).toLowerCase());
@@ -101,18 +108,18 @@
     };
     // Celular mostra os títulos abreviados (ver ordens.css).
     const th = (longo, curto) => '<th><span class="mat-th-longo">' + longo + '</span><span class="mat-th-curto">' + curto + '</span></th>';
-    alvo.innerHTML = '<table class="mat-tabela"><thead><tr><th>Material</th><th>Un.</th>' + th('Despachado', 'Desp.')
+    alvo.innerHTML = '<table class="mat-tabela' + (linhasFora && !fechada ? ' mat-com-remover' : '') + '" data-sem-paginacao><thead><tr><th>Material</th><th>Un.</th>' + th('Despachado', 'Desp.')
       + th('Usado', 'Usado') + th('Devolver', 'Dev.') + '</tr></thead><tbody>'
       + itens.map((d, i) => {
         const semCadastro = !d.produto_id;
         return '<tr' + (semCadastro ? ' class="mat-sem-cadastro" title="Item fora do cadastro do estoque"' : '') + '>'
           + '<td>' + nomeMaterial(d.nome_contrato || d.nome, d.ponteiro) + '</td>'
           + '<td>' + escapar(d.unidade || '-') + '</td>'
-          + '<td class="mat-num">' + fmt(d.despachado) + '</td>'
-          + '<td class="mat-num"><input type="number" class="mat-usado" data-i="' + i + '" min="0" max="' + num(d.despachado)
+          + '<td class="mat-num mat-cel-desp">' + fmt(d.despachado) + '</td>'
+          + '<td class="mat-num mat-cel-usado"><input type="number" class="mat-usado" data-i="' + i + '" min="0" max="' + num(d.despachado)
           + '" step="any" value="' + num(d.usado) + '"' + (fechada || semCadastro ? ' disabled' : '')
           + ' aria-label="Quantidade usada de ' + escapar(d.nome) + '"></td>'
-          + '<td class="mat-num"><span class="mat-devolver" data-i="' + i + '">' + fmt(d.devolver) + '</span>'
+          + '<td class="mat-num mat-cel-dev"><span class="mat-devolver" data-i="' + i + '">' + fmt(d.devolver) + '</span>'
           + situacaoDevolucao(d.nome) + '</td></tr>';
       }).join('') + linhasFora + '</tbody></table>';
     ligarRemover(alvo);
@@ -172,7 +179,7 @@
     container.innerHTML = outros.map((m) => {
       const origem = m.origem === 'fora_despacho' ? 'fora do despacho' : 'lançamento anterior';
       const acao = !fechada && m.status === 'utilizado'
-        ? '<button type="button" class="btn-secundario btn-sm os-op-mat-estornar" data-id="' + m.id + '" title="Remove o lançamento; a quantidade fica pendente de devolução no Estoque">Remover</button>'
+        ? botaoRemover(m.id)
         : '';
       return '<div class="os-op-card mat-card"><div><strong>' + nomeMaterial(m.nome_contrato || m.nome_produto, m.ponteiro) + '</strong> · '
         + fmt(m.quantidade) + ' ' + escapar(m.unidade || '')
@@ -185,7 +192,12 @@
   function ligarRemover(container) {
     container.querySelectorAll('.os-op-mat-estornar').forEach((botao) => {
       botao.addEventListener('click', async () => {
-        if (!confirm('Remover este material da O.S.? A quantidade fica pendente de devolução no Estoque.')) return;
+        const sim = await window.perguntarOS({
+          titulo: 'Remover este material da O.S.?',
+          texto: 'A quantidade fica pendente de devolução no Estoque.',
+          sim: 'Remover', nao: 'Voltar',
+        });
+        if (!sim) return;
         try {
           await chamar('POST', '/ordens/materiais/' + botao.dataset.id + '/estornar', {});
           feedback('Material removido. Devolução pendente no Estoque.', 'ok');
@@ -223,6 +235,8 @@
       const el = elemento(id);
       if (el) el.disabled = fechada;
     });
+    const abrir = elemento('os-op-materiais-abrir');
+    if (abrir) abrir.hidden = fechada;
   }
 
   async function recarregar() {
@@ -246,12 +260,17 @@
     ordemAtual = ordemId;
     const secao = elemento('os-op-materiais-secao');
     if (!secao || !ordemId) return;
+    window.recolherBlocoOS?.(secao);
     await Promise.all([carregarSugestoes(), recarregar()]);
   }
 
   function inicializar() {
     const botaoAdd = elemento('os-op-materiais-add');
     if (!botaoAdd) return;
+    elemento('os-op-materiais-secao').addEventListener('click', (e) => {
+      const nome = e.target.closest('.mat-nome');
+      if (nome) nome.classList.toggle('mat-nome-inteiro');
+    });
     botaoAdd.addEventListener('click', async () => {
       const nome = elemento('os-op-materiais-nome');
       const qtdCampo = elemento('os-op-materiais-qtd');
@@ -269,6 +288,7 @@
           produto_id: produtoId, quantidade, origem: 'fora_despacho',
         });
         feedback('Material lançado.', 'ok');
+        window.recolherBlocoOS?.(elemento('os-op-materiais-secao'));
         nome.value = '';
         if (qtdCampo) qtdCampo.value = '1';
         const unEl = elemento('os-op-materiais-un');

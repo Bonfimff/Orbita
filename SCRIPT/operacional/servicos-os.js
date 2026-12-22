@@ -3,7 +3,8 @@
 // - Automáticos: materiais usados com associação obrigatória na tabela de
 //   serviços do Estoque. Entram e saem sozinhos conforme o material.
 // - Sugestões: associações de consulta dos materiais usados (ex.: usou um
-//   controlador novo → houve a remoção do antigo?). A equipe confirma ou ignora.
+//   controlador novo → houve a remoção do antigo?). A equipe responde Sim ou Não
+//   numa janela flutuante; ao salvar o relatório todas precisam de resposta.
 // - Manuais: qualquer serviço da tabela, lançado direto.
 // Ao finalizar a O.S. a lista fica gravada.
 // API: GET/POST /ordens/<id>/servicos, PUT/DELETE /ordens/servicos/<item>, GET /servicos.
@@ -62,40 +63,103 @@
     } catch (e) { catalogo = []; }
   }
 
+  const LIXEIRA = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M10 11v6M14 11v6M7 7l1 12h8l1-12M9 7V4h6v3"/></svg>';
+
   function render(dados) {
     const lista = $('os-servicos-lista');
-    const sug = $('os-servicos-sugestoes');
-    if (!lista || !sug) return;
+    if (!lista) return;
     const editavel = !osFechada() && podeEditar();
     const realizados = dados.realizados || [];
+    const remove = (r) => editavel && r.origem !== 'automatico';
     lista.innerHTML = realizados.length ? `
-      <table class="estilo-tabela os-servicos-tabela">
+      <table class="estilo-tabela sem-cartao os-servicos-tabela${realizados.some(remove) ? ' mat-com-remover' : ''}" data-sem-paginacao>
         <thead><tr><th>Serviço</th><th>Qtd.</th><th>Origem</th><th></th></tr></thead>
         <tbody>${realizados.map((r) => `
           <tr>
-            <td>${r.codigo ? `<strong>${esc(r.codigo)}</strong> - ` : ''}${esc(r.nome)}${r.nome_produto ? `<br><small>Material: ${esc(r.nome_produto)}</small>` : ''}</td>
-            <td>${editavel && r.origem !== 'automatico'
-              ? `<input type="number" min="0.01" step="0.01" value="${r.quantidade}" data-serv-qtd="${r.id}" data-unidade="${esc(r.unidade || '')}" style="width:80px"> ${esc(r.unidade || '')}`
-              : `${H.texto(r.quantidade, r.unidade)} ${esc(r.unidade || '')}`}</td>
-            <td><span class="os-serv-origem os-serv-${r.origem}">${ORIGEM[r.origem] || r.origem}</span></td>
-            <td>${editavel && r.origem !== 'automatico' ? `<button type="button" class="btn-secundario" data-serv-remover="${r.id}" title="Tirar serviço">×</button>` : ''}</td>
+            <td>${r.codigo ? `<strong class="mat-ponteiro">${esc(r.codigo)}</strong><span class="mat-sep"> - </span>` : '<strong class="mat-ponteiro mat-sem-ponteiro" aria-hidden="true">-</strong>'}<span class="mat-nome">${esc(r.nome)}</span>${r.nome_produto ? `<span class="os-serv-material"><br><small>Material: ${esc(r.nome_produto)}</small></span>` : ''}</td>
+            <td class="mat-cel-usado">${remove(r)
+              ? `<input type="number" min="0.01" step="0.01" value="${r.quantidade}" data-serv-qtd="${r.id}" data-unidade="${esc(r.unidade || '')}" aria-label="Quantidade de ${esc(r.nome)}" style="width:80px"> <span class="os-serv-un">${esc(r.unidade || '')}</span>`
+              : `<span class="mat-qtd-fixa">${H.texto(r.quantidade, r.unidade)}</span> <span class="os-serv-un">${esc(r.unidade || '')}</span>`}</td>
+            <td class="os-serv-cel-origem"><span class="os-serv-origem os-serv-${r.origem}">${ORIGEM[r.origem] || r.origem}</span></td>
+            <td class="mat-cel-remover">${remove(r) ? `<button type="button" class="btn-secundario btn-sm" data-serv-remover="${r.id}" title="Tirar serviço" aria-label="Remover serviço"><span>Remover</span>${LIXEIRA}</button>` : ''}</td>
           </tr>`).join('')}</tbody>
       </table>` : '<p class="os-serv-vazio">Nenhum serviço realizado lançado. Os serviços com associação obrigatória entram sozinhos quando o material é usado.</p>';
     lista.querySelectorAll('[data-serv-qtd]').forEach((i) => H.aplicar(i, i.dataset.unidade));
-    // Associação "Perguntar no fechamento": quem fecha responde se o serviço foi executado.
-    const sugestoes = dados.sugestoes || [];
-    sug.innerHTML = sugestoes.length ? `<h5 class="mat-subtitulo">Confirme os serviços pelos materiais usados</h5>` + sugestoes.map((s) => `
-      <div class="os-serv-sugestao">
-        <span>O serviço <strong>${s.codigo ? esc(s.codigo) + ' - ' : ''}${esc(s.nome)}</strong> foi executado? · ${H.texto(s.quantidade, s.unidade)} ${esc(s.unidade || '')}<br><small>Usou: ${esc(s.materiais.join(', '))}</small></span>
-        ${editavel ? `<span class="os-serv-resposta">
-          <button type="button" class="btn-primario" data-serv-confirmar="${s.servico_id}" data-qtd="${s.quantidade}" data-produto="${s.produto_id || ''}">Sim</button>
-          <button type="button" class="btn-secundario" data-serv-negar="${s.servico_id}">Não</button></span>` : ''}
-      </div>`).join('') : '';
     ['os-servicos-nome', 'os-servicos-qtd', 'os-servicos-add'].forEach((id) => { const el = $(id); if (el) el.disabled = !editavel; });
+    const abrir = $('os-servicos-abrir');
+    if (abrir) abrir.hidden = !editavel;
+    if ((dados.sugestoes || []).some((x) => !adiados.has(x.servico_id))) perguntarQuandoPuder();
+  }
+
+  //------------------------------------------------ serviço ligado ao material: foi executado?
+  // Janela flutuante, uma pergunta por serviço. Fechar sem responder deixa para
+  // depois: não pergunta de novo sozinha, só ao salvar o relatório.
+  const adiados = new Set();
+  let perguntando = false;
+  let espera = null;
+
+  // Só com o relatório na tela e sem interromper quem está digitando.
+  function perguntarQuandoPuder() {
+    clearTimeout(espera);
+    if (perguntando || !ordemAtual || !$('os-servicos-secao')?.offsetParent) return;
+    const foco = document.activeElement;
+    const digitando = foco && foco.matches('input, textarea, select') && foco.closest('#modal-editar-os');
+    if (digitando || document.querySelector('.foto-confirma-fundo')) { espera = setTimeout(perguntarQuandoPuder, 700); return; }
+    perguntarPendentes(false);
+  }
+
+  // Devolve true quando não sobrou pergunta sem resposta.
+  async function perguntarPendentes(todas) {
+    if (perguntando) return false;
+    if (!ordemAtual || osFechada() || !podeEditar()) return true;
+    const ordem = ordemAtual;
+    perguntando = true;
+    let completo = true;
+    let respondeu = false;
+    try {
+      if (!todas && window.OSMateriais) await window.OSMateriais.salvarUso();
+      const dados = await api('GET', '/ordens/' + ordem + '/servicos');
+      const fila = (dados.sugestoes || []).filter((x) => todas || !adiados.has(x.servico_id));
+      for (const s of fila) {
+        const resposta = await window.perguntarOS({
+          titulo: 'Este serviço foi executado?',
+          texto: (s.codigo ? s.codigo + ' - ' : '') + s.nome + ' · ' + H.texto(s.quantidade, s.unidade) + ' ' + (s.unidade || '')
+            + '\nMaterial usado: ' + (s.materiais || []).join(', '),
+          sim: 'Sim', nao: 'Não',
+        });
+        if (ordem !== ordemAtual) return false;
+        if (resposta === null) {
+          adiados.add(s.servico_id);
+          completo = false;
+          if (todas) break;
+          continue;
+        }
+        if (resposta) {
+          await api('POST', '/ordens/' + ordem + '/servicos', {
+            servico_id: Number(s.servico_id), quantidade: Number(s.quantidade) || 1, origem: 'sugerido', produto_id: Number(s.produto_id) || null,
+          });
+        } else {
+          await api('POST', '/ordens/' + ordem + '/servicos/negar', { servico_id: Number(s.servico_id) });
+        }
+        respondeu = true;
+      }
+    } catch (e) {
+      aviso(e.message, 'erro');
+      if (todas) await window.perguntarOS({ titulo: 'Não foi possível conferir os serviços', texto: e.message });
+      completo = false;
+    } finally {
+      perguntando = false;
+      if (respondeu) carregar();
+    }
+    return completo;
   }
 
   async function carregar(ordemId) {
-    if (ordemId) ordemAtual = ordemId;
+    if (ordemId) {
+      ordemAtual = ordemId;
+      adiados.clear();
+      window.recolherBlocoOS?.($('os-servicos-secao'));
+    }
     if (!ordemAtual || !$('os-servicos-secao')) return;
     const meu = ++pedido;
     try {
@@ -132,9 +196,6 @@
       .os-serv-origem { font-size:12px; padding:2px 8px; border-radius:10px; border:1px solid #ccc; white-space:nowrap; }
       .os-serv-automatico { border-color:#16a34a; color:#166534; background:#f0fdf4; }
       .os-serv-sugerido { border-color:#d97706; color:#92400e; background:#fffbeb; }
-      .os-serv-resposta { display:inline-flex; gap:6px; flex:0 0 auto; }
-      .os-serv-sugestao { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 10px;
-        border:1px dashed #d97706; border-radius:8px; margin-bottom:6px; background:#fffbeb; }
       .os-serv-vazio { font-size:13px; color:#666; }
     `;
     document.head.appendChild(estilo);
@@ -156,18 +217,14 @@
       const qtd = H.ler($('os-servicos-qtd')) || 0;
       if (qtd <= 0) { aviso(H.ehHora(s.unidade) ? 'Informe as horas em HH:MM (ex.: 02:30).' : 'Informe uma quantidade válida.', 'erro'); return; }
       await adicionar(s.id, qtd, 'manual');
+      window.recolherBlocoOS?.(secao);
       $('os-servicos-nome').value = '';
       H.aplicar($('os-servicos-qtd'), '');
       $('os-servicos-qtd').value = '1';
     });
     secao.addEventListener('click', async (e) => {
-      const neg = e.target.closest('[data-serv-negar]');
-      if (neg) {
-        try { await api('POST', '/ordens/' + ordemAtual + '/servicos/negar', { servico_id: Number(neg.dataset.servNegar) }); carregar(); } catch (err) { aviso(err.message, 'erro'); }
-        return;
-      }
-      const conf = e.target.closest('[data-serv-confirmar]');
-      if (conf) { adicionar(Number(conf.dataset.servConfirmar), Number(conf.dataset.qtd) || 1, 'sugerido', Number(conf.dataset.produto) || null); return; }
+      const nome = e.target.closest('.mat-nome');
+      if (nome) { nome.classList.toggle('mat-nome-inteiro'); return; }
       const rem = e.target.closest('[data-serv-remover]');
       if (rem) {
         try { await api('DELETE', '/ordens/servicos/' + rem.dataset.servRemover); carregar(); } catch (err) { aviso(err.message, 'erro'); }
@@ -180,6 +237,8 @@
       if (!(qtd > 0)) { aviso(H.ehHora(q.dataset.unidade) ? 'Informe as horas em HH:MM (ex.: 02:30).' : 'Informe uma quantidade válida.', 'erro'); carregar(); return; }
       try { await api('PUT', '/ordens/servicos/' + q.dataset.servQtd, { quantidade: qtd }); aviso('Quantidade salva.', 'ok'); } catch (err) { aviso(err.message, 'erro'); carregar(); }
     });
+    // Ao entrar na etapa Relatório, faz as perguntas que estiverem pendentes.
+    document.querySelector('#modal-editar-os .modal-etapa-pill[data-etapa="5"]')?.addEventListener('click', () => recarregarDepois(300));
     // Qualquer mudança nos materiais da O.S. refaz os automáticos e as sugestões.
     const materiais = $('os-op-materiais-secao');
     if (materiais) {
@@ -191,5 +250,5 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
   else iniciar();
 
-  window.OSServicos = { carregar };
+  window.OSServicos = { carregar, perguntarPendentes };
 })();

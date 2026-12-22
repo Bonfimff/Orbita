@@ -1342,29 +1342,64 @@ function todosPontosFinalizadosOuCancelados() {
   });
 }
 
+// O botão fica sempre disponível: o que falta é avisado na janela flutuante
+// ao tocar (pendenciasFechamento), e não num texto fixo na tela.
 function atualizarEstadoBotaoSalvarFechamento() {
   const botaoSalvar = document.getElementById('btn-salvar-fechamento');
-  const msgBloqueio = document.getElementById('msg-fechamento-bloqueado');
   if (!botaoSalvar) return;
-
   const statusAtual = document.getElementById('edit-os-status-atual')?.value || '';
-  const situacaoFinal = document.getElementById('fech-situacao')?.value || '';
-  const pontosConcluidos = todosPontosFinalizadosOuCancelados();
-  const podeFinalizar = statusAtual !== 'Finalizada' && statusAtual !== 'Cancelada' && !!situacaoFinal && pontosConcluidos;
-
-  botaoSalvar.disabled = !podeFinalizar;
-  botaoSalvar.classList.toggle('botao-fechamento-bloqueado', !podeFinalizar);
-  botaoSalvar.innerHTML = podeFinalizar ? 'Salvar Relatório' : '🔒 Salvar Relatório';
-  botaoSalvar.title = podeFinalizar
-    ? ''
-    : 'Selecione a Situação Final e deixe cada ponto em Finalizado ou Cancelado (pode misturar os dois) para habilitar.';
-  if (msgBloqueio) {
-    msgBloqueio.textContent = podeFinalizar
-      ? ''
-      : 'Selecione a Situação Final e deixe cada ponto como Finalizado ou Cancelado; pode ter alguns Finalizado e outros Cancelado.';
-    msgBloqueio.style.display = podeFinalizar ? 'none' : 'block';
-  }
+  botaoSalvar.disabled = osEdicaoSomenteVisualizacao || statusAtual === 'Finalizada' || statusAtual === 'Cancelada';
 }
+
+function pendenciasFechamento() {
+  const faltas = [];
+  if (!document.getElementById('fech-situacao')?.value) faltas.push('Escolha a Situação Final do atendimento.');
+  if (!todosPontosFinalizadosOuCancelados()) {
+    faltas.push('Deixe cada ponto como Finalizado ou Cancelado (pode ter alguns de cada).');
+  }
+  return faltas;
+}
+
+// Janela flutuante de aviso ou pergunta da O.S. (mesma da confirmação de foto).
+// Resolve true (sim), false (não) ou null (fechou sem responder).
+// Sem `nao`, é só aviso, com um botão.
+function perguntarOS({ titulo, texto = '', itens = [], sim = 'Entendi', nao = '' }) {
+  return new Promise(resolve => {
+    const focoAntes = document.activeElement;
+    const fundo = document.createElement('div');
+    fundo.className = 'foto-confirma-fundo';
+    fundo.innerHTML = `
+      <div class="foto-confirma" role="alertdialog" aria-modal="true" aria-labelledby="pergunta-os-titulo">
+        <h4 id="pergunta-os-titulo">${escapeHtml(titulo)}</h4>
+        ${texto ? `<p class="foto-confirma-texto">${escapeHtml(texto)}</p>` : ''}
+        ${itens.length ? `<ul class="foto-confirma-itens">${itens.map(i => `<li>${escapeHtml(i)}</li>`).join('')}</ul>` : ''}
+        <div class="foto-confirma-acoes">
+          ${nao ? `<button type="button" class="foto-confirma-cancelar">${escapeHtml(nao)}</button>` : ''}
+          <button type="button" class="foto-confirma-enviar">${escapeHtml(sim)}</button>
+        </div>
+      </div>`;
+    document.body.appendChild(fundo);
+    requestAnimationFrame(() => fundo.classList.add('visivel'));
+    const botaoSim = fundo.querySelector('.foto-confirma-enviar');
+    botaoSim.focus();
+    function fechar(resposta) {
+      document.removeEventListener('keydown', teclas, true);
+      fundo.remove();
+      if (focoAntes && focoAntes.isConnected && focoAntes.tagName === 'BUTTON') focoAntes.focus({ preventScroll: true });
+      resolve(resposta);
+    }
+    function teclas(e) {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      fechar(null);
+    }
+    document.addEventListener('keydown', teclas, true);
+    botaoSim.addEventListener('click', () => fechar(true));
+    fundo.querySelector('.foto-confirma-cancelar')?.addEventListener('click', () => fechar(false));
+    fundo.addEventListener('click', e => { if (e.target === fundo) fechar(null); });
+  });
+}
+window.perguntarOS = perguntarOS;
 
 async function salvarFechamentoOS(acao = 'salvar', silencioso = false) {
   const id = document.getElementById('edit-os-id')?.value;
@@ -1373,24 +1408,39 @@ async function salvarFechamentoOS(acao = 'salvar', silencioso = false) {
   const dados = coletarDadosFechamento();
 
   if (!silencioso && acao === 'finalizar') {
-    if (!dados.situacao_final) {
-      alert('Informe a Situação Final antes de finalizar.');
+    const faltas = pendenciasFechamento();
+    if (faltas.length) {
+      await perguntarOS({ titulo: 'Falta pouco para salvar o relatório', itens: faltas });
+      if (!dados.situacao_final) {
+        const situacao = document.getElementById('fech-situacao');
+        situacao?.scrollIntoView({ block: 'center' });
+        situacao?.focus({ preventScroll: true });
+      }
       return;
     }
-    const devolver = (window.OSMateriais && typeof window.OSMateriais.itensADevolver === 'function')
-      ? window.OSMateriais.itensADevolver() : [];
-    let aviso = 'Finalizar a O.S. ' + (numeroOSModal || id) + '?\n\n'
-      + 'O fechamento do atendimento será realizado e o status passará para "Finalizada".';
-    if (devolver.length) {
-      aviso += '\n\nItens a devolver ao Estoque:\n' + devolver.map((i) => '• ' + i.nome + ': ' + i.texto).join('\n');
-    }
-    if (!confirm(aviso)) return;
   }
 
-  // Grava o material usado antes de finalizar: a sobra vira devolução pendente.
+  // Grava o material usado antes de finalizar: a sobra vira devolução pendente
+  // e as perguntas de serviço usam a quantidade certa.
   if (acao === 'finalizar' && window.OSMateriais && typeof window.OSMateriais.salvarUso === 'function') {
     const erroUso = await window.OSMateriais.salvarUso();
-    if (erroUso) { alert(erroUso); return; }
+    if (erroUso) { await perguntarOS({ titulo: 'Não foi possível salvar os materiais', texto: erroUso }); return; }
+  }
+
+  if (!silencioso && acao === 'finalizar') {
+    // Serviços ligados aos materiais usados: precisam de Sim ou Não antes de fechar.
+    if (window.OSServicos && !(await window.OSServicos.perguntarPendentes(true))) return;
+    const devolver = (window.OSMateriais && typeof window.OSMateriais.itensADevolver === 'function')
+      ? window.OSMateriais.itensADevolver() : [];
+    const confirmado = await perguntarOS({
+      titulo: 'Finalizar a O.S. ' + (numeroOSModal || id) + '?',
+      texto: 'O atendimento será fechado e o status passa para "Finalizada".'
+        + (devolver.length ? ' Itens a devolver ao Estoque:' : ''),
+      itens: devolver.map((i) => i.nome + ': ' + i.texto),
+      sim: 'Finalizar',
+      nao: 'Voltar',
+    });
+    if (!confirmado) return;
   }
 
   try {
@@ -1401,11 +1451,11 @@ async function salvarFechamentoOS(acao = 'salvar', silencioso = false) {
     });
     const data = await resp.json();
     if (!resp.ok || data.status !== 'ok') {
-      if (!silencioso) alert(data.mensagem || 'Erro ao salvar relatório.');
+      if (!silencioso) await perguntarOS({ titulo: 'Relatório não salvo', texto: data.mensagem || 'Erro ao salvar relatório.' });
       return;
     }
     if (!silencioso) {
-      alert(data.mensagem || 'Fechamento salvo com sucesso!');
+      await perguntarOS({ titulo: 'Relatório salvo', texto: 'A O.S. foi finalizada.' });
       await recarregarDadosOrdemModal(id);
       carregarDashboard();
       buscarOrdens();
@@ -1415,7 +1465,7 @@ async function salvarFechamentoOS(acao = 'salvar', silencioso = false) {
     }
   } catch (e) {
     console.error(e);
-    if (!silencioso) alert('Falha ao salvar relatório da O.S.');
+    if (!silencioso) await perguntarOS({ titulo: 'Relatório não salvo', texto: 'Falha ao salvar relatório da O.S.' });
   }
 }
 
@@ -4741,3 +4791,40 @@ document.addEventListener('DOMContentLoaded', async () => {
     else sel.insertAdjacentHTML('beforeend', nomes.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join(''));
   } catch (e) { /* sem lista: fica "Pelo contrato da base" */ }
 });
+
+// Celular: descrição e Situação Final entram no bloco "Análise da ocorrência"
+// (um bloco por assunto, sem caixa dentro de caixa); no computador ficam onde
+// estavam. "Adicionar material/serviço" abre os campos só quando for usar.
+document.addEventListener('DOMContentLoaded', () => {
+  const grade = document.querySelector('#os-analise-ocorrencia .os-analise-grid');
+  const campos = Array.from(document.querySelectorAll('#modal-editar-os [data-bloco-analise]'));
+  if (grade && campos.length) {
+    const lugares = campos.map(campo => {
+      const marca = document.createComment('lugar no computador');
+      campo.before(marca);
+      return marca;
+    });
+    const celular = window.matchMedia('(max-width: 768px)');
+    const posicionar = () => campos.forEach((campo, i) => {
+      if (celular.matches) grade.appendChild(campo);
+      else lugares[i].after(campo);
+    });
+    posicionar();
+    celular.addEventListener?.('change', posicionar);
+  }
+  document.querySelectorAll('#modal-editar-os .os-bloco-add').forEach(botao => {
+    botao.addEventListener('click', () => {
+      const bloco = botao.closest('.os-analise');
+      bloco.classList.add('os-bloco-aberto');
+      botao.setAttribute('aria-expanded', 'true');
+      bloco.querySelector('.mat-fora-item input')?.focus();
+    });
+  });
+});
+
+// Depois de lançar (ou ao abrir outra O.S.), os campos voltam a ficar recolhidos.
+window.recolherBlocoOS = (secao) => {
+  if (!secao) return;
+  secao.classList.remove('os-bloco-aberto');
+  secao.querySelector('.os-bloco-add')?.setAttribute('aria-expanded', 'false');
+};
