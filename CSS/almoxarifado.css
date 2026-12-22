@@ -1000,21 +1000,6 @@
 
 /* ===== Painel: agendamento de entradas ===== */
 .painel-secao-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.agenda-novo-btn {
-  flex: 0 0 auto;
-  height: 32px;
-  padding: 0 14px;
-  border: 1px solid #262626;
-  border-radius: 999px;
-  background: #262626;
-  color: #fff;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.agenda-novo-btn:hover { background: #0f0f0f; }
-.agenda-novo-btn[hidden] { display: none; }
 .agenda-form {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

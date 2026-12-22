@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="../CSS/relatorios.css?v=17" />
   <link rel="stylesheet" href="../CSS/cadastros.css?v=17" />
   <link rel="stylesheet" href="../CSS/campo-item.css?v=3" />
-  <link rel="stylesheet" href="../CSS/almoxarifado.css?v=23" />
+  <link rel="stylesheet" href="../CSS/almoxarifado.css?v=24" />
   <link rel="stylesheet" href="../CSS/ajuda.css?v=7" />
   <link rel="icon" href="../IMG/Icone.png" type="image/png">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -84,6 +84,7 @@
   <div class="content">
     <!-- Painel principal: Gerenciamento -->
     <div id="gerenciamento" class="tab-content active">
+      <button type="button" class="btn-primario btn-novo-topo" id="agenda-novo-btn">Agendar entrada</button>
       <h2 class="aba-legenda">Painel Geral</h2>
       <hr class="aba-linha">
       <div class="painel-resumo">
@@ -140,7 +141,6 @@
             </span>
             Agendamento de Entradas
           </h3>
-          <button type="button" class="agenda-novo-btn" id="agenda-novo-btn">+ Novo</button>
         </div>
         <form class="agenda-form" id="agenda-form" hidden>
           <label>Data agendada<input type="date" id="agenda-data" required /></label>
@@ -1539,7 +1539,7 @@ document.addEventListener('DOMContentLoaded', function() {
   <script src="../SCRIPT/outos.js?v=7"></script>
   <script src="../SCRIPT/editor-imagem.js?v=4"></script>
   <script src="../SCRIPT/imagem-item.js?v=1"></script>
-  <script src="../SCRIPT/estoque-contratos.js?v=9"></script>
+  <script src="../SCRIPT/estoque-contratos.js?v=10"></script>
   <script src="../SCRIPT/entrada-nota.js?v=2"></script>
   <script src="../SCRIPT/estoque-baixa.js?v=2"></script>
   <script src="../SCRIPT/estoque-transferencia.js?v=2"></script>

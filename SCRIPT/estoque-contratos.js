@@ -805,10 +805,11 @@
     const form = el('agenda-form');
     if (!form) return;
     form.hidden = !abrir;
-    el('agenda-novo-btn').hidden = abrir;
     if (abrir) {
       if (!el('agenda-data').value) el('agenda-data').value = new Date().toISOString().slice(0, 10);
-      el('agenda-previsao').focus();
+      // O botão fica no topo da aba; o formulário abre no quadro, mais abaixo.
+      el('agenda-previsao').focus({ preventScroll: true });
+      form.scrollIntoView({ block: 'center' });
     } else {
       form.reset();
       el('agenda-erro').hidden = true;
