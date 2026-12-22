@@ -51,7 +51,8 @@
 
   function definir(f) {
     estado.id = f ? f.id : null;
-    document.querySelectorAll('#func-abas [data-so-salvo]').forEach((b) => { b.hidden = !f; });
+    // Cadastro novo só tem os dados: sem Documentos e Férias não há o que trocar.
+    el('func-abas').hidden = !f;
     el('func-admissao').value = (f && f.data_admissao) || '';
     el('func-contrato').value = (f && f.tipo_contrato) || '';
     el('func-desligamento').value = (f && f.data_desligamento) || '';
