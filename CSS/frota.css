@@ -563,6 +563,25 @@
 	box-sizing: border-box;
 }
 
+/* Estoque do veículo: quantidade encontrada na mesma linha do item */
+.frota-conf-estoque {
+	grid-template-columns: minmax(0, 1fr) 130px;
+}
+
+.frota-conf-estoque input {
+	grid-column: 2;
+}
+
+.frota-conf-estoque small {
+	display: block;
+	font-size: 12px;
+	color: #64748b;
+}
+
+.frota-conf-diferente input {
+	border-color: #9B3B32;
+}
+
 .frota-conf-item input[hidden] {
 	display: none;
 }
@@ -615,7 +634,7 @@
 		display: none;
 	}
 
-	.frota-conf-item {
+	.frota-conf-item:not(.frota-conf-estoque) {
 		grid-template-columns: 1fr;
 	}
 

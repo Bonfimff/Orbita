@@ -24,7 +24,8 @@
   let checklistPlacaFotos = ''; // veículo das fotos já tiradas
   let veiculoEditandoPlaca = null;
   let checklistModalSelecao = null;
-  let checklistConferencia = {}; // chave do item -> { resultado, obs }
+  let checklistConferencia = {}; // chave do item -> { resultado, obs } ou { encontrado } (estoque)
+  let checklistEstoque = { placa: '', itens: [] }; // estoque do veículo a conferir
   let modalChecklistImagemEl = null;
 
   function frotaApiUrl(path) {
@@ -657,6 +658,7 @@
       km_por_litro: toFloatOrNull(document.getElementById('frota-km-por-litro').value),
       itens_checklist_especificos: normalizarTextoLista(document.getElementById('frota-itens-checklist').value) || null,
       equipamentos_ferramentas: normalizarTextoLista(document.getElementById('frota-equipamentos').value) || null,
+      pedir_estoque_checklist: document.getElementById('frota-pedir-estoque').checked,
       obs: document.getElementById('frota-obs').value.trim() || null,
       contratos,
     };
@@ -731,6 +733,7 @@
     document.getElementById('frota-itens-checklist')._editor?.mostrar();
     document.getElementById('frota-equipamentos').value = Array.isArray(veiculo.equipamentos_ferramentas) ? veiculo.equipamentos_ferramentas.join(', ') : veiculo.equipamentos_ferramentas || '';
     document.getElementById('frota-equipamentos')._editor?.mostrar();
+    document.getElementById('frota-pedir-estoque').checked = !!veiculo.pedir_estoque_checklist;
     document.getElementById('frota-obs').value = veiculo.obs || '';
     window.popularChecklistContratos(document.getElementById('veiculo-contratos-lista'), veiculo.contratos || []);
     veiculoEditandoPlaca = formatPlaca(veiculo.placa || '');
@@ -936,13 +939,40 @@
   const CONFERENCIA_GRUPOS = [
     { grupo: 'item', titulo: 'Itens específicos', campo: 'itens_checklist_especificos', resumo: 'frota-checklist-conf-itens' },
     { grupo: 'equipamento', titulo: 'Equipamentos e ferramentas', campo: 'equipamentos_ferramentas', resumo: 'frota-checklist-conf-equipamentos' },
+    { grupo: 'estoque', titulo: 'Estoque do veículo' },
   ];
   const CONFERENCIA_OPCOES = [['Conforme', 'Conforme'], ['Não está conforme', 'Não conforme'], ['Não se aplica', 'Não se aplica']];
 
-  // O que conferir no veículo: as duas listas do cadastro, item por item.
+  // O que conferir no veículo: as duas listas do cadastro, item por item, e o
+  // estoque do veículo (quando marcado no cadastro), pela quantidade.
   function itensConferencia(veiculo) {
-    return CONFERENCIA_GRUPOS.flatMap(g => itensDoVeiculo(veiculo?.[g.campo])
-      .map(item => ({ ...item, grupo: g.grupo, chave: g.grupo + ':' + item.nome })));
+    const estoque = veiculo && formatPlaca(veiculo.placa) === checklistEstoque.placa ? checklistEstoque.itens : [];
+    return CONFERENCIA_GRUPOS.filter(g => g.campo).flatMap(g => itensDoVeiculo(veiculo?.[g.campo])
+      .map(item => ({ ...item, grupo: g.grupo, chave: g.grupo + ':' + item.nome })))
+      .concat(estoque.map(i => ({ ...i, grupo: 'estoque', chave: 'estoque:' + i.produto_id })));
+  }
+
+  // Resultado de um item; no estoque, vem da quantidade encontrada.
+  function resultadoConferencia(item) {
+    const r = checklistConferencia[item.chave] || {};
+    if (item.grupo !== 'estoque') return r.resultado;
+    const achou = toFloatOrNull(r.encontrado);
+    return achou == null || achou < 0 ? undefined : achou === Number(item.quantidade) ? 'Conforme' : 'Não está conforme';
+  }
+
+  async function carregarEstoqueChecklist(placa) {
+    const alvo = formatPlaca(placa);
+    if (!alvo || !buscarVeiculoPorPlaca(alvo)?.pedir_estoque_checklist) { checklistEstoque = { placa: '', itens: [] }; return; }
+    try {
+      const resp = await fetch(frotaApiUrl('frota/checklists/estoque?placa=' + encodeURIComponent(alvo)), { headers: authHeaders() });
+      const data = await resp.json();
+      if (!resp.ok || data.status !== 'ok') throw new Error(data.mensagem);
+      if (formatPlaca(document.getElementById('frota-checklist-placa')?.value) !== alvo) return;
+      checklistEstoque = { placa: alvo, itens: data.itens || [] };
+      renderizarConferencia();
+    } catch (e) {
+      mostrarFeedback('Não foi possível carregar o estoque do veículo. Escolha a placa de novo.', 'erro', 'frota-checklist-feedback');
+    }
   }
 
   function atualizarInfoChecklistVeiculo(placa) {
@@ -965,8 +995,11 @@
       });
     }
     renderizarConferencia();
+    carregarEstoqueChecklist(placa);
     atualizarPreviewChecklist();
   }
+
+  const formatarQtd = v => String(v).replace('.', ',');
 
   function renderizarConferencia() {
     const caixa = document.getElementById('frota-checklist-conferencia');
@@ -979,6 +1012,12 @@
         <summary><strong>${g.titulo}</strong><span></span></summary>
         ${lista.map(item => {
           const r = checklistConferencia[item.chave] || {};
+          if (item.grupo === 'estoque') {
+            return `<div class="frota-conf-item frota-conf-estoque" data-item="${escapeHtml(item.chave)}">
+              <span class="frota-conf-nome">${escapeHtml(item.nome)}<small>Deve ter ${escapeHtml(formatarQtd(item.quantidade))} ${escapeHtml(item.unidade)}</small></span>
+              <input type="number" min="0" step="any" inputmode="decimal" placeholder="Encontrado" aria-label="Quantidade encontrada de ${escapeHtml(item.nome)}" value="${escapeHtml(r.encontrado ?? '')}">
+            </div>`;
+          }
           return `<div class="frota-conf-item" data-item="${escapeHtml(item.chave)}">
             <span class="frota-conf-nome">${escapeHtml(item.nome)}</span>
             <div class="frota-conf-opcoes" role="group" aria-label="${escapeHtml(item.nome)}">
@@ -998,6 +1037,11 @@
     const veiculo = buscarVeiculoPorPlaca(document.getElementById('frota-checklist-placa')?.value);
     const itens = itensConferencia(veiculo);
     document.querySelectorAll('#frota-checklist-conferencia .frota-conf-item').forEach(linha => {
+      if (linha.matches('.frota-conf-estoque')) {
+        const item = itens.find(i => i.chave === linha.dataset.item);
+        linha.classList.toggle('frota-conf-diferente', !!item && resultadoConferencia(item) === 'Não está conforme');
+        return;
+      }
       const r = (checklistConferencia[linha.dataset.item] || {}).resultado;
       linha.querySelectorAll('[data-resultado]').forEach(b => {
         b.classList.toggle('rel-chip-ativo', b.dataset.resultado === r);
@@ -1006,7 +1050,7 @@
       linha.querySelector('input').hidden = r !== 'Não está conforme';
     });
     CONFERENCIA_GRUPOS.forEach(g => {
-      const respostas = itens.filter(i => i.grupo === g.grupo).map(i => (checklistConferencia[i.chave] || {}).resultado);
+      const respostas = itens.filter(i => i.grupo === g.grupo).map(resultadoConferencia);
       const feitas = respostas.filter(Boolean).length;
       const total = document.querySelector(`#frota-checklist-conferencia [data-grupo="${g.grupo}"] summary span`);
       if (total) total.textContent = `${feitas} de ${respostas.length}`;
@@ -1622,7 +1666,9 @@
   function conferidosParaFicha(item) {
     const lista = Array.isArray(item.itens_conferidos) ? item.itens_conferidos : [];
     return CONFERENCIA_GRUPOS.map(g => [g.titulo, lista.filter(i => i.grupo === g.grupo)
-      .map(i => `${i.nome}: ${i.resultado}${i.obs ? ' (' + i.obs + ')' : ''}`).join('\n'), { largo: true }]);
+      .map(i => i.grupo === 'estoque'
+        ? `${i.nome}: ${formatarQtd(i.encontrado)} ${i.unidade || ''}${i.resultado === 'Conforme' ? '' : ' (esperado ' + formatarQtd(i.esperado) + ')'}`
+        : `${i.nome}: ${i.resultado}${i.obs ? ' (' + i.obs + ')' : ''}`).join('\n'), { largo: true }]).filter(([titulo, texto]) => texto || titulo !== 'Estoque do veículo');
   }
 
   // Fotos de um checklist já feito (buscadas só ao abrir a ficha).
@@ -1739,8 +1785,8 @@
     if (km == null) throw new Error('Informe a quilometragem (km).');
     if (!verificacaoEstepe) throw new Error('Informe a verificação do estepe.');
     const itens = itensConferencia(buscarVeiculoPorPlaca(placa));
-    const semResposta = itens.filter(i => !checklistConferencia[i.chave]?.resultado);
-    const semObs = itens.filter(i => checklistConferencia[i.chave]?.resultado === 'Não está conforme' && !checklistConferencia[i.chave].obs?.trim());
+    const semResposta = itens.filter(i => !resultadoConferencia(i));
+    const semObs = itens.filter(i => i.grupo !== 'estoque' && checklistConferencia[i.chave]?.resultado === 'Não está conforme' && !checklistConferencia[i.chave].obs?.trim());
     if (semResposta.length || semObs.length) {
       document.querySelectorAll('#frota-checklist-conferencia details').forEach(d => { d.open = true; });
       const nomes = lista => lista.map(i => i.nome).join(', ');
@@ -1756,7 +1802,9 @@
       motorista,
       km,
       verificacao_estepe: verificacaoEstepe,
-      itens_conferidos: itens.map(i => ({ grupo: i.grupo, nome: i.nome, resultado: checklistConferencia[i.chave].resultado, obs: checklistConferencia[i.chave].obs?.trim() || null })),
+      itens_conferidos: itens.map(i => i.grupo === 'estoque'
+        ? { grupo: i.grupo, produto_id: i.produto_id, nome: i.nome, encontrado: toFloatOrNull(checklistConferencia[i.chave].encontrado) }
+        : ({ grupo: i.grupo, nome: i.nome, resultado: checklistConferencia[i.chave].resultado, obs: checklistConferencia[i.chave].obs?.trim() || null })),
       foto_frente: checklistImagens.frente,
       foto_traseira: checklistImagens.traseira,
       foto_lateral_esquerda: checklistImagens.lateral_esquerda,
@@ -2012,7 +2060,11 @@
       });
       conferencia.addEventListener('input', e => {
         const linha = e.target.closest('.frota-conf-item');
-        if (linha) checklistConferencia[linha.dataset.item].obs = e.target.value;
+        if (!linha) return;
+        if (linha.matches('.frota-conf-estoque')) {
+          checklistConferencia[linha.dataset.item] = { encontrado: e.target.value };
+          atualizarConferencia();
+        } else checklistConferencia[linha.dataset.item].obs = e.target.value;
       });
       // Enter na observação não envia o checklist pela metade.
       conferencia.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) e.preventDefault(); });
@@ -2064,15 +2116,17 @@
         try {
           const payload = await coletarFormularioChecklist();
           botaoSalvar.disabled = true;
-          await salvarChecklist(payload);
+          const salvo = await salvarChecklist(payload);
           const listaChecklist = await listarChecklists();
           renderTabelaChecklist(listaChecklist);
           renderGestaoVeiculos();
           limparFormularioChecklist();
 
-          mostrarFeedback('Checklist registrado com sucesso.', 'ok', 'frota-checklist-feedback');
+          mostrarFeedback(salvo?.mensagem || 'Checklist registrado com sucesso.', 'ok', 'frota-checklist-feedback');
         } catch (err) {
           mostrarFeedback(err.message || 'Falha ao salvar checklist.', 'erro', 'frota-checklist-feedback');
+          // O estoque do veículo pode ter mudado com a tela aberta: mostra o atual.
+          if (botaoSalvar.disabled) carregarEstoqueChecklist(document.getElementById('frota-checklist-placa').value);
         } finally {
           botaoSalvar.disabled = false;
         }

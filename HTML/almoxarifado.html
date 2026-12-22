@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="../CSS/geral.css?v=117" />
   <link rel="stylesheet" href="../CSS/relatorios.css?v=17" />
   <link rel="stylesheet" href="../CSS/cadastros.css?v=17" />
-  <link rel="stylesheet" href="../CSS/campo-item.css?v=3" />
+  <link rel="stylesheet" href="../CSS/campo-item.css?v=4" />
   <link rel="stylesheet" href="../CSS/almoxarifado.css?v=24" />
   <link rel="stylesheet" href="../CSS/ajuda.css?v=7" />
   <link rel="icon" href="../IMG/Icone.png" type="image/png">
@@ -710,14 +710,25 @@
       <form id="form-transferencia" novalidate>
         <div class="form-group linha inline-style-f12ec8">
           <div class="form-coluna">
-            <div>
-              <label for="transf-data">DATA</label>
-              <input type="date" id="transf-data" required />
+            <div class="mov-ident mov-ident-linha">
+              <div>
+                <label for="transf-tipo">TIPO</label>
+                <select id="transf-tipo">
+                  <option value="filial">Para outra filial</option>
+                  <option value="veiculo">Para um veículo</option>
+                  <option value="retorno">Volta do veículo</option>
+                </select>
+              </div>
+              <div>
+                <label for="transf-data">DATA</label>
+                <input type="date" id="transf-data" required />
+              </div>
             </div>
             <div>
-              <label for="transf-filial">FILIAL DE DESTINO</label>
-              <input type="text" id="transf-filial" list="lista-filiais-transf" autocomplete="off" required />
+              <label for="transf-filial" id="transf-destino-rotulo">FILIAL DE DESTINO</label>
+              <input type="text" id="transf-filial" list="lista-filiais-transf" autocomplete="off" />
               <datalist id="lista-filiais-transf"></datalist>
+              <select id="transf-veiculo" hidden></select>
             </div>
             <div>
               <label for="transf-responsavel">RESPONSÁVEL PELA SAÍDA</label>
@@ -766,11 +777,20 @@
           </table>
         </div>
       </div>
+      <div class="tabela-itens" id="transf-divergencias" hidden>
+        <h3>Diferenças encontradas no checklist do veículo</h3>
+        <div class="tabela-produtos">
+          <table id="tabela-transf-divergencias" class="estilo-tabela">
+            <thead><tr><th>Produto</th><th>Veículo</th><th>Esperado</th><th>Encontrado</th><th>Motorista</th><th>Data</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
       <div class="tabela-itens">
         <h3>Transferências registradas</h3>
         <div class="tabela-produtos">
           <table id="tabela-transferencias" class="estilo-tabela">
-            <thead><tr><th>Nº</th><th>Data</th><th>Filial de destino</th><th>Itens</th><th>Quantidade</th><th>Responsável</th></tr></thead>
+            <thead><tr><th>Nº</th><th>Data</th><th>Destino</th><th>Itens</th><th>Quantidade</th><th>Responsável</th></tr></thead>
             <tbody><tr><td colspan="6">Nenhuma transferência registrada.</td></tr></tbody>
           </table>
         </div>
@@ -1503,7 +1523,7 @@
   <script src="../SCRIPT/instalar-app.js?v=1"></script>
  <script src="../SCRIPT/xlsx.full.min.js"></script>
  <script src="../SCRIPT/exportar-tabela.js?v=4"></script>
- <script src="../SCRIPT/almoxarifado.js?v=36"></script>
+ <script src="../SCRIPT/almoxarifado.js?v=37"></script>
 <script>
 // Exibe campos extras de produtos apenas quando "produtos" está selecionado
 document.addEventListener('DOMContentLoaded', function() {
@@ -1539,10 +1559,10 @@ document.addEventListener('DOMContentLoaded', function() {
   <script src="../SCRIPT/outos.js?v=7"></script>
   <script src="../SCRIPT/editor-imagem.js?v=4"></script>
   <script src="../SCRIPT/imagem-item.js?v=1"></script>
-  <script src="../SCRIPT/estoque-contratos.js?v=10"></script>
+  <script src="../SCRIPT/estoque-contratos.js?v=11"></script>
   <script src="../SCRIPT/entrada-nota.js?v=2"></script>
   <script src="../SCRIPT/estoque-baixa.js?v=2"></script>
-  <script src="../SCRIPT/estoque-transferencia.js?v=2"></script>
+  <script src="../SCRIPT/estoque-transferencia.js?v=3"></script>
   <script src="../SCRIPT/relatorios/api.js?v=3"></script>
   <script src="../SCRIPT/contexto/painel.js?v=11"></script>
   <script src="../SCRIPT/contexto/abas.js?v=4"></script>

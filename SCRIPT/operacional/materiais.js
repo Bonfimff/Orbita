@@ -4,7 +4,8 @@
 //   baixou no despacho; a sobra (despachado - usado) vira devolução pendente
 //   no Estoque quando a O.S. é finalizada.
 // - Fora do despacho: material usado que não saiu no despacho (ex.: já estava
-//   no veículo). Baixa o estoque na hora em que é adicionado.
+//   no veículo). Baixa na hora em que é adicionado: primeiro do estoque do
+//   veículo da O.S. e, se faltar, do Estoque.
 //======================================================================================================
 (function () {
   'use strict';
@@ -13,6 +14,8 @@
   let ordemAtual = null;
   let resumoAtual = { despachados: [], devolucoes: [] };
   let sugestoesCarregadas = false;
+  let nomesEstoque = [];
+  let veiculosOrdem = [];   // [{ veiculo_id, placa, itens: [{ produto_id, nome, unidade, quantidade }] }]
 
   function urlApi(caminho) {
     return (typeof window.apiUrl === 'function') ? window.apiUrl(caminho) : caminho;
@@ -91,6 +94,7 @@
     // Só o essencial: ponteiro, despachado e devolver já estão na linha.
     const oficial = m.nome_contrato || m.nome_produto || m.nome;
     const linhas = [['Quantidade usada', qtd(item.lancado ? m.quantidade : m.usado)]];
+    if (m.veiculo_placa) linhas.push(['Saiu do estoque do veículo', m.veiculo_placa]);
     window.perguntarOS({ titulo: oficial, linhas, foto: window.fotoItemOS(m.produto_id), sim: '' });
   }
 
@@ -114,7 +118,7 @@
     }
     const fechada = osFechada();
     naTela.clear();
-    const linhasFora = fora.map((m) => linhaLancado(m, 'fora do despacho', fechada)).join('');
+    const linhasFora = fora.map((m) => linhaLancado(m, m.veiculo_placa ? 'estoque do veículo ' + m.veiculo_placa : 'fora do despacho', fechada)).join('');
     // O que aconteceu com a sobra deste item (despachado - usado). Sem sobra não
     // há devolução: outra peça igual, lançada à parte e removida da O.S., também
     // gera devolução com o mesmo nome e não pode aparecer aqui.
@@ -205,9 +209,11 @@
   function ligarRemover(container) {
     container.querySelectorAll('.os-op-mat-estornar').forEach((botao) => {
       botao.addEventListener('click', async () => {
+        const item = naTela.get('m' + botao.dataset.id);
+        const placa = item && item.lancado && item.lancado.veiculo_placa;
         const sim = await window.perguntarOS({
           titulo: 'Remover este material da O.S.?',
-          texto: 'O lançamento é desfeito e a quantidade volta ao saldo do Estoque.',
+          texto: 'O lançamento é desfeito e a quantidade volta ao saldo do ' + (placa ? 'veículo ' + placa : 'Estoque') + '.',
           sim: 'Remover', nao: 'Voltar',
         });
         if (!sim) return;
@@ -224,22 +230,39 @@
 
   async function carregarSugestoes() {
     if (sugestoesCarregadas) return;
-    const lista = elemento('os-op-materiais-sugestoes');
-    if (!lista) return;
     try {
       const resp = await fetch(urlApi('/produtos/sugestoes-nomes?escopo=1'), { headers: cabecalhos() });
       const dados = await resp.json();
-      const itens = Array.isArray(dados && dados.nomes) ? dados.nomes : [];
-      lista.innerHTML = itens.map((p) => {
-        const semSaldo = p.disponivel != null && p.disponivel <= 0;
-        const rotulo = p.disponivel == null ? '' : semSaldo ? 'sem saldo' : p.disponivel + ' ' + (p.unidade || '') + ' disponível';
-        return '<option value="' + escapar(p.nome) + '" data-id="' + escapar(String(p.id)) + '" data-unidade="'
-          + escapar(p.unidade || '') + '"' + (semSaldo ? ' data-indisponivel="1"' : '') + '>' + escapar(rotulo) + '</option>';
-      }).join('');
+      nomesEstoque = Array.isArray(dados && dados.nomes) ? dados.nomes : [];
       sugestoesCarregadas = true;
+      desenharSugestoes();
     } catch (erro) {
       console.warn('[materiais.js] sugestões', erro.message);
     }
+  }
+
+  const veiculosComItem = (produtoId) => veiculosOrdem
+    .map((v) => ({ ...v, quantidade: num(((v.itens || []).find((i) => i.produto_id === produtoId) || {}).quantidade) }))
+    .filter((v) => v.quantidade > 0);
+
+  // Itens do estoque + o que está nos veículos desta O.S., dizendo onde está cada um.
+  function desenharSugestoes() {
+    const lista = elemento('os-op-materiais-sugestoes');
+    if (!lista) return;
+    const nomes = nomesEstoque.slice();
+    veiculosOrdem.forEach((v) => (v.itens || []).forEach((i) => {
+      if (!nomes.some((p) => p.id === i.produto_id)) nomes.push({ id: i.produto_id, nome: i.nome, unidade: i.unidade, disponivel: 0 });
+    }));
+    lista.innerHTML = nomes.map((p) => {
+      const un = p.unidade || '';
+      const comItem = veiculosComItem(p.id);
+      const carros = !comItem.length ? [] : [fmt(comItem.reduce((t, v) => t + v.quantidade, 0)) + ' ' + un
+        + (comItem.length > 1 ? ' em ' + comItem.length + ' veículos' : ' no veículo ' + comItem[0].placa)];
+      const semSaldo = p.disponivel != null && p.disponivel <= 0 && !carros.length;
+      const estoque = p.disponivel == null || (carros.length && p.disponivel <= 0) ? [] : [semSaldo ? 'sem saldo' : p.disponivel + (carros.length ? ' no Estoque' : ' ' + un + ' disponível')];
+      return '<option value="' + escapar(p.nome) + '" data-id="' + escapar(String(p.id)) + '" data-unidade="'
+        + escapar(un) + '"' + (semSaldo ? ' data-indisponivel="1"' : '') + '>' + escapar(carros.concat(estoque).join(' · ')) + '</option>';
+    }).join('');
   }
 
   function aplicarModoLeitura() {
@@ -255,10 +278,13 @@
   async function recarregar() {
     if (!ordemAtual) return;
     try {
-      const [resumo, materiais] = await Promise.all([
+      const [resumo, materiais, carros] = await Promise.all([
         chamar('GET', '/ordens/' + ordemAtual + '/materiais/resumo'),
         chamar('GET', '/ordens/' + ordemAtual + '/materiais'),
+        chamar('GET', '/ordens/' + ordemAtual + '/materiais/veiculos').catch(() => []),
       ]);
+      veiculosOrdem = Array.isArray(carros) ? carros : [];
+      desenharSugestoes();
       resumoAtual = resumo || { despachados: [], devolucoes: [] };
       usoAlterado = false;
       renderDespacho(materiais);
@@ -292,12 +318,23 @@
       const quantidade = qtdCampo ? num(qtdCampo.value) : 0;
       if (!produtoId) { feedback('Escolha um material da lista do estoque.', 'erro'); return; }
       if (!quantidade || quantidade <= 0) { feedback('Informe uma quantidade válida.', 'erro'); return; }
-      const un = (elemento('os-op-materiais-un') || {}).value || '';
-      try {
-        await chamar('POST', '/ordens/' + ordemAtual + '/materiais', {
-          produto_id: produtoId, quantidade, origem: 'fora_despacho',
+      // Mais de um veículo da O.S. com este item: pergunta de qual saiu.
+      const carros = veiculosComItem(produtoId);
+      let veiculoId = carros.length === 1 ? carros[0].veiculo_id : null;
+      if (carros.length > 1) {
+        veiculoId = await window.perguntarOS({
+          titulo: 'De qual veículo saiu este material?', texto: nome.value.trim(), sim: '',
+          opcoes: carros.map((v) => [v.veiculo_id, v.placa + ' - ' + fmt(v.quantidade) + ' no veículo']),
         });
-        feedback('Material lançado.', 'ok');
+        if (!veiculoId) return;
+      }
+      try {
+        const r = await chamar('POST', '/ordens/' + ordemAtual + '/materiais', {
+          produto_id: produtoId, quantidade, origem: 'fora_despacho', veiculo_id: veiculoId,
+        }) || {};
+        feedback(!(r.do_veiculo > 0) ? 'Material lançado.'
+          : r.do_estoque > 0 ? 'O veículo ' + r.placa + ' não tinha tudo: ' + fmt(r.do_veiculo) + ' do veículo e ' + fmt(r.do_estoque) + ' do Estoque.'
+            : 'Material lançado: saiu do estoque do veículo ' + r.placa + '.', 'ok');
         window.recolherBlocoOS?.(elemento('os-op-materiais-secao'));
         nome.value = '';
         if (qtdCampo) qtdCampo.value = '1';

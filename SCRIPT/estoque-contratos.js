@@ -370,7 +370,7 @@
     v('data-compra-entrada', dataInput(produto.data_compra));
     v('observacoes-entrada', produto.outras_informacoes);
     // Local: o gravado no item; sem ele, o estoque onde o item tem saldo.
-    const local = SEM_VALOR(produto.local) || ((Array.isArray(produto.estoques) && produto.estoques[0] && produto.estoques[0].estoque) || '');
+    const local = SEM_VALOR(produto.local) || ((Array.isArray(produto.estoques) && produto.estoques.find((e) => !e.veiculo_id)) || {}).estoque || '';
     if (window.ParametrosEstoque) window.ParametrosEstoque.escolherLocal('local-estoque', local);
     modoEdicao(true);
     if (window.PonteiroProduto) window.PonteiroProduto.carregar(produto.id);

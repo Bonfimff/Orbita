@@ -12,7 +12,7 @@
 .campo-item-lista[hidden] { display: none; }
 .campo-item-lista li {
   padding: 8px 10px; border-radius: 6px; cursor: pointer; color: #1e293b;
-  display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 10px;
 }
 .campo-item-lista li small { color: #64748b; font-size: 12px; white-space: nowrap; }
 .campo-item-lista li:hover,

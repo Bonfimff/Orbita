@@ -589,7 +589,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const lista = Array.isArray(produto.estoques) ? produto.estoques : [];
     if (!lista.length) return produto.estoque || '';
     const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    return lista.map((e) => `${esc(e.estoque)}: ${Number(e.quantidade).toLocaleString('pt-BR')}`).join('<br>');
+    return lista.map((e) => `<span style="white-space:nowrap">${esc(e.estoque)}: ${Number(e.quantidade).toLocaleString('pt-BR')}</span>`).join('<br>');
   }
 
   // Seletor de contrato da tabela de produtos. Item sem contrato específico
@@ -677,7 +677,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const select = document.getElementById('estoque-produto-consulta');
     if (!select) return;
     try {
-      const resp = await fetch(apiUrl('estoques'), { headers: { Authorization: 'Bearer ' + localStorage.getItem('token') } });
+      const resp = await fetch(apiUrl('estoques?veiculos=1'), { headers: { Authorization: 'Bearer ' + localStorage.getItem('token') } });
       const data = await resp.json();
       const lista = resp.ok && data.status === 'ok' ? (data.estoques || []) : [];
       const atual = select.value;
