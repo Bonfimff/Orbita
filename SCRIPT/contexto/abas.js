@@ -66,8 +66,8 @@
     return typeof window.apiUrl === 'function' ? window.apiUrl(caminho) : caminho;
   }
 
-  async function buscar(chave, contrato) {
-    const caminho = '/contexto/aba/' + encodeURIComponent(chave) + (contrato ? '?contrato=' + encodeURIComponent(contrato) : '');
+  async function buscar(chave, contrato, base) {
+    const caminho = (base || '/contexto/aba/' + encodeURIComponent(chave)) + (contrato ? '?contrato=' + encodeURIComponent(contrato) : '');
     const CP = window.ContextPanel;
     if (CP && CP.buscar && window.RelatoriosApi) return CP.buscar(caminho, 20000);
     const resp = await fetch(url(caminho), { headers: { Authorization: 'Bearer ' + localStorage.getItem('token') } });
@@ -119,6 +119,29 @@
   // Contrato trocado em qualquer seletor (geral.js › ContratoPadrao).
   document.addEventListener('kernel:contrato-padrao', () => agendar(false));
   document.addEventListener('DOMContentLoaded', () => setTimeout(() => atualizar(false), 400));
+
+  // Registro clicado numa consulta (FichaRegistro/FichaBase com `contexto`):
+  // o painel mostra o resumo dele até a próxima troca de aba.
+  async function mostrarRegistro(detalhe) {
+    const CP = window.ContextPanel;
+    if (!CP || !detalhe || !detalhe.tipo || detalhe.id === undefined || detalhe.id === null || detalhe.id === '') return;
+    const atual = chaveAtual();
+    if (atual && (PROPRIAS[PAGINA] || []).includes(atual.aba)) return;
+    clearTimeout(temporizador);
+    const contrato = contratoEscolhido();
+    const minha = ++sequencia;
+    ultimaChave = '';
+    CP.carregando('Registro selecionado');
+    try {
+      const dados = await buscar('', contrato, '/contexto/registro/' + encodeURIComponent(detalhe.tipo) + '/' + encodeURIComponent(detalhe.id));
+      if (minha !== sequencia) return;
+      CP.render({ titulo: 'Registro selecionado', subtitulo: contrato || '', blocos: (dados && dados.blocos) || [] });
+    } catch (erro) {
+      // Sem resumo do registro: volta ao resumo da tela.
+      if (minha === sequencia) atualizar(true);
+    }
+  }
+  document.addEventListener('kernel:registro-contexto', (evento) => mostrarRegistro(evento.detail));
 
   window.ContextoAbas = { atualizar: (forcar) => agendar(!!forcar), chave: () => (chaveAtual() || {}).chave };
 })();

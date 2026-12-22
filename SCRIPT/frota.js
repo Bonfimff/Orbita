@@ -1250,6 +1250,7 @@
       const item = tbody._lista[Number(linha.dataset.indice)];
       if (!item) return;
       window.FichaRegistro.abrir({
+        contexto: item.placa ? { tipo: 'veiculo', id: item.placa } : null,
         titulo: 'Abastecimento ' + (item.placa || ''),
         subtitulo: [item.data_abastecimento, item.hora_abastecimento].filter(Boolean).join(' às '),
         campos: [
@@ -1716,6 +1717,7 @@
       const item = tbody._lista[Number(linha.dataset.indice)];
       if (!item) return;
       window.FichaRegistro.abrir({
+        contexto: item.placa ? { tipo: 'veiculo', id: item.placa } : null,
         titulo: 'Checklist ' + (item.placa || ''),
         subtitulo: formatDataHoraChecklist(item.created_at),
         campos: [
@@ -2550,6 +2552,8 @@
       <h4 class="frota-detalhe-subtitulo">Arquivos do veículo</h4>
       <div id="frota-veiculo-arquivos"><p class="frota-vazio">Carregando arquivos...</p></div>`;
     abrirDetalhe(`${v.modelo || 'Veículo'} · ${placa}`, html);
+    // Resumo do veículo no painel lateral (contexto/abas.js).
+    document.dispatchEvent(new CustomEvent('kernel:registro-contexto', { detail: { tipo: 'veiculo', id: placa } }));
     const corpo = document.getElementById('frota-detalhe-corpo');
     corpo.dataset.placa = placa;
     carregarArquivosVeiculo(v);

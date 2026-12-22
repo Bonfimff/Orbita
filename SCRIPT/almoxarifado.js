@@ -970,6 +970,7 @@ function abrirFichaProduto(dados, row, cells) {
     .map((td, i) => { const th = (td.dataset.coluna && cab.find((h) => h.dataset.coluna === td.dataset.coluna)) || cab[i]; return [th ? th.textContent.trim() : '', td.innerHTML.trim(), { html: true }]; })
     .filter((c) => c[0] && c[1] && c[1] !== '-');
   F.abrir({
+    contexto: { tipo: 'produto', id: String(dados.id).trim() },
     titulo: (dados.nome || 'Produto').trim(),
     imagem: fotoProduto || '',
     subtitulo: 'Produto ' + String(dados.id).trim(),

@@ -166,6 +166,8 @@
     base = dados;
     sequencia += 1;
     opcoes = opcoes || {};
+    // Resumo da base no painel lateral (contexto/abas.js).
+    if (opcoes.contexto) document.dispatchEvent(new CustomEvent('kernel:registro-contexto', { detail: opcoes.contexto }));
 
     q('.bf-titulo').textContent = base.codigo + (base.nome ? ' · ' + base.nome : '');
     q('.bf-sub').textContent = base.ativo === false || base.ativo === 0 ? 'Inativa' : 'Ativa';

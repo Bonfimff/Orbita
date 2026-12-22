@@ -15,6 +15,7 @@
 //     semExcluir: 'motivo',                    // mostra o botão desativado com o motivo
 //     acoes: [{ rotulo, fn, classe }],         // ações extras do registro
 //     aoExcluir: () => {...},                  // depois de excluir (ex.: recarregar a lista)
+//     contexto: { tipo, id },                  // resumo do registro no painel lateral (contexto/abas.js)
 //   })
 //
 // Permissão: passe podeEditar/podeExcluir já calculados ou use
@@ -99,6 +100,7 @@
     if (typeof atual.corpo === 'string') corpo.innerHTML = atual.corpo;
     else if (atual.corpo instanceof Node) corpo.appendChild(atual.corpo);
     mensagem('');
+    if (atual.contexto) document.dispatchEvent(new CustomEvent('kernel:registro-contexto', { detail: atual.contexto }));
 
     const acoes = fundo.querySelector('.fr-acoes');
     acoes.innerHTML = '';

@@ -108,6 +108,8 @@
       const detalhe = evento.detail || {};
       // Sem registro (formulário novo ou fechado): volta ao resumo da tela.
       if (!detalhe.id && window.ContextoAbas) window.ContextoAbas.atualizar(true);
+      // Base: mesmo resumo das outras consultas (contexto/abas.js).
+      else if (detalhe.tipo === 'base' && window.ContextoAbas) document.dispatchEvent(new CustomEvent('kernel:registro-contexto', { detail: { tipo: 'base', id: detalhe.id } }));
       else if (detalhe.tipo === 'base') contextoBase(detalhe.id);
       else if (detalhe.tipo === 'equipamento') contextoEquipamento(detalhe.id);
     });

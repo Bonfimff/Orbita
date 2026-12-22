@@ -111,6 +111,7 @@
       agrupamentos: b.agrupamentos || [],
       chamados: Number(b.total_ocorrencias || 0), ultimaOcorrencia: b.ultima_ocorrencia,
     }, {
+      contexto: { tipo: 'base', id: b.id },
       acoes: [{ rotulo: 'Editar', href: 'cadastros.html#base-' + b.id }],
     });
   }

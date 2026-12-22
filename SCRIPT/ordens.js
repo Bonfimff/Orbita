@@ -2896,6 +2896,7 @@ async function abrirFichaOS(id) {
   const todosEncerrados = (os.pontos || []).length > 0 && (os.pontos || []).every((p) => p.status === 'Finalizado' || p.status === 'Cancelado');
   const fechamento = os.data_fechamento || (todosEncerrados ? concluidos[concluidos.length - 1] || '' : '');
   F.abrir({
+    contexto: { tipo: 'os', id: os.id },
     titulo: os.numero_os || ('O.S. ' + os.id),
     subtitulo: status === 'Chegada no Local' ? 'Em Atuação no Local' : status,
     campos: [
@@ -4156,6 +4157,7 @@ function abrirDetalheBase(id) {
     link: b.link_localizacao, observacao: b.obs, materiais: b.materiais || [],
     agrupamentos: b.agrupamentos || [],
   }, {
+    contexto: { tipo: 'base', id: b.id },
     acoes: [
       { rotulo: 'Editar', permissao: 'os_bases:editar', aoClicar: () => {
         window.FichaBase.fechar();
