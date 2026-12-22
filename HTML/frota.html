@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="../CSS/geral.css?v=117" />
   <link rel="stylesheet" href="../CSS/relatorios.css?v=17" />
   <link rel="stylesheet" href="../CSS/explorador.css?v=2" />
-  <link rel="stylesheet" href="../CSS/frota.css?v=18" />
+  <link rel="stylesheet" href="../CSS/frota.css?v=19" />
   <link rel="stylesheet" href="../CSS/ajuda.css?v=7" />
   <link
     rel="stylesheet"
@@ -436,28 +436,13 @@
             </select>
           </div>
 
-          <div class="frota-form-item">
-            <label for="frota-checklist-legenda">Legenda da imagem <span class="obrigatorio">*</span></label>
-            <select id="frota-checklist-legenda" required>
-              <option value="frente">Frente</option>
-              <option value="traseira">Traseira</option>
-              <option value="lateral_esquerda">Lateral esquerda</option>
-              <option value="lateral_direita">Lateral direita</option>
-              <option value="painel">Painel</option>
-              <option value="extra">Foto extra</option>
-            </select>
+          <div class="frota-form-item frota-form-full frota-checklist-fotos">
+            <div class="frota-checklist-lista-head">
+              <label>Fotos do checklist <span class="obrigatorio">*</span></label>
+              <button type="button" class="btn-primario btn-sm" id="frota-checklist-tirar">Tirar fotos</button>
+            </div>
+            <div id="frota-checklist-preview-grid" class="frota-checklist-preview-grid"></div>
           </div>
-
-          <div class="frota-form-item">
-            <label for="frota-checklist-foto">Imagem do checklist <span class="obrigatorio">*</span></label>
-            <input type="file" id="frota-checklist-foto" accept="image/*">
-          </div>
-
-          <div class="frota-form-item frota-form-full">
-            <div id="frota-checklist-progresso" class="frota-checklist-progresso"></div>
-          </div>
-
-          <div id="frota-checklist-preview-grid" class="frota-checklist-preview-grid" style="display:none;"></div>
 
           <div class="frota-form-item frota-form-full" id="frota-checklist-obs-itens-wrap" style="display:none;">
             <label for="frota-checklist-obs-itens">Obs da verificação de itens específicos</label>
@@ -711,7 +696,7 @@
 
             <div class="frota-form-item frota-form-full">
               <label for="frota-itens-checklist">Item(ns) específico(s) do checklist</label>
-              <textarea id="frota-itens-checklist" rows="2" placeholder="Ex.: Verificar calibragem, extintor, chave de roda"></textarea>
+              <textarea id="frota-itens-checklist" rows="2" placeholder="Ex.: Verificar calibragem, chave de roda, Foto do extintor"></textarea>
             </div>
 
             <div class="frota-form-item frota-form-full">
@@ -963,7 +948,8 @@
   <script src="../SCRIPT/aparelho.js?v=1"></script>
   <script src="../SCRIPT/instalar-app.js?v=1"></script>
     <script src="../SCRIPT/operacional/explorador.js?v=10"></script>
-  <script src="../SCRIPT/frota.js?v=35"></script>
+  <script src="../SCRIPT/camera-foto.js?v=1"></script>
+  <script src="../SCRIPT/frota.js?v=36"></script>
     <script src="../SCRIPT/relatorios/api.js?v=3"></script>
   <script src="../SCRIPT/contexto/painel.js?v=11"></script>
   <script src="../SCRIPT/contexto/abas.js?v=4"></script>

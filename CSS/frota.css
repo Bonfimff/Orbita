@@ -563,19 +563,115 @@
 	background: #eee;
 }
 
-.frota-checklist-progresso {
-	padding: 8px 10px;
-	border-radius: 8px;
-	border: 1px solid #e4e4e4;
-	background: #fafafa;
+button.frota-checklist-preview-item {
+	font: inherit;
+	text-align: left;
+	min-width: 0;
+}
+
+button.frota-checklist-preview-item:not(.vazia) {
+	border-style: solid;
+}
+
+.frota-checklist-preview-item.vazia img {
+	object-fit: contain;
+	background: #f5f0e7;
+}
+
+/* Câmera do sistema (SCRIPT/camera-foto.js) */
+.camera-foto {
+	position: fixed;
+	inset: 0;
+	z-index: calc(var(--z-modal) + 500);
+	display: flex;
+	flex-direction: column;
+	background: #000;
+	color: #fff;
+}
+
+.camera-foto [hidden] {
+	display: none !important;
+}
+
+.camera-foto-topo {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+}
+
+.camera-foto-topo strong {
+	display: block;
+	font-size: 16px;
+	overflow-wrap: anywhere;
+}
+
+.camera-foto-topo span {
 	font-size: 13px;
-	color: #3f3f3f;
+	color: rgba(255, 255, 255, 0.75);
+}
+
+.camera-foto-visor {
+	position: relative;
+	flex: 1;
+	min-height: 0;
+}
+
+.camera-foto-visor video,
+.camera-foto-visor img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+}
+
+.camera-foto-visor p {
+	position: absolute;
+	left: 16px;
+	right: 16px;
+	top: 50%;
+	transform: translateY(-50%);
+	margin: 0 auto;
+	max-width: 420px;
+	padding: 10px 14px;
+	border-radius: 10px;
+	background: rgba(0, 0, 0, 0.65);
+	text-align: center;
+	font-size: 14px;
+	line-height: 1.4;
+}
+
+.camera-foto-acoes {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	min-height: 72px;
+	padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+}
+
+button.camera-foto-disparo {
+	width: 68px;
+	height: 68px;
+	padding: 0;
+	border: 4px solid #000;
+	border-radius: 50%;
+	background: #fff;
+	box-shadow: 0 0 0 3px #fff;
+	cursor: pointer;
+}
+
+button.camera-foto-disparo:disabled {
+	opacity: 0.35;
+	cursor: default;
 }
 
 .frota-checklist-modal {
 	position: fixed;
 	inset: 0;
-	z-index: var(--z-modal);
+	z-index: calc(var(--z-modal) + 400);
 	display: none;
 	align-items: center;
 	justify-content: center;
@@ -608,15 +704,6 @@
 	position: absolute;
 	right: 10px;
 	top: 10px;
-	width: 34px;
-	height: 34px;
-	border: none;
-	border-radius: 999px;
-	background: rgba(0, 0, 0, 0.55);
-	font-size: 22px;
-	line-height: 1;
-	cursor: pointer;
-	color: #fff;
 	z-index: 3;
 }
 
@@ -628,25 +715,25 @@
 
 .frota-checklist-modal-img {
 	width: 100%;
-	max-height: calc(calc(100vh / var(--zv, 1)) - 40px);
+	max-height: calc(calc(100vh / var(--zv, 1)) - 116px);
 	object-fit: contain;
-	border-radius: 14px;
+	border-radius: 14px 14px 0 0;
 	background: #000;
 	display: block;
 }
 
+/* Abaixo da foto, para não cobrir a marca d'água */
 .frota-checklist-modal-actions {
-	position: absolute;
-	left: 0;
-	right: 0;
-	bottom: 0;
 	display: flex;
-	flex-direction: column;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
 	gap: 10px;
-	background: linear-gradient(to top, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.6) 60%, transparent 100%);
-	border-radius: 0 0 14px 14px;
-	padding: 36px 18px 18px;
-	z-index: 2;
+	padding: 12px 14px;
+}
+
+.frota-checklist-modal-tags[hidden] {
+	display: none !important;
 }
 
 .frota-checklist-modal-tags {
@@ -678,41 +765,13 @@
 	justify-content: flex-end;
 }
 
-.frota-checklist-modal-row label {
-	font-size: 11px;
-	font-weight: 700;
-	color: rgba(255, 255, 255, 0.85);
-	text-transform: uppercase;
-	letter-spacing: 0.06em;
-}
-
-.frota-checklist-modal-row select,
-.frota-checklist-modal-select {
-	min-width: 200px;
-	width: 100%;
-	padding: 10px 12px;
-	border: 1px solid rgba(255, 255, 255, 0.25);
-	border-radius: 8px;
-	font-size: 13px;
-	box-sizing: border-box;
-	background: rgba(255, 255, 255, 0.12);
-	color: #111;
-}
-
-.frota-checklist-modal-select:focus {
-	outline: none;
-	border-color: var(--cor-destaque);
-	box-shadow: 0 0 0 2px rgba(71, 85, 105, 0.35);
-	background: rgba(255, 255, 255, 0.18);
-}
-
 .frota-checklist-modal-excluir {
 	background: #c62828 !important;
 	color: #fff !important;
 	border-color: transparent !important;
 }
 
-.frota-checklist-modal-salvar {
+.frota-checklist-modal-refazer {
 	background: var(--cor-destaque) !important;
 	color: #fff !important;
 	border-color: transparent !important;
@@ -742,23 +801,6 @@ body.frota-checklist-modal-aberto {
 	background: #f6f6f6;
 	color: #222;
 	font-weight: 700;
-}
-
-.frota-checklist-links {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 6px;
-}
-
-.frota-checklist-links a {
-	color: #0b57d0;
-	font-weight: 700;
-	text-decoration: none;
-	font-size: 12px;
-}
-
-.frota-checklist-links a:hover {
-	text-decoration: underline;
 }
 
 @media (max-width: 1024px) {

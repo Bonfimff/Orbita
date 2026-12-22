@@ -7,21 +7,24 @@
   const FROTA_CHECKLIST_LOCAL_KEY = 'svplus_frota_checklists';
   const FROTA_OFICINAS_LOCAL_KEY = 'svplus_frota_oficinas';
   const FROTA_MAPA_CENTRO = [-22.7856, -43.3117]; // Duque de Caxias - RJ
-  const CHECKLIST_ETAPAS = ['frente', 'traseira', 'lateral_esquerda', 'lateral_direita', 'painel'];
+  // Fotos obrigatórias de todo checklist, na ordem em que a câmera pede.
+  const CHECKLIST_FOTOS = [
+    { chave: 'frente', legenda: 'Foto frontal' },
+    { chave: 'lateral_direita', legenda: 'Lateral direita' },
+    { chave: 'lateral_esquerda', legenda: 'Lateral esquerda' },
+    { chave: 'traseira', legenda: 'Foto traseira' },
+    { chave: 'painel', legenda: 'Painel' },
+  ];
   let frotaVeiculosCache = [];
   let frotaChecklistsCache = [];
   let frotaMapa = null;
   let frotaMapaCamada = null;
-  let checklistImagens = {
-    frente: null,
-    traseira: null,
-    lateral_esquerda: null,
-    lateral_direita: null,
-    painel: null,
-    extras: [],
-  };
+  let checklistImagens = {}; // chave da foto -> imagem
+  let checklistExtras = 0; // quantas fotos extras já foram criadas
+  let checklistPlacaFotos = ''; // veículo das fotos já tiradas
   let veiculoEditandoPlaca = null;
   let checklistModalSelecao = null;
+  let checklistPlacaItens = null;
   let modalChecklistImagemEl = null;
   let listaEquipamentosVisivel = false;
 
@@ -887,6 +890,7 @@
       itensEl.innerHTML = '<li>Nenhum item específico configurado.</li>';
       equipamentosListaEl.innerHTML = '<li>Selecione um veículo para visualizar a lista.</li>';
       definirVisibilidadeListaEquipamentos(false);
+      preencherConferenciaChecklist(placa, null, null);
       return;
     }
 
@@ -900,7 +904,21 @@
     equipamentosListaEl.innerHTML = equipamentos.length
       ? equipamentos.map(item => `<li>${escapeHtml(item)}</li>`).join('')
       : '<li>Nenhum equipamento/ferramenta associado.</li>';
-    definirVisibilidadeListaEquipamentos(false);
+    // Com algo a conferir, a lista já aparece aberta.
+    definirVisibilidadeListaEquipamentos(itensChecklist.length > 0 || equipamentos.length > 0);
+    preencherConferenciaChecklist(placa, itensChecklist, equipamentos);
+  }
+
+  // Veículo sem itens/equipamentos cadastrados: a conferência já vem "Não se aplica".
+  function preencherConferenciaChecklist(placa, itens, equipamentos) {
+    if (checklistPlacaItens === placa) return;
+    checklistPlacaItens = placa;
+    [['frota-checklist-conf-itens', itens], ['frota-checklist-conf-equipamentos', equipamentos]].forEach(([id, lista]) => {
+      const campo = document.getElementById(id);
+      if (campo) campo.value = lista && !lista.length ? 'Não se aplica' : '';
+    });
+    atualizarVisibilidadeObsChecklist();
+    atualizarPreviewChecklist();
   }
 
   function definirVisibilidadeListaEquipamentos(exibir) {
@@ -1407,7 +1425,7 @@
   }
 
   function salvarChecklistsLocal(lista) {
-    localStorage.setItem(FROTA_CHECKLIST_LOCAL_KEY, JSON.stringify(lista));
+    try { localStorage.setItem(FROTA_CHECKLIST_LOCAL_KEY, JSON.stringify(lista)); } catch (e) { /* aparelho sem espaço */ }
   }
 
   function formatDataHoraChecklist(valor) {
@@ -1417,80 +1435,42 @@
     return `${data} ${hora}`;
   }
 
-  function legendaChecklistTexto(valor) {
-    const legendaMap = {
-      frente: 'Frente',
-      traseira: 'Traseira',
-      lateral_esquerda: 'Lateral esquerda',
-      lateral_direita: 'Lateral direita',
-      painel: 'Painel',
-      extra: 'Foto extra',
-    };
-    return legendaMap[valor] || 'Imagem';
-  }
-
-  function parseFotosExtrasChecklist(valor) {
-    if (!valor) return [];
-    if (Array.isArray(valor)) return valor.filter(Boolean);
-    if (typeof valor === 'string') {
-      try {
-        const parsed = JSON.parse(valor);
-        return Array.isArray(parsed) ? parsed.filter(Boolean) : [];
-      } catch (_) {
-        return [];
-      }
-    }
-    return [];
+  // Todas as fotos deste checklist: as fixas, as pedidas nos itens do veículo
+  // (item com a palavra "foto", ex.: "Foto do extintor") e as extras.
+  function fotosDoChecklist() {
+    const veiculo = buscarVeiculoPorPlaca(document.getElementById('frota-checklist-placa')?.value);
+    const fixas = CHECKLIST_FOTOS.map(f => ({ ...f, obrigatoria: true }));
+    const dosItens = obterListaItens(veiculo?.itens_checklist_especificos)
+      .filter(item => /(^|[^a-zà-ú])fotos?([^a-zà-ú]|$)/i.test(item))
+      .map(item => ({ chave: 'item:' + item, legenda: item, obrigatoria: true }));
+    const extras = Object.keys(checklistImagens).filter(c => c.startsWith('extra:'))
+      .map((chave, i) => ({ chave, legenda: 'Foto extra ' + (i + 1), obrigatoria: false }));
+    return fixas.concat(dosItens, extras);
   }
 
   function resetChecklistImagens() {
-    checklistImagens = {
-      frente: null,
-      traseira: null,
-      lateral_esquerda: null,
-      lateral_direita: null,
-      painel: null,
-      extras: [],
-    };
+    checklistImagens = {};
+    checklistExtras = 0;
+    checklistPlacaFotos = '';
   }
 
-  function proximaLegendaChecklist() {
-    const proxima = CHECKLIST_ETAPAS.find(etapa => !checklistImagens[etapa]);
-    return proxima || 'extra';
-  }
-
-  function atualizarStatusChecklist() {
-    const progresso = document.getElementById('frota-checklist-progresso');
-    if (!progresso) return;
-    progresso.textContent = '';
-    progresso.style.display = 'none';
-  }
-
-  function obterItensPreviewChecklist() {
-    const itens = [];
-
-    CHECKLIST_ETAPAS.forEach(etapa => {
-      const foto = checklistImagens[etapa];
-      if (!foto) return;
-
-      itens.push({
-        tipo: 'obrigatoria',
-        chave: etapa,
-        legenda: legendaChecklistTexto(etapa),
-        foto,
-      });
+  // Abre a câmera: uma foto só (chave) ou todas as obrigatórias que faltam.
+  async function tirarFotosChecklist(passos) {
+    const placa = formatPlaca(document.getElementById('frota-checklist-placa')?.value);
+    if (!placa) {
+      mostrarFeedback('Selecione a placa do veículo antes de tirar as fotos.', 'erro', 'frota-checklist-feedback');
+      return;
+    }
+    if (!passos.length) return;
+    checklistPlacaFotos = placa;
+    await window.CameraFoto.abrir({
+      passos: passos.map(p => ({ chave: p.chave, titulo: p.legenda })),
+      identificacao: placa,
+      aoFoto: (chave, foto) => {
+        checklistImagens[chave] = foto;
+        atualizarPreviewChecklist();
+      },
     });
-
-    checklistImagens.extras.forEach((foto, idx) => {
-      itens.push({
-        tipo: 'extra',
-        indice: idx,
-        legenda: `Extra ${idx + 1}`,
-        foto,
-      });
-    });
-
-    return itens;
   }
 
   function garantirModalChecklistImagem() {
@@ -1501,27 +1481,16 @@
     modal.innerHTML = `
       <div class="frota-checklist-modal-backdrop" data-acao="fechar"></div>
       <div class="frota-checklist-modal-card" role="dialog" aria-modal="true" aria-label="Visualização da imagem do checklist">
-        <button type="button" class="frota-checklist-modal-fechar" data-acao="fechar" aria-label="Fechar visualização">×</button>
+        <button type="button" class="frota-checklist-modal-fechar btn-fechar-padrao" data-acao="fechar" aria-label="Fechar" title="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         <div class="frota-checklist-modal-corpo">
           <img class="frota-checklist-modal-img" src="" alt="Imagem ampliada do checklist">
           <div class="frota-checklist-modal-actions">
-            <div class="frota-checklist-modal-tags">
+            <div class="frota-checklist-modal-tags" hidden>
               <span class="frota-checklist-modal-tipo"></span>
-            </div>
-            <div class="frota-checklist-modal-row">
-              <label for="frota-checklist-modal-legenda">Editar legenda</label>
-              <select id="frota-checklist-modal-legenda" class="frota-checklist-modal-select">
-                <option value="frente">Frente</option>
-                <option value="traseira">Traseira</option>
-                <option value="lateral_esquerda">Lateral esquerda</option>
-                <option value="lateral_direita">Lateral direita</option>
-                <option value="painel">Painel</option>
-                <option value="extra">Foto extra</option>
-              </select>
             </div>
             <div class="frota-checklist-modal-row frota-checklist-modal-buttons">
               <button type="button" class="btn-secundario btn-sm frota-checklist-modal-excluir">Excluir</button>
-              <button type="button" class="btn-primario btn-sm frota-checklist-modal-salvar">Salvar legenda</button>
+              <button type="button" class="btn-primario btn-sm frota-checklist-modal-refazer">Tirar outra</button>
             </div>
           </div>
         </div>
@@ -1529,42 +1498,22 @@
     `;
 
     modal.addEventListener('click', (event) => {
-      if (event.target?.dataset?.acao === 'fechar') {
+      if (event.target.closest('[data-acao="fechar"]')) {
         fecharModalChecklistImagem();
       }
     });
 
-    modal.querySelector('.frota-checklist-modal-salvar')?.addEventListener('click', () => {
-      const botaoSalvar = modal.querySelector('.frota-checklist-modal-salvar');
-      const legendaModal = modal.querySelector('#frota-checklist-modal-legenda')?.value;
-      if (botaoSalvar) botaoSalvar.disabled = true;
-
-      try {
-        editarLegendaImagemSelecionada(legendaModal);
-        const legendaSelect = document.getElementById('frota-checklist-legenda');
-        if (legendaSelect) legendaSelect.value = proximaLegendaChecklist();
-        fecharModalChecklistImagem();
-        atualizarPreviewChecklist();
-        atualizarStatusChecklist();
-      } catch (err) {
-        mostrarFeedback(err.message || 'Falha ao alterar legenda da imagem.', 'erro', 'frota-checklist-feedback');
-      } finally {
-        if (botaoSalvar) botaoSalvar.disabled = false;
-      }
+    modal.querySelector('.frota-checklist-modal-refazer').addEventListener('click', () => {
+      const passo = fotosDoChecklist().find(f => f.chave === checklistModalSelecao);
+      fecharModalChecklistImagem();
+      if (passo) tirarFotosChecklist([passo]);
     });
 
-    modal.querySelector('.frota-checklist-modal-excluir')?.addEventListener('click', () => {
+    modal.querySelector('.frota-checklist-modal-excluir').addEventListener('click', () => {
       if (!confirm('Excluir esta imagem?')) return;
-      const botaoExcluir = modal.querySelector('.frota-checklist-modal-excluir');
-      if (botaoExcluir) botaoExcluir.disabled = true;
-
-      try {
-        excluirImagemChecklistSelecionada();
-      } catch (err) {
-        mostrarFeedback(err.message || 'Falha ao excluir imagem.', 'erro', 'frota-checklist-feedback');
-      } finally {
-        if (botaoExcluir) botaoExcluir.disabled = false;
-      }
+      delete checklistImagens[checklistModalSelecao];
+      fecharModalChecklistImagem();
+      atualizarPreviewChecklist();
     });
 
     document.addEventListener('keydown', (event) => {
@@ -1587,112 +1536,42 @@
     checklistModalSelecao = null;
   }
 
-  function abrirModalChecklistImagem(tipo, chave, indice) {
-    const modal = garantirModalChecklistImagem();
-    const img = modal.querySelector('.frota-checklist-modal-img');
-    const legendaSelect = modal.querySelector('#frota-checklist-modal-legenda');
-    const tipoEl = modal.querySelector('.frota-checklist-modal-tipo');
-    if (!modal || !img || !legendaSelect) return;
-
-    let foto = null;
-    let legenda = 'extra';
-
-    if (tipo === 'obrigatoria') {
-      foto = checklistImagens[chave] || null;
-      legenda = chave;
-    } else {
-      foto = checklistImagens.extras[indice] || null;
-      legenda = 'extra';
-    }
-
+  // chave: foto do checklist em preenchimento (pode refazer/excluir). Sem chave: só ver.
+  function abrirModalChecklistImagem(foto, legenda, chave = null) {
     if (!foto) return;
-
-    checklistModalSelecao = { tipo, chave, indice };
-    img.src = foto;
-    legendaSelect.value = legenda;
-    if (tipoEl) tipoEl.textContent = tipo === 'extra' ? `Extra ${Number(indice) + 1}` : legendaChecklistTexto(chave);
+    const modal = garantirModalChecklistImagem();
+    checklistModalSelecao = chave;
+    modal.querySelector('.frota-checklist-modal-img').src = foto;
+    modal.querySelector('.frota-checklist-modal-tipo').textContent = legenda;
+    // Só vendo, a legenda sairia por cima da marca d'água da foto.
+    modal.querySelector('.frota-checklist-modal-actions').style.display = chave ? '' : 'none';
     modal.classList.add('ativo');
     document.body.classList.add('frota-checklist-modal-aberto');
   }
 
-  function excluirImagemChecklistSelecionada() {
-    if (!checklistModalSelecao) return;
-
-    if (checklistModalSelecao.tipo === 'obrigatoria') {
-      checklistImagens[checklistModalSelecao.chave] = null;
-    } else if (typeof checklistModalSelecao.indice === 'number') {
-      checklistImagens.extras.splice(checklistModalSelecao.indice, 1);
-    }
-
-    const legendaSelect = document.getElementById('frota-checklist-legenda');
-    if (legendaSelect) legendaSelect.value = proximaLegendaChecklist();
-
-    fecharModalChecklistImagem();
-    atualizarPreviewChecklist();
-    atualizarStatusChecklist();
+  function cartaoFotoChecklist(legenda, foto, atributos) {
+    return `<button type="button" class="frota-checklist-preview-item${foto ? '' : ' vazia'}" ${atributos}><strong>${escapeHtml(legenda)}</strong><img src="${foto || '../IMG/Sem_imagem.png'}" alt="${escapeHtml(foto ? legenda : 'Sem foto')}"></button>`;
   }
 
-  function editarLegendaImagemSelecionada(novaLegenda) {
-    if (!checklistModalSelecao || !novaLegenda) return;
-
-    const origemTipo = checklistModalSelecao.tipo;
-    const origemChave = checklistModalSelecao.chave;
-    const origemIndice = checklistModalSelecao.indice;
-
-    let foto = null;
-    if (origemTipo === 'obrigatoria') {
-      foto = checklistImagens[origemChave] || null;
-    } else if (typeof origemIndice === 'number') {
-      foto = checklistImagens.extras[origemIndice] || null;
-    }
-
-    if (!foto) {
-      throw new Error('Imagem selecionada não foi encontrada.');
-    }
-
-    if (novaLegenda === 'extra') {
-      if (origemTipo === 'extra') return;
-      checklistImagens.extras.push(foto);
-      checklistImagens[origemChave] = null;
-      return;
-    }
-
-    if (origemTipo === 'obrigatoria' && origemChave === novaLegenda) {
-      return;
-    }
-
-    if (checklistImagens[novaLegenda]) {
-      throw new Error(`A legenda ${legendaChecklistTexto(novaLegenda)} já possui imagem. Exclua ou altere a imagem atual antes.`);
-    }
-
-    checklistImagens[novaLegenda] = foto;
-    if (origemTipo === 'obrigatoria') {
-      checklistImagens[origemChave] = null;
-    } else if (typeof origemIndice === 'number') {
-      checklistImagens.extras.splice(origemIndice, 1);
-    }
-  }
-
-  function montarLinksChecklist(item) {
-    const links = [];
-    if (item.foto_frente) links.push(`<a href="${item.foto_frente}" target="_blank" rel="noopener">Frente</a>`);
-    if (item.foto_traseira) links.push(`<a href="${item.foto_traseira}" target="_blank" rel="noopener">Traseira</a>`);
-    if (item.foto_lateral_esquerda) links.push(`<a href="${item.foto_lateral_esquerda}" target="_blank" rel="noopener">Lat. Esq.</a>`);
-    if (item.foto_lateral_direita) links.push(`<a href="${item.foto_lateral_direita}" target="_blank" rel="noopener">Lat. Dir.</a>`);
-    if (item.foto_painel) links.push(`<a href="${item.foto_painel}" target="_blank" rel="noopener">Painel</a>`);
-
-    const extras = parseFotosExtrasChecklist(item.fotos_extras);
-    extras.forEach((foto, idx) => {
-      links.push(`<a href="${foto}" target="_blank" rel="noopener">Extra ${idx + 1}</a>`);
-    });
-
-    if (item.imagem_foto) {
-      const legenda = legendaChecklistTexto(item.imagem_legenda);
-      links.push(`<a href="${item.imagem_foto}" target="_blank" rel="noopener">${escapeHtml(legenda)}</a>`);
-    }
-
-    if (!links.length) return '-';
-    return `<div class="frota-checklist-links">${links.join('')}</div>`;
+  // Fotos de um checklist já feito (buscadas só ao abrir a ficha).
+  function galeriaChecklist(item) {
+    if (!Number(item.total_fotos)) return '';
+    const caixa = document.createElement('div');
+    caixa.className = 'frota-checklist-preview-grid';
+    caixa.textContent = 'Carregando fotos...';
+    fetch(frotaApiUrl(`frota/checklists/${item.id}/fotos`), { headers: authHeaders() })
+      .then(async resp => {
+        const data = await resp.json();
+        if (!resp.ok || data.status !== 'ok') throw new Error(data.mensagem);
+        const fotos = (data.fotos || []).filter(f => /^data:image\//.test(f.foto || ''));
+        caixa.innerHTML = fotos.map((f, i) => cartaoFotoChecklist(f.legenda, escapeHtml(f.foto), `data-ver="${i}"`)).join('');
+        caixa.addEventListener('click', e => {
+          const f = fotos[Number(e.target.closest('[data-ver]')?.dataset.ver)];
+          if (f) abrirModalChecklistImagem(f.foto, f.legenda);
+        });
+      })
+      .catch(() => { caixa.textContent = 'Não foi possível carregar as fotos.'; });
+    return caixa;
   }
 
   function renderTabelaChecklist(lista) {
@@ -1716,7 +1595,7 @@
         <td>${escapeHtml(item.confirmacao_equipamentos || '-')}</td>
         <td>${escapeHtml(item.obs_equipamentos || '-')}</td>
         <td>${escapeHtml(item.obs || '-')}</td>
-        <td>${montarLinksChecklist(item)}</td>
+        <td>${Number(item.total_fotos) ? `${Number(item.total_fotos)} foto${Number(item.total_fotos) > 1 ? 's' : ''}` : '-'}</td>
       </tr>
     `);
 
@@ -1736,7 +1615,7 @@
           ['Equipamentos', item.confirmacao_equipamentos], ['Obs. dos equipamentos', item.obs_equipamentos, { largo: true }],
           ['Observações', item.obs, { largo: true }],
         ],
-        corpo: montarLinksChecklist(item),
+        corpo: galeriaChecklist(item),
       });
     });
   }
@@ -1758,62 +1637,23 @@
     }
   }
 
+  // Sem servidor o checklist não é dado como salvo: o formulário e as fotos
+  // continuam na tela para tentar de novo.
   async function salvarChecklist(payload) {
+    let resp;
     try {
-      const resp = await fetch(frotaApiUrl('frota/checklists'), {
+      resp = await fetch(frotaApiUrl('frota/checklists'), {
         method: 'POST',
         headers: authHeaders(true),
         body: JSON.stringify(payload),
       });
-
-      if (!resp.ok) {
-        const dataErro = await resp.json().catch(() => ({}));
-        throw new Error(dataErro.mensagem || 'Erro ao salvar checklist na API.');
-      }
-
-      return await resp.json();
     } catch (err) {
-      const lista = carregarChecklistsLocal();
-      const novo = {
-        ...payload,
-        id: Date.now(),
-        created_at: new Date().toISOString(),
-      };
-      lista.unshift(novo);
-      salvarChecklistsLocal(lista);
-      return { status: 'ok', checklist: novo, local: true };
+      throw new Error('Sem conexão. O checklist não foi salvo; as fotos continuam aqui para tentar de novo.');
     }
-  }
-
-  function obterArquivoChecklist() {
-    const input = document.getElementById('frota-checklist-foto');
-    const file = input?.files?.[0];
-    if (!file) throw new Error('Anexe uma imagem do checklist.');
-    if (file.size > 6 * 1024 * 1024) throw new Error('A imagem do checklist deve ter no máximo 6MB.');
-    return file;
-  }
-
-  async function adicionarImagemChecklistAtual() {
-    const legendaSelect = document.getElementById('frota-checklist-legenda');
-    const fotoInput = document.getElementById('frota-checklist-foto');
-    if (!legendaSelect || !fotoInput || !fotoInput.files?.[0]) return;
-
-    const legendaAtual = legendaSelect.value;
-    if (!legendaAtual) throw new Error('Selecione a legenda da imagem antes de anexar o arquivo.');
-
-    const arquivo = obterArquivoChecklist();
-    const foto = await arquivoParaDataUrl(arquivo);
-
-    if (legendaAtual === 'extra') {
-      checklistImagens.extras.push(foto);
-    } else {
-      checklistImagens[legendaAtual] = foto;
-    }
-
-    fotoInput.value = '';
-    legendaSelect.value = proximaLegendaChecklist();
-    atualizarPreviewChecklist();
-    atualizarStatusChecklist();
+    const data = await resp.json().catch(() => ({}));
+    if (resp.status === 413) throw new Error('As fotos passaram do tamanho permitido. Exclua alguma foto extra e tente de novo.');
+    if (!resp.ok || data.status !== 'ok') throw new Error(data.mensagem || 'Não foi possível salvar o checklist.');
+    return data;
   }
 
   async function coletarFormularioChecklist() {
@@ -1840,9 +1680,9 @@
       throw new Error('Descreva a observação dos equipamentos/ferramentas que não estão conforme.');
     }
 
-    if (CHECKLIST_ETAPAS.some(etapa => !checklistImagens[etapa])) {
-      throw new Error('Complete as imagens obrigatórias do checklist: frente, traseira, laterais e painel.');
-    }
+    const fotos = fotosDoChecklist();
+    const faltando = fotos.filter(f => f.obrigatoria && !checklistImagens[f.chave]).map(f => f.legenda);
+    if (faltando.length) throw new Error('Falta tirar: ' + faltando.join(', ') + '.');
 
     return {
       placa,
@@ -1858,7 +1698,7 @@
       foto_lateral_esquerda: checklistImagens.lateral_esquerda,
       foto_lateral_direita: checklistImagens.lateral_direita,
       foto_painel: checklistImagens.painel,
-      fotos_extras: checklistImagens.extras,
+      fotos_extras: fotos.filter(f => f.chave.includes(':')).map(f => ({ legenda: f.legenda, foto: checklistImagens[f.chave] })),
       obs,
     };
   }
@@ -1868,33 +1708,25 @@
     if (form) form.reset();
     resetChecklistImagens();
     fecharModalChecklistImagem();
-    const legendaSelect = document.getElementById('frota-checklist-legenda');
-    if (legendaSelect) legendaSelect.value = 'frente';
+    atualizarInfoChecklistVeiculo('');
+    atualizarVisibilidadeObsChecklist();
     preencherMotoristaChecklist();
     atualizarPreviewChecklist();
-    atualizarStatusChecklist();
   }
 
   function atualizarPreviewChecklist() {
     const previewGrid = document.getElementById('frota-checklist-preview-grid');
     if (!previewGrid) return;
 
-    const itens = obterItensPreviewChecklist().map(item => {
-      const attrs = item.tipo === 'obrigatoria'
-        ? `data-preview-tipo="obrigatoria" data-preview-chave="${item.chave}"`
-        : `data-preview-tipo="extra" data-preview-indice="${item.indice}"`;
-
-      return `<div class="frota-checklist-preview-item" ${attrs}><strong>${escapeHtml(item.legenda)}</strong><img src="${item.foto}" alt="${escapeHtml(item.legenda)}"></div>`;
-    });
-
-    if (!itens.length) {
-      previewGrid.innerHTML = '';
-      previewGrid.style.display = 'none';
-      return;
+    const fotos = fotosDoChecklist();
+    previewGrid.innerHTML = fotos
+      .map(f => cartaoFotoChecklist(f.legenda, checklistImagens[f.chave], `data-foto="${escapeHtml(f.chave)}"`)).join('');
+    const botao = document.getElementById('frota-checklist-tirar');
+    if (botao) {
+      const faltam = fotos.filter(f => f.obrigatoria && !checklistImagens[f.chave]).length;
+      const total = fotos.filter(f => f.obrigatoria).length;
+      botao.textContent = !faltam ? 'Tirar foto extra' : faltam === total ? 'Tirar fotos' : `Continuar (faltam ${faltam})`;
     }
-
-    previewGrid.innerHTML = itens.join('');
-    previewGrid.style.display = 'grid';
   }
 
   function inicializarAbas() {
@@ -2094,22 +1926,10 @@
       });
     }
 
-    const checklistFotoInput = document.getElementById('frota-checklist-foto');
-    if (checklistFotoInput) {
-      checklistFotoInput.addEventListener('change', async () => {
-        try {
-          await adicionarImagemChecklistAtual();
-        } catch (err) {
-          mostrarFeedback(err.message || 'Falha ao adicionar imagem do checklist.', 'erro', 'frota-checklist-feedback');
-        }
-      });
-    }
-
-    const checklistLegendaSelect = document.getElementById('frota-checklist-legenda');
-    if (checklistLegendaSelect) {
-      checklistLegendaSelect.value = 'frente';
-      checklistLegendaSelect.addEventListener('change', atualizarStatusChecklist);
-    }
+    document.getElementById('frota-checklist-tirar')?.addEventListener('click', () => {
+      const faltam = fotosDoChecklist().filter(f => f.obrigatoria && !checklistImagens[f.chave]);
+      tirarFotosChecklist(faltam.length ? faltam : [{ chave: 'extra:' + (++checklistExtras), legenda: 'Foto extra' }]);
+    });
 
     const checklistConfItens = document.getElementById('frota-checklist-conf-itens');
     if (checklistConfItens) {
@@ -2124,6 +1944,14 @@
     const checklistPlacaSelect = document.getElementById('frota-checklist-placa');
     if (checklistPlacaSelect) {
       checklistPlacaSelect.addEventListener('change', () => {
+        // As fotos levam a placa gravada: não servem para outro veículo.
+        if (Object.keys(checklistImagens).length && formatPlaca(checklistPlacaSelect.value) !== checklistPlacaFotos) {
+          if (!confirm(`As fotos já tiradas são do veículo ${checklistPlacaFotos} e serão descartadas. Trocar de veículo?`)) {
+            checklistPlacaSelect.value = checklistPlacaFotos;
+            return;
+          }
+          resetChecklistImagens();
+        }
         atualizarInfoChecklistVeiculo(checklistPlacaSelect.value);
         preencherKmChecklistPorPlaca(checklistPlacaSelect.value);
       });
@@ -2142,20 +1970,14 @@
         const card = e.target.closest('.frota-checklist-preview-item');
         if (!card) return;
 
-        const tipo = card.getAttribute('data-preview-tipo');
-        if (tipo === 'obrigatoria') {
-          abrirModalChecklistImagem('obrigatoria', card.getAttribute('data-preview-chave'), null);
-          return;
-        }
-
-        const indice = Number(card.getAttribute('data-preview-indice'));
-        if (tipo === 'extra' && Number.isFinite(indice)) {
-          abrirModalChecklistImagem('extra', null, indice);
-        }
+        const passo = fotosDoChecklist().find(f => f.chave === card.dataset.foto);
+        if (!passo) return;
+        if (checklistImagens[passo.chave]) abrirModalChecklistImagem(checklistImagens[passo.chave], passo.legenda, passo.chave);
+        else tirarFotosChecklist([passo]);
       });
     }
 
-    atualizarStatusChecklist();
+    atualizarPreviewChecklist();
 
     const btnChecklistLimpar = document.getElementById('frota-checklist-limpar');
     if (btnChecklistLimpar) {
@@ -2164,23 +1986,24 @@
 
     const formChecklist = document.getElementById('frota-checklist-form');
     if (formChecklist) {
+      const botaoSalvar = formChecklist.querySelector('[type="submit"]');
       formChecklist.addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (botaoSalvar.disabled) return;
         try {
           const payload = await coletarFormularioChecklist();
-          const result = await salvarChecklist(payload);
+          botaoSalvar.disabled = true;
+          await salvarChecklist(payload);
           const listaChecklist = await listarChecklists();
           renderTabelaChecklist(listaChecklist);
           renderGestaoVeiculos();
           limparFormularioChecklist();
 
-          if (result.local) {
-            mostrarFeedback('Checklist salvo no modo local (sem API).', 'ok', 'frota-checklist-feedback');
-          } else {
-            mostrarFeedback('Checklist registrado com sucesso.', 'ok', 'frota-checklist-feedback');
-          }
+          mostrarFeedback('Checklist registrado com sucesso.', 'ok', 'frota-checklist-feedback');
         } catch (err) {
           mostrarFeedback(err.message || 'Falha ao salvar checklist.', 'erro', 'frota-checklist-feedback');
+        } finally {
+          botaoSalvar.disabled = false;
         }
       });
     }
