@@ -1926,18 +1926,19 @@ document.addEventListener('DOMContentLoaded', function () {
   };
   window.ContratoPadrao = ContratoPadrao;
 
-  // Seletor de contrato no topo de todas as páginas. A escolha vale para o
+  // Seletor de contrato no painel lateral direito, logo abaixo da logo, em
+  // todas as páginas. A escolha vale para o
   // sistema inteiro: config.js manda o contrato em cada consulta e o servidor
   // mostra só os dados dele (e os sem contrato). Trocar recarrega a página
   // para todas as abas e seletores seguirem o mesmo contrato.
-  async function montarContratoTopo() {
-    const lugar = document.querySelector('.top-bar .top-bar-left');
-    if (!lugar || lugar.querySelector('.topo-contrato') || !localStorage.getItem('token')) return;
+  async function montarContratoPainel() {
+    const lugar = document.querySelector('.sidebar-right');
+    if (!lugar || lugar.querySelector('.lateral-contrato') || !localStorage.getItem('token')) return;
     const contratos = await obterContratosCache();
     if (!contratos.length) return;
     const rotulo = document.createElement('label');
-    rotulo.className = 'painel-contrato topo-contrato';
-    rotulo.innerHTML = '<span>Contrato:</span><select aria-label="Contrato"></select>';
+    rotulo.className = 'lateral-contrato';
+    rotulo.innerHTML = '<span>Contrato</span><select aria-label="Contrato"></select>';
     const select = rotulo.querySelector('select');
     select.innerHTML = ContratoPadrao.opcoes(contratos, c => c.id, c => c.nome);
     ContratoPadrao.aplicar(select);
@@ -1952,12 +1953,12 @@ document.addEventListener('DOMContentLoaded', function () {
       ContratoPadrao.guardar(o && o.value ? o.value : '', o && o.value ? o.textContent : '');
       location.reload();
     });
-    // Outro seletor da página trocou o contrato: o do topo acompanha.
+    // Outro seletor da página trocou o contrato: o do painel acompanha.
     document.addEventListener('kernel:contrato-padrao', () => ContratoPadrao.aplicar(select));
-    lugar.appendChild(rotulo);
+    lugar.insertBefore(rotulo, lugar.querySelector('#sidebar-content'));
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montarContratoTopo);
-  else montarContratoTopo();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montarContratoPainel);
+  else montarContratoPainel();
 
   //------------------------------------------- coordenadas do link do mapa
   // Formulário de base: ao colar o link do Google Maps, preenche latitude e

@@ -206,7 +206,7 @@
     const blocos = (spec && spec.blocos) || [];
 
     // Sem a legenda geral "Contexto Operacional" nem o nome do contrato (já
-    // escolhido no topo da página): só os títulos que dizem o que está
+    // escolhido no seletor acima): só os títulos que dizem o que está
     // aparecendo ("Registro selecionado", "Antes de salvar").
     let html = cabecalho(spec && spec.titulo);
 

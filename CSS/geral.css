@@ -3755,16 +3755,10 @@ html.sem-clima .clima-palco .clima-face.logo { opacity: 1; transform: none; poin
 .blocos-lista { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .blocos-lista .bloco-tag { font-size: 12px; padding: 2px 7px; }
 
-/* Seletor de contrato no topo (geral.js › montarContratoTopo): mesmo select
-   dos filtros de contrato, compacto para a barra escura. */
-.top-bar .top-bar-left:has(.topo-contrato) { display: flex; align-items: center; }
-.top-bar .topo-contrato { display: flex; align-items: center; gap: 8px; margin-left: 18px; font-size: 13px; color: #d1d5db; white-space: nowrap; }
-.top-bar .topo-contrato select { min-width: 170px; max-width: 240px; padding: 6px 10px; min-height: 34px; border: 1px solid #4b5563; border-radius: 8px; background: #fff; color: #111827; font-size: 13px; font-weight: 600; }
-.top-bar .topo-contrato select:disabled { opacity: 1; background: #f3f4f6; cursor: default; }
-/* Celular: a marca ocupa o centro da barra; o contrato segue a escolha feita. */
-@media (max-width: 768px) { .top-bar .topo-contrato { display: none; } }
-@media (max-width: 900px) {
-  .top-bar .topo-contrato { margin-left: 10px; }
-  .top-bar .topo-contrato span { display: none; }
-  .top-bar .topo-contrato select { min-width: 0; max-width: 150px; }
-}
+/* Seletor de contrato no painel lateral direito, abaixo da logo (geral.js ›
+   montarContratoPainel): rótulo igual aos títulos do resumo. No celular o
+   painel não aparece e as telas seguem a escolha já feita. */
+.sidebar-right .lateral-contrato { display: block; width: 95%; margin: 0 auto 4px; }
+.sidebar-right .lateral-contrato span { display: block; padding: 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #9ca3af; }
+.sidebar-right .lateral-contrato select { width: 100%; min-height: 38px; padding: 8px 10px; box-sizing: border-box; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; color: #111827; font-size: 14px; font-weight: 600; }
+.sidebar-right .lateral-contrato select:disabled { opacity: 1; background: #f3f4f6; cursor: default; }

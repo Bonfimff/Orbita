@@ -169,7 +169,7 @@
     const ehLogin = /\/login(\?|$)/.test(url.split('#')[0]);
 
     if (ehApi && typeof input === 'string' && !ehLogin && String((init.method || 'GET')).toUpperCase() === 'GET') {
-      // Contrato escolhido no topo (geral.js): o servidor restringe as listas a ele.
+      // Contrato escolhido no painel lateral (geral.js): o servidor restringe as listas a ele.
       let escolha = null;
       try { escolha = JSON.parse(localStorage.getItem('kernel_contrato_atual') || 'null'); } catch (e) { /* segue */ }
       if (escolha && escolha.nome && !escolha.todos && !/[?&]_contrato=/.test(input)) {
