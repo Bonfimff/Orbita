@@ -89,10 +89,14 @@
   function base(latlng, opcoes) {
     const o = Object.assign({}, opcoes || {});
     const situacao = situacaoDe(o.situacao);
+    // Agrupamentos da base: buscar o nome de um deles mostra só as bases do grupo.
+    const grupos = Array.isArray(o.agrupamentos) ? o.agrupamentos.map(String) : [];
     delete o.situacao;
+    delete o.agrupamentos;
     const m = L.marker(latlng, Object.assign({ icon: iconeBase(1, situacao) }, o));
     m._miTipo = 'base';
     m._miSituacao = situacao;
+    m._miGrupos = grupos;
     return m;
   }
 
@@ -417,12 +421,33 @@
     return marcador;
   }
 
-  // Fora do filtro (tipo desmarcado ou de outro contrato)?
+  // Fora do filtro (tipo desmarcado, de outro contrato ou fora do agrupamento buscado)?
   function filtrado(mapa, m) {
+    if (foraDoContrato(mapa, m)) return true;
+    // Agrupamento buscado: só as bases dele (veículos não são afetados).
+    const g = mapa._miGrupo;
+    return !!g && m._miTipo === 'base' && !(m._miGrupos || []).some((n) => sem(n) === g);
+  }
+
+  function foraDoContrato(mapa, m) {
     if ((mapa._miOcultos || {})[m._miTipo]) return true;
     const c = mapa._miContrato;
     // Sem contrato (geral) aparece em qualquer contrato.
     return !!c && (m._miContratos || []).length > 0 && !m._miContratos.includes(c);
+  }
+
+  // Agrupamentos das bases visíveis (sem o filtro de agrupamento): chave sem acento -> {nome, total}.
+  function gruposDoMapa(mapa) {
+    const grupos = {};
+    mapa._mi.forEach((m) => {
+      if (m._miTipo !== 'base' || !mapa.hasLayer(m) || foraDoContrato(mapa, m)) return;
+      (m._miGrupos || []).forEach((n) => {
+        const k = sem(n);
+        if (!grupos[k]) grupos[k] = { nome: n, total: 0 };
+        grupos[k].total += 1;
+      });
+    });
+    return grupos;
   }
 
   // Centraliza mostrando todas as bases visíveis; sem bases, tudo o que estiver visível.
@@ -544,7 +569,7 @@
           const recolhido = box.classList.contains('mi-recolhido');
           abrir.innerHTML = recolhido ? ICONE_FILTRO : ICONE_FECHAR;
           abrir.setAttribute('aria-expanded', String(!recolhido));
-          const filtrando = !!mapa._miContrato || Object.values(mapa._miOcultos || {}).some(Boolean);
+          const filtrando = !!mapa._miContrato || !!mapa._miGrupo || Object.values(mapa._miOcultos || {}).some(Boolean);
           abrir.classList.toggle('mi-filtrando', filtrando);
         };
         abrir.addEventListener('click', () => {
@@ -562,12 +587,40 @@
           // Celular: recolhe a caixa para o mapa aparecer inteiro.
           if (celular) { box.classList.add('mi-recolhido'); marcarAbrir(); }
         };
+        // Texto igual ao nome de um agrupamento: o mapa mostra só as bases dele.
+        const aplicarGrupo = (chave) => {
+          if ((mapa._miGrupo || '') === chave) return;
+          mapa._miGrupo = chave;
+          mapa._mi.forEach((m) => { if (mapa.hasLayer(m) && !filtrado(mapa, m)) mostrar(m, true); });
+          ajustar(mapa);
+          enquadrar(mapa);
+          marcarAbrir();
+        };
         const buscar = () => {
           const q = sem(input.value.trim());
+          const grupos = gruposDoMapa(mapa);
+          aplicarGrupo(q && grupos[q] ? q : '');
           if (!q) { res.hidden = true; res.innerHTML = ''; return; }
-          const achados = mapa._mi.filter((m) => mapa.hasLayer(m) && !filtrado(mapa, m) && sem(nomeDe(m)).includes(q)).slice(0, 8);
+          // Agrupamento achado: lista as bases dele; senão, o que tiver o texto no nome.
+          const achados = mapa._mi.filter((m) => mapa.hasLayer(m) && !filtrado(mapa, m)
+            && (grupos[q] ? m._miTipo === 'base' : sem(nomeDe(m)).includes(q))).slice(0, 8);
           res.innerHTML = '';
-          if (!achados.length) res.innerHTML = '<div class="mi-vazio">Nada encontrado</div>';
+          // Agrupamentos que batem com o texto vêm primeiro; o clique filtra o mapa.
+          const gruposAchados = grupos[q] ? [] : Object.keys(grupos).filter((k) => k.includes(q)).slice(0, 4);
+          gruposAchados.forEach((k) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = '🏷️ ' + grupos[k].nome + ' · ' + grupos[k].total + (grupos[k].total === 1 ? ' base' : ' bases');
+            b.addEventListener('click', () => { input.value = grupos[k].nome; buscar(); });
+            res.appendChild(b);
+          });
+          if (grupos[q]) {
+            const aviso = document.createElement('div');
+            aviso.className = 'mi-vazio';
+            aviso.textContent = 'Agrupamento ' + grupos[q].nome + ': ' + grupos[q].total + (grupos[q].total === 1 ? ' base' : ' bases');
+            res.appendChild(aviso);
+          }
+          if (!achados.length && !gruposAchados.length && !grupos[q]) res.innerHTML = '<div class="mi-vazio">Nada encontrado</div>';
           achados.forEach((m) => {
             const b = document.createElement('button');
             b.type = 'button';

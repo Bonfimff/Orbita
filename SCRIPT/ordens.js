@@ -399,7 +399,7 @@ async function renderizarMapaBasesGerenciamento() {
   basesValidas.forEach(({ base, posicao }) => {
     const id = String(base.id || '').trim() || 'Base';
     const enderecoExibicao = construirEnderecoMapaBase(base) || construirLocalizacaoBase(base);
-    const marcador = window.MapaIcones.base([posicao.lat, posicao.lng], { situacao: base.situacao }).addTo(basesMapaLeafletCamada);
+    const marcador = window.MapaIcones.base([posicao.lat, posicao.lng], { situacao: base.situacao, agrupamentos: base.agrupamentos }).addTo(basesMapaLeafletCamada);
     window.MapaIcones.contratos(marcador, base.contratos);
     window.MapaIcones.registrar(basesMapaLeaflet, marcador);
     const situacaoBase = window.MapaIcones.textoSituacao(base.situacao, base.obs, escapeHtml);
@@ -2308,6 +2308,7 @@ async function cadastrarBase(event) {
   const latitude = document.getElementById('base-latitude')?.value || '';
   const longitude = document.getElementById('base-longitude')?.value || '';
   const ativo = document.getElementById('base-ativo')?.checked ? 1 : 0;
+  const agrupamentos = window.CampoBlocos ? window.CampoBlocos.valores(document.getElementById('base-agrupamentos')) : [];
 
   if (!id || !endereco || !linkLocalizacao || latitude === '' || longitude === '') {
     alert('Preencha os campos obrigatórios: ID da base, endereço, link do mapa, latitude e longitude.');
@@ -2329,6 +2330,7 @@ async function cadastrarBase(event) {
         latitude: Number(latitude),
         longitude: Number(longitude),
         ativo,
+        agrupamentos,
         materiais: materiaisBasesAdicionados.slice(),
       }),
     });
@@ -2347,6 +2349,7 @@ async function cadastrarBase(event) {
 
   const formBases = document.getElementById('form-bases');
   if (formBases) formBases.reset();
+  window.CampoBlocos?.definir(document.getElementById('base-agrupamentos'), []);
   window.popularChecklistContratos(document.getElementById('base-contratos-lista'), []);
 
   const listaMateriaisBases = document.getElementById('base-materiais-lista');
@@ -2371,6 +2374,7 @@ function limparCadastroBases() {
 
   const formBases = document.getElementById('form-bases');
   if (formBases) formBases.reset();
+  window.CampoBlocos?.definir(document.getElementById('base-agrupamentos'), []);
   window.popularChecklistContratos(document.getElementById('base-contratos-lista'), []);
 
   const listaMateriaisBases = document.getElementById('base-materiais-lista');
@@ -4124,10 +4128,10 @@ function renderTabelaBases() {
   // Base sem contrato (Geral) aparece em qualquer contrato.
   const contrato = document.getElementById('bases-contrato')?.value || '';
   const lista = basesTabelaCache.filter(b => (!contrato || !(b.contratos || []).length || b.contratos.includes(contrato))
-    && (!busca || [b.id, b.endereco, b.complemento, (b.contratos || []).join(' ')]
+    && (!busca || [b.id, b.endereco, b.complemento, (b.contratos || []).join(' '), (b.agrupamentos || []).join(' ')]
     .some(c => String(c || '').toLowerCase().includes(busca))));
   if (!lista.length) {
-    tbody.innerHTML = `<tr><td colspan="5" class="cronograma-vazio">${basesTabelaCache.length ? 'Nenhuma base com essa busca.' : 'Nenhuma base cadastrada. Use "Cadastrar base".'}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" class="cronograma-vazio">${basesTabelaCache.length ? 'Nenhuma base com essa busca.' : 'Nenhuma base cadastrada. Use "Cadastrar base".'}</td></tr>`;
     return;
   }
   tbody.innerHTML = lista.map(b => `
@@ -4135,6 +4139,7 @@ function renderTabelaBases() {
       <td><strong>${escapeHtml(b.id)}</strong></td>
       <td>${escapeHtml([b.endereco, b.complemento].filter(Boolean).join(' · '))}</td>
       <td>${(b.contratos || []).length ? (b.contratos || []).map(c => `<span class="os-tag">${escapeHtml(c)}</span>`).join(' ') : '<span class="os-texto-suave">Geral</span>'}</td>
+      <td>${(window.CampoBlocos && window.CampoBlocos.exibir(b.agrupamentos)) || '-'}</td>
       <td>${(b.materiais || []).length}</td>
       <td>${linkMapaBase(b) ? `<a class="link-mapa" href="${escapeHtml(linkMapaBase(b))}" target="_blank" rel="noopener">Abrir mapa</a>` : '-'}</td>
     </tr>`).join('');
@@ -4149,6 +4154,7 @@ function abrirDetalheBase(id) {
     codigo: b.id, nome: b.nome, endereco: b.endereco, complemento: b.complemento,
     contratos: b.contratos || [], latitude: b.latitude, longitude: b.longitude,
     link: b.link_localizacao, observacao: b.obs, materiais: b.materiais || [],
+    agrupamentos: b.agrupamentos || [],
   }, {
     acoes: [
       { rotulo: 'Editar', permissao: 'os_bases:editar', aoClicar: () => {
@@ -4192,6 +4198,7 @@ function preencherFormularioBase(b) {
   definir('base-longitude', b.longitude);
   const ativo = document.getElementById('base-ativo');
   if (ativo) ativo.checked = b.ativo !== 0;
+  window.CampoBlocos?.definir(document.getElementById('base-agrupamentos'), b.agrupamentos || []);
   window.popularChecklistContratos(document.getElementById('base-contratos-lista'), b.contratos || []);
   materiaisBasesAdicionados = (b.materiais || []).map(m => ({ ...m }));
   renderizarBaseMateriaisLista();

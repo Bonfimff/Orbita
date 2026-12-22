@@ -1980,6 +1980,100 @@ document.addEventListener('DOMContentLoaded', function () {
   window.CoordenadasDoLink = CoordenadasDoLink;
 })();
 
+//======================================================================================================
+// CAMPO DE BLOCOS (agrupamentos da base): digita o texto e, ao pôr vírgula
+// (ou Enter), ele vira um bloco azul. O × do bloco o remove; Backspace com o
+// campo vazio remove o último. Uso:
+//   CampoBlocos.html(id, valores)   -> HTML do campo (formulário)
+//   CampoBlocos.valores(elemento)   -> lista de textos (inclui o que ficou digitado)
+//   CampoBlocos.definir(elemento, valores)
+//   CampoBlocos.exibir(valores)     -> blocos só para leitura (tabelas e fichas)
+//======================================================================================================
+(function () {
+  'use strict';
+  const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const limpar = (t) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  const bloco = (v) => '<span class="bloco-tag" data-valor="' + esc(v) + '">' + esc(v)
+    + '<button type="button" class="bloco-tag-remover" aria-label="Remover ' + esc(v) + '">×</button></span>';
+
+  function lista(campo) {
+    return Array.from(campo.querySelectorAll('.bloco-tag')).map((b) => b.dataset.valor);
+  }
+  function adicionar(campo, textos) {
+    const entrada = campo.querySelector('.campo-blocos-input');
+    const atuais = lista(campo).map((v) => v.toLowerCase());
+    textos.map(limpar).filter(Boolean).forEach((v) => {
+      if (atuais.includes(v.toLowerCase()) || atuais.length >= 30) return;
+      atuais.push(v.toLowerCase());
+      entrada.insertAdjacentHTML('beforebegin', bloco(v));
+    });
+  }
+
+  const CampoBlocos = {
+    html(id, valores, placeholder) {
+      return '<div class="campo-blocos" id="' + esc(id) + '">'
+        + (valores || []).map(limpar).filter(Boolean).map(bloco).join('')
+        + '<input type="text" class="campo-blocos-input" maxlength="40" autocomplete="off" placeholder="'
+        + esc(placeholder || 'Digite e use vírgula') + '"></div>';
+    },
+    valores(campo) {
+      if (!campo) return [];
+      const pendente = limpar(campo.querySelector('.campo-blocos-input')?.value);
+      const saida = lista(campo);
+      if (pendente && !saida.some((v) => v.toLowerCase() === pendente.toLowerCase())) saida.push(pendente);
+      return saida;
+    },
+    definir(campo, valores) {
+      if (!campo) return;
+      campo.querySelectorAll('.bloco-tag').forEach((b) => b.remove());
+      const entrada = campo.querySelector('.campo-blocos-input');
+      if (entrada) entrada.value = '';
+      adicionar(campo, Array.isArray(valores) ? valores : []);
+    },
+    exibir(valores) {
+      return (valores || []).length
+        ? '<span class="blocos-lista">' + valores.map((v) => '<span class="bloco-tag">' + esc(v) + '</span>').join('') + '</span>'
+        : '';
+    },
+  };
+
+  // Eventos por delegação: vale para campos montados depois (formulários dinâmicos).
+  document.addEventListener('input', (e) => {
+    const entrada = e.target;
+    if (!entrada.classList || !entrada.classList.contains('campo-blocos-input') || !entrada.value.includes(',')) return;
+    const partes = entrada.value.split(',');
+    entrada.value = partes.pop();
+    adicionar(entrada.closest('.campo-blocos'), partes);
+  });
+  document.addEventListener('keydown', (e) => {
+    const entrada = e.target;
+    if (!entrada.classList || !entrada.classList.contains('campo-blocos-input')) return;
+    const campo = entrada.closest('.campo-blocos');
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      adicionar(campo, [entrada.value]);
+      entrada.value = '';
+    } else if (e.key === 'Backspace' && !entrada.value) {
+      const ultimo = campo.querySelectorAll('.bloco-tag');
+      if (ultimo.length) ultimo[ultimo.length - 1].remove();
+    }
+  });
+  document.addEventListener('focusout', (e) => {
+    const entrada = e.target;
+    if (!entrada.classList || !entrada.classList.contains('campo-blocos-input') || !entrada.value.trim()) return;
+    adicionar(entrada.closest('.campo-blocos'), [entrada.value]);
+    entrada.value = '';
+  });
+  document.addEventListener('click', (e) => {
+    const remover = e.target.closest && e.target.closest('.bloco-tag-remover');
+    if (remover) { remover.closest('.bloco-tag').remove(); return; }
+    const campo = e.target.closest && e.target.closest('.campo-blocos');
+    if (campo && e.target === campo) campo.querySelector('.campo-blocos-input')?.focus();
+  });
+
+  window.CampoBlocos = CampoBlocos;
+})();
+
 
 //======================================================================================================
 // MÓDULO: Troca de abas padrão (opt-in)

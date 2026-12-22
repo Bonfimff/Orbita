@@ -80,6 +80,9 @@
         + (marcados.includes(String(o.valor)) ? ' checked' : '') + '> <span>' + escapar(o.texto) + '</span></label>').join('');
       controle = '<div id="' + id + '" class="cad-checklist" role="group">'
         + (itens || '<small>' + escapar(campo.vazio || 'Nenhuma opção disponível.') + '</small>') + '</div>';
+    } else if (campo.tipo === 'blocos') {
+      // Texto vira bloco ao pôr vírgula (geral.js › CampoBlocos).
+      controle = window.CampoBlocos.html(id, Array.isArray(valor) ? valor : [], campo.placeholder);
     } else if (campo.tipo === 'textarea') {
       controle = '<textarea id="' + id + '" rows="3" maxlength="' + (campo.max || 500) + '">'
         + escapar(valor ?? '') + '</textarea>';
@@ -112,6 +115,8 @@
       } else if (campo.tipo === 'checklist') {
         dados[campo.nome] = Array.from(controle.querySelectorAll('input[type="checkbox"]:checked'))
           .map((c) => (campo.numerico ? Number(c.dataset.valor) : c.dataset.valor));
+      } else if (campo.tipo === 'blocos') {
+        dados[campo.nome] = window.CampoBlocos.valores(controle);
       } else if (campo.tipo === 'number') {
         dados[campo.nome] = controle.value === '' ? null : Number(controle.value);
       } else {

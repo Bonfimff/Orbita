@@ -52,6 +52,8 @@
         placeholder: 'https://maps.app.goo.gl/...' },
       { nome: 'latitude', rotulo: 'Latitude', tipo: 'number', obrigatorio: true },
       { nome: 'longitude', rotulo: 'Longitude', tipo: 'number', obrigatorio: true },
+      { nome: 'agrupamentos', rotulo: 'Agrupamento(s)', tipo: 'blocos', largo: true,
+        ajuda: 'Digite o nome do grupo e use vírgula para separar. No mapa, buscar pelo agrupamento mostra só as bases dele.' },
       { nome: 'contratos_ids', rotulo: 'Contratos', tipo: 'checklist', obrigatorio: true,
         numerico: true, largo: true,
         opcoes: contratos.map((c) => ({ valor: c.id, texto: c.nome })),

@@ -42,7 +42,7 @@
   }
 
   function linhaCarregando(texto) {
-    return '<tr><td colspan="7" style="padding:0.75rem;">' + escapar(texto) + '</td></tr>';
+    return '<tr><td colspan="8" style="padding:0.75rem;">' + escapar(texto) + '</td></tr>';
   }
 
   // Seletor de contrato (regra do geral.js: começa num contrato; "Todos os
@@ -90,6 +90,7 @@
           <td>${escapar(b.endereco || '-')}</td>
           <td>${escapar(b.regiao || '-')}</td>
           <td>${escapar(nomesContratos(b))}</td>
+          <td>${(window.CampoBlocos && window.CampoBlocos.exibir(b.agrupamentos)) || '-'}</td>
           <td>${mapaDe(b) ? `<a class="link-mapa" href="${escapar(mapaDe(b))}" target="_blank" rel="noopener">Abrir mapa</a>` : '-'}</td>
           <td>${Number(b.total_ocorrencias || 0)}</td>
           <td>${b.ativo ? 'Ativa' : 'Inativa'}</td>
@@ -108,6 +109,7 @@
       regiao: b.regiao, contratos: nomesContratos(b) === '-' ? [] : nomesContratos(b).split(', '),
       latitude: b.latitude, longitude: b.longitude, link: b.link_localizacao,
       observacao: b.observacao, materiais: b.materiais, ativo: !!b.ativo,
+      agrupamentos: b.agrupamentos || [],
       chamados: Number(b.total_ocorrencias || 0), ultimaOcorrencia: b.ultima_ocorrencia,
     }, {
       acoes: [{ rotulo: 'Editar', href: 'cadastros.html#base-' + b.id }],
