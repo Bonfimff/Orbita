@@ -69,7 +69,7 @@
 
   const LIXEIRA = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M10 11v6M14 11v6M7 7l1 12h8l1-12M9 7V4h6v3"/></svg>';
   const botaoRemover = (id) => '<button type="button" class="btn-secundario btn-sm os-op-mat-estornar" data-id="' + id
-    + '" aria-label="Remover material" title="Remove o lançamento; a quantidade fica pendente de devolução no Estoque">'
+    + '" aria-label="Remover material" title="Remover lançamento">'
     + LIXEIRA + '</button>';
 
   // Itens mostrados na tela, para a janela de conferência.
@@ -207,13 +207,13 @@
       botao.addEventListener('click', async () => {
         const sim = await window.perguntarOS({
           titulo: 'Remover este material da O.S.?',
-          texto: 'A quantidade fica pendente de devolução no Estoque.',
+          texto: 'O lançamento é desfeito e a quantidade volta ao saldo do Estoque.',
           sim: 'Remover', nao: 'Voltar',
         });
         if (!sim) return;
         try {
           await chamar('POST', '/ordens/materiais/' + botao.dataset.id + '/estornar', {});
-          feedback('Material removido. Devolução pendente no Estoque.', 'ok');
+          feedback('Material removido.', 'ok');
           await recarregar();
         } catch (erro) {
           feedback(erro.message, 'erro');
@@ -319,7 +319,7 @@
   }
 
   // Itens que vão para devolução ao finalizar: sobra do despacho (com o
-  // usado da tela) + peças removidas que ainda estão pendentes.
+  // usado da tela) + devoluções antigas que ainda estão pendentes.
   function itensADevolver() {
     const total = new Map();
     const somar = (nome, qtd, unidade) => {
