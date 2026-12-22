@@ -214,11 +214,12 @@
       </div>
 
       <div id="bases-vista-equipamentos">
-        <div class="os-lista-filtros eqi-filtros">
+        <div class="rel-feedback" id="eqi-feedback" hidden></div>
+        <div class="cad-linha">
           <input type="search" id="eqi-busca" placeholder="Buscar por código, nome, série ou patrimônio">
           <select id="eqi-tipo"><option value="">Todos os tipos</option></select>
           <select id="eqi-local"><option value="">Todas as bases</option></select>
-          <button type="button" class="btn-primario" id="eqi-cadastrar" data-permissao="analise_cadastros:editar analise_cadastros:excluir">Cadastrar equipamento</button>
+          <button type="button" class="rel-btn rel-btn-primario" id="eqi-cadastrar" data-permissao="analise_cadastros:excluir">+ Novo equipamento</button>
         </div>
         <div class="tabela-responsiva">
           <table id="eqi-tabela" class="estilo-tabela">
@@ -268,7 +269,7 @@
         <button type="button" class="top-tab2" data-subaba="os-sub-registro" data-permissao="os_registro_manual:excluir">O.S. já realizada</button>
         <button type="button" class="top-tab2" data-subaba="os-sub-base" data-permissao="os_bases:editar os_bases:excluir">Bases</button>
         <button type="button" class="top-tab2" data-subaba="os-sub-agendamento" data-permissao="os_agendamentos:editar os_agendamentos:excluir">Agendamento</button>
-        <button type="button" class="top-tab2" data-subaba="os-sub-equipamento" data-permissao="analise_cadastros:editar analise_cadastros:excluir">Equipamentos</button>
+        <button type="button" class="top-tab2" data-subaba="os-sub-equipamento" data-permissao="analise_cadastros:excluir">Equipamentos</button>
         <button type="button" class="top-tab2" data-subaba="os-sub-parametros" data-permissao="analise_cadastros:excluir">Parâmetros</button>
       </div>
 
@@ -278,21 +279,11 @@
       </div>
 
       <div id="os-sub-equipamento" class="os-subaba">
-        <div class="cad-cabecalho">
-          <button type="button" class="ajuda-contextual" data-ajuda="equipamentos" aria-label="Ver no manual" title="Ver no manual">i</button>
-          <div class="cad-busca">
-            <input type="search" id="eq-busca" placeholder="Código, nome, série ou patrimônio..." autocomplete="off">
-          </div>
-          <select id="eq-filtro-tipo" class="cad-filtro"><option value="">Todos os tipos</option></select>
-          <select id="eq-filtro-ponto" class="cad-filtro"><option value="">Todos os pontos</option></select>
-          <label class="cad-check-inline">
-            <input type="checkbox" id="eq-incluir-inativos"> Mostrar inativos
-          </label>
-          <button type="button" class="rel-btn rel-btn-primario" id="eq-novo">+ Novo equipamento</button>
-        </div>
-
         <div class="rel-feedback" id="eq-feedback" hidden></div>
-        <div class="rel-tabela-area" id="eq-tabela"></div>
+        <!-- Formulário montado aqui pelo CadastrosForm (modo embutido); a lista fica na Consulta. -->
+        <div class="cad-form-embutido" id="eq-form" hidden>
+          <h3 class="cad-form-embutido-titulo" data-form-titulo></h3>
+        </div>
       </div>
 
       <div id="os-sub-nova" class="os-subaba ativa">
@@ -856,10 +847,10 @@
   <script src="../SCRIPT/relatorios/api.js?v=3"></script>
   <script src="../SCRIPT/cadastros/formulario.js?v=11"></script>
   <script src="../SCRIPT/cadastros/catalogos.js?v=6"></script>
-  <script src="../SCRIPT/cadastros/equipamentos.js?v=5"></script>
+  <script src="../SCRIPT/cadastros/equipamentos.js?v=6"></script>
   <script src="../SCRIPT/operacional/explorador.js?v=10"></script>
   <script src="../SCRIPT/base-ficha.js?v=10"></script>
-  <script src="../SCRIPT/operacional/equipamentos-info.js?v=9"></script>
+  <script src="../SCRIPT/operacional/equipamentos-info.js?v=10"></script>
   <script src="../SCRIPT/ordens-consulta.js?v=3"></script>
 
   <!-- Modal de informações -->

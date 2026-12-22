@@ -3,8 +3,8 @@
 // Lista os equipamentos com busca e filtros por tipo e base. Um clique abre a
 // ficha: base, dados, Composição (materiais que formam o equipamento),
 // Arquivos (explorador com pastas livres), O.S. da base e Histórico.
-// Materiais e arquivos são mantidos direto na ficha; "Editar" leva só às
-// características, em O.S. › Cadastros › Equipamentos.
+// Materiais e arquivos são mantidos direto na ficha; "Editar" abre só as
+// características, na janela flutuante (cadastros/equipamentos.js).
 //======================================================================================================
 (function () {
   'use strict';
@@ -271,12 +271,6 @@
     if (window.travarRolagemFundo) window.travarRolagemFundo(false);
   }
 
-  function irParaCadastro(acao) {
-    fechar();
-    if (typeof window.abrirCadastroOS === 'function') window.abrirCadastroOS('os-sub-equipamento');
-    if (window.EquipamentosCadastro) acao(window.EquipamentosCadastro);
-  }
-
   function mostrarVista(qual) {
     document.querySelectorAll('#bases-seletor [data-bases-ver]').forEach((b) => b.classList.toggle('active', b.dataset.basesVer === qual));
     el('bases-vista-bases').hidden = qual !== 'bases';
@@ -338,7 +332,7 @@
         } catch (err) { msg(err.message, 'erro'); }
       }
     });
-    el('eqi-editar').addEventListener('click', () => { const r = atual; irParaCadastro((c) => c.editar(r)); });
+    el('eqi-editar').addEventListener('click', () => { const r = atual; fechar(); window.EquipamentosCadastro.editar(r); });
     el('eqi-excluir').addEventListener('click', async () => {
       const r = atual;
       if (!r || !confirm('Excluir o equipamento "' + r.codigo + '"?\n\nSe houver ocorrências registradas, ele será apenas desativado.')) return;
@@ -366,7 +360,10 @@
     };
     window.addEventListener('hashchange', peloEndereco);
     setTimeout(peloEndereco, 400);
-    el('eqi-cadastrar').addEventListener('click', () => irParaCadastro((c) => c.novo()));
+    el('eqi-cadastrar').addEventListener('click', () => {
+      document.querySelector('.tab-btn[data-tab="cadastros"]')?.click();
+      document.querySelector('[data-subaba="os-sub-equipamento"]')?.click();
+    });
     document.addEventListener('kernel:equipamentos-alterados', () => { if (carregado) carregar(); });
   }
 
