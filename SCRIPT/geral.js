@@ -1887,10 +1887,11 @@ document.addEventListener('DOMContentLoaded', function () {
     lido() {
       try { return JSON.parse(localStorage.getItem(CHAVE_CONTRATO)) || {}; } catch (e) { return {}; }
     },
+    // Sem id e sem nome = "Todos os contratos" (só para quem tem mais de um).
     guardar(id, nome) {
-      if (!id && !nome) return;
       const antes = localStorage.getItem(CHAVE_CONTRATO);
-      localStorage.setItem(CHAVE_CONTRATO, JSON.stringify({ id: String(id || ''), nome: String(nome || '').trim() }));
+      localStorage.setItem(CHAVE_CONTRATO, JSON.stringify(!id && !nome ? { todos: true }
+        : { id: String(id || ''), nome: String(nome || '').trim() }));
       // Painel lateral (contexto/abas.js) refaz o resumo com o contrato novo.
       if (antes !== localStorage.getItem(CHAVE_CONTRATO)) document.dispatchEvent(new CustomEvent('kernel:contrato-padrao'));
     },
@@ -1901,6 +1902,7 @@ document.addEventListener('DOMContentLoaded', function () {
       const opcoes = Array.from(select.options).filter(o => o.value !== '');
       if (!opcoes.length) return select.value;
       const s = ContratoPadrao.lido();
+      if (s.todos && Array.from(select.options).some(o => o.value === '')) { select.value = ''; return ''; }
       const achada = opcoes.find(o => (s.id && o.value === s.id) || (s.nome && o.textContent.trim() === s.nome)) || opcoes[0];
       select.value = achada.value;
       return achada.value;
@@ -1912,6 +1914,7 @@ document.addEventListener('DOMContentLoaded', function () {
       select.addEventListener('change', () => {
         const o = select.selectedOptions[0];
         if (o && o.value !== '') ContratoPadrao.guardar(o.value, o.textContent);
+        else if (o && /^Todos/i.test(o.textContent.trim())) ContratoPadrao.guardar('', '');
       });
     },
     // Opções de um seletor de filtro: "Todos os contratos" (só com mais de um) e os contratos.
@@ -1922,6 +1925,39 @@ document.addEventListener('DOMContentLoaded', function () {
     },
   };
   window.ContratoPadrao = ContratoPadrao;
+
+  // Seletor de contrato no topo de todas as páginas. A escolha vale para o
+  // sistema inteiro: config.js manda o contrato em cada consulta e o servidor
+  // mostra só os dados dele (e os sem contrato). Trocar recarrega a página
+  // para todas as abas e seletores seguirem o mesmo contrato.
+  async function montarContratoTopo() {
+    const lugar = document.querySelector('.top-bar .top-bar-left');
+    if (!lugar || lugar.querySelector('.topo-contrato') || !localStorage.getItem('token')) return;
+    const contratos = await obterContratosCache();
+    if (!contratos.length) return;
+    const rotulo = document.createElement('label');
+    rotulo.className = 'painel-contrato topo-contrato';
+    rotulo.innerHTML = '<span>Contrato:</span><select aria-label="Contrato"></select>';
+    const select = rotulo.querySelector('select');
+    select.innerHTML = ContratoPadrao.opcoes(contratos, c => c.id, c => c.nome);
+    ContratoPadrao.aplicar(select);
+    // Primeira visita: guarda o contrato marcado para as consultas já usarem.
+    if (!localStorage.getItem(CHAVE_CONTRATO) && select.value) {
+      localStorage.setItem(CHAVE_CONTRATO, JSON.stringify({ id: select.value, nome: select.selectedOptions[0].textContent.trim() }));
+    }
+    select.disabled = contratos.length < 2;
+    select.title = contratos.length < 2 ? 'Único contrato liberado para você' : 'Os dados de todas as telas seguem este contrato';
+    select.addEventListener('change', () => {
+      const o = select.selectedOptions[0];
+      ContratoPadrao.guardar(o && o.value ? o.value : '', o && o.value ? o.textContent : '');
+      location.reload();
+    });
+    // Outro seletor da página trocou o contrato: o do topo acompanha.
+    document.addEventListener('kernel:contrato-padrao', () => ContratoPadrao.aplicar(select));
+    lugar.appendChild(rotulo);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montarContratoTopo);
+  else montarContratoTopo();
 
   //------------------------------------------- coordenadas do link do mapa
   // Formulário de base: ao colar o link do Google Maps, preenche latitude e

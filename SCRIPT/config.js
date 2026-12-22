@@ -168,6 +168,14 @@
     // sessão expirada, e a tela precisa mostrar a mensagem em vez de recarregar.
     const ehLogin = /\/login(\?|$)/.test(url.split('#')[0]);
 
+    if (ehApi && typeof input === 'string' && !ehLogin && String((init.method || 'GET')).toUpperCase() === 'GET') {
+      // Contrato escolhido no topo (geral.js): o servidor restringe as listas a ele.
+      let escolha = null;
+      try { escolha = JSON.parse(localStorage.getItem('kernel_contrato_atual') || 'null'); } catch (e) { /* segue */ }
+      if (escolha && escolha.nome && !escolha.todos && !/[?&]_contrato=/.test(input)) {
+        input += (input.indexOf('?') >= 0 ? '&' : '?') + '_contrato=' + encodeURIComponent(escolha.nome);
+      }
+    }
     if (ehApi) {
       const token = localStorage.getItem('token');
       const headers = new Headers(init.headers || (typeof input === 'object' && input.headers) || {});
