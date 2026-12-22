@@ -2935,7 +2935,10 @@ button.ponto-foto-modal-tags {
 .foto-confirma-itens { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.5; color: #475569; }
 
 /* Conferência do item: foto, nome completo e quantidades */
-.os-item-foto { min-height: 120px; align-items: center; font-size: 13px; color: #64748b; }
+.foto-confirma:has(> .foto-confirma-fechar) { position: relative; }
+.foto-confirma-fechar { position: absolute; top: 12px; right: 12px; }
+.foto-confirma-fechar ~ h4 { min-height: 22px; padding-right: 42px; }
+.os-item-foto { background: #f5f0e7; min-height: 120px; align-items: center; font-size: 13px; color: #64748b; }
 .os-item-linhas { margin: 0; font-size: 14px; }
 .os-item-linhas > div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px solid #f1eee8; }
 .os-item-linhas dt { flex: none; color: #64748b; }

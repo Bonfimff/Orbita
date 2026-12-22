@@ -95,7 +95,7 @@
     if (estoque && estoque !== oficial) linhas.push(['Nome no estoque', estoque]);
     if (item.lancado) linhas.push(['Quantidade usada', qtd(m.quantidade)], ['Origem', item.origem]);
     else linhas.push(['Quantidade usada', qtd(m.usado)], ['Despachado', qtd(m.despachado)], ['A devolver', qtd(m.devolver)]);
-    window.perguntarOS({ titulo: oficial, linhas, foto: window.fotoItemOS(m.produto_id), sim: 'Fechar' });
+    window.perguntarOS({ titulo: oficial, linhas, foto: window.fotoItemOS(m.produto_id), sim: '' });
   }
 
   function osFechada() {

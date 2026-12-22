@@ -75,7 +75,7 @@
     linhas.push(['Quantidade', (campo ? campo.value.replace('.', ',') : H.texto(r.quantidade, r.unidade)) + (r.unidade ? ' ' + r.unidade : '')]);
     linhas.push(['Origem', ORIGEM[r.origem] || r.origem]);
     if (r.nome_produto) linhas.push(['Material', r.nome_produto]);
-    window.perguntarOS({ titulo: r.nome, linhas, foto: r.nome_produto && r.produto_id ? window.fotoItemOS(r.produto_id) : null, sim: 'Fechar' });
+    window.perguntarOS({ titulo: r.nome, linhas, foto: r.nome_produto && r.produto_id ? window.fotoItemOS(r.produto_id) : null, sim: '' });
   }
 
   function render(dados) {

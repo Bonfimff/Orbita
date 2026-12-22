@@ -1362,7 +1362,7 @@ function pendenciasFechamento() {
 
 // Janela flutuante de aviso ou pergunta da O.S. (mesma da confirmação de foto).
 // Resolve true (sim), false (não) ou null (fechou sem responder).
-// Sem `nao`, é só aviso, com um botão. `linhas`: [[rótulo, valor]];
+// Sem `nao`, é só aviso, com um botão; com `sim: ''`, só o X no canto (consulta). `linhas`: [[rótulo, valor]];
 // `foto`: promessa com o endereço da imagem (ou null, quando não há).
 function perguntarOS({ titulo, texto = '', itens = [], linhas = [], foto = null, sim = 'Entendi', nao = '' }) {
   return new Promise(resolve => {
@@ -1371,30 +1371,30 @@ function perguntarOS({ titulo, texto = '', itens = [], linhas = [], foto = null,
     fundo.className = 'foto-confirma-fundo';
     fundo.innerHTML = `
       <div class="foto-confirma" role="alertdialog" aria-modal="true" aria-labelledby="pergunta-os-titulo">
+        ${sim ? '' : '<button type="button" class="foto-confirma-fechar btn-fechar-padrao" aria-label="Fechar" title="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'}
         <h4 id="pergunta-os-titulo">${escapeHtml(titulo)}</h4>
         ${foto ? '<div class="foto-confirma-imagem os-item-foto"><span>Carregando foto...</span></div>' : ''}
         ${texto ? `<p class="foto-confirma-texto">${escapeHtml(texto)}</p>` : ''}
         ${itens.length ? `<ul class="foto-confirma-itens">${itens.map(i => `<li>${escapeHtml(i)}</li>`).join('')}</ul>` : ''}
         ${linhas.length ? `<dl class="os-item-linhas">${linhas.map(([r, v]) => `<div><dt>${escapeHtml(r)}</dt><dd>${escapeHtml(String(v))}</dd></div>`).join('')}</dl>` : ''}
-        <div class="foto-confirma-acoes">
+        ${sim ? `<div class="foto-confirma-acoes">
           ${nao ? `<button type="button" class="foto-confirma-cancelar">${escapeHtml(nao)}</button>` : ''}
           <button type="button" class="foto-confirma-enviar">${escapeHtml(sim)}</button>
-        </div>
+        </div>` : ''}
       </div>`;
     document.body.appendChild(fundo);
     requestAnimationFrame(() => fundo.classList.add('visivel'));
-    const botaoSim = fundo.querySelector('.foto-confirma-enviar');
+    const botaoSim = fundo.querySelector('.foto-confirma-enviar, .foto-confirma-fechar');
     botaoSim.focus();
     if (foto) {
       const quadro = fundo.querySelector('.os-item-foto');
       const semFoto = (msg) => { quadro.innerHTML = `<span>${msg}</span>`; };
       foto.then(src => {
-        if (!src) { semFoto('Item sem foto cadastrada'); return; }
         const img = new Image();
-        img.alt = 'Foto de ' + titulo;
+        img.alt = src ? 'Foto de ' + titulo : 'Item sem foto cadastrada';
         img.onload = () => quadro.replaceChildren(img);
         img.onerror = () => semFoto('Não foi possível abrir a foto');
-        img.src = src;
+        img.src = src || '../IMG/Sem_imagem.png';   // a mesma do Estoque
       }).catch(() => semFoto('Não foi possível carregar a foto'));
     }
     function fechar(resposta) {
